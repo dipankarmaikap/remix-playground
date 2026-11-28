@@ -6,7 +6,6 @@ export const rootStyle = css({
   '--surface-2': '#ffffff',
   '--text-primary': '#20242a',
   '--text-muted': '#596069',
-  '--border': '#c3cad2',
   '--border-control': '#767676',
   '--accent': '#0b57d0',
   '--accent-text': '#ffffff',
@@ -19,7 +18,6 @@ export const rootStyle = css({
     '--surface-2': '#31373e',
     '--text-primary': '#e9edf1',
     '--text-muted': '#a8b0b9',
-    '--border': '#4b535c',
     '--border-control': '#8a949f',
     '--accent': '#8ab4f8',
     '--accent-text': '#0d1216',
@@ -31,7 +29,6 @@ export const rootStyle = css({
     '--surface-2': 'Canvas',
     '--text-primary': 'CanvasText',
     '--text-muted': 'CanvasText',
-    '--border': 'CanvasText',
     '--border-control': 'ButtonBorder',
     '--accent': 'LinkText',
     '--accent-text': 'Canvas',
@@ -68,7 +65,9 @@ export const cardStyle = css({
   flexDirection: 'column',
   gap: '24px',
   borderRadius: '16px',
-  border: '1px solid var(--border)',
+  // The card boundary is perceivable, not purely decorative: use the same
+  // 3:1 control token so it stays visible in light and dark schemes.
+  border: '1px solid var(--border-control)',
   background: 'var(--surface-1)',
   '@media (max-width: 30em)': { paddingBlock: '24px', paddingInline: '20px' },
 })

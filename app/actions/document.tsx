@@ -11,7 +11,7 @@ export interface DocumentProps {
   title?: string
 }
 
-const DEFAULT_TITLE = readAppDisplayName('Remix%20Playground')
+const DEFAULT_TITLE = 'Remix Playground'
 
 export function Document(handle: Handle<DocumentProps>) {
   return () => {
@@ -38,8 +38,4 @@ export function Document(handle: Handle<DocumentProps>) {
       </html>
     )
   }
-}
-
-function readAppDisplayName(value: string): string {
-  return value.startsWith('%%') ? 'Remix App' : decodeURIComponent(value)
 }

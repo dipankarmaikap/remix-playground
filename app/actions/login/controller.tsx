@@ -20,7 +20,6 @@ const credentialsProvider = createCredentialsAuthProvider({
     }
   },
   async verify({ email, password }, context) {
-    // All credential verification goes through the data module boundary.
     return (await verifyUserCredentials(context.get(databaseContext), email, password)) ?? null
   },
 })

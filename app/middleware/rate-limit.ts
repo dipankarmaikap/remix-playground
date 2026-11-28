@@ -14,14 +14,10 @@ export interface RateLimiterOptions {
 export type RateLimiter = Middleware & {
   /** Drop all in-memory buckets (useful for tests and manual resets). */
   reset(): void
-  /** Alias for reset(). */
-  clear(): void
   /** Number of active buckets. */
   readonly size: number
   /** Buckets evicted because the cap was reached. */
   readonly evictions: number
-  /** Self-reference for callers that expect a `{ middleware }` shape. */
-  readonly middleware: Middleware
 }
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
@@ -103,31 +99,22 @@ export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter
     reset() {
       buckets.clear()
     },
-    clear() {
-      buckets.clear()
+  })
+
+  Object.defineProperties(rateLimiter, {
+    size: {
+      enumerable: true,
+      get() {
+        return buckets.size
+      },
     },
-    get size() {
-      return buckets.size
-    },
-    get evictions() {
-      return evictions
+    evictions: {
+      enumerable: true,
+      get() {
+        return evictions
+      },
     },
   })
 
-  // Object.assign copies a getter's current value into a plain data property,
-  // so redefine the live getters on the finished limiter.
-  Object.defineProperty(rateLimiter, 'size', {
-    enumerable: true,
-    get() {
-      return buckets.size
-    },
-  })
-  Object.defineProperty(rateLimiter, 'evictions', {
-    enumerable: true,
-    get() {
-      return evictions
-    },
-  })
-
-  return Object.assign(rateLimiter, { middleware: rateLimiter })
+  return rateLimiter as RateLimiter
 }

@@ -6,7 +6,7 @@ import type { TableRow } from 'remix/data-table'
 export const users = table({
   name: 'users',
   columns: {
-    id: c.text().primaryKey(),
+    id: c.text(),
     name: c.text().notNull(),
     email: c.text().notNull().unique('users_email_uq'),
     created_at: c.text().notNull(),
@@ -18,7 +18,7 @@ export const users = table({
 export const passwordCredentials = table({
   name: 'password_credentials',
   columns: {
-    user_id: c.text().primaryKey(),
+    user_id: c.text(),
     password_hash: c.text().notNull(),
   },
   primaryKey: 'user_id',

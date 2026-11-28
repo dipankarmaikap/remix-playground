@@ -2,7 +2,6 @@ import * as s from 'remix/data-schema'
 import * as checks from 'remix/data-schema/checks'
 import * as f from 'remix/data-schema/form-data'
 
-/** Shared email field schema: normalize, cap input size, then validate. */
 export function emailField() {
   return f.field(
     s

@@ -30,9 +30,7 @@ import {
 export interface CreateAppRouterOptions {
   /** Rate-limit configuration for /login and /register. */
   rateLimit?: RateLimiterOptions;
-  /** Override the session cookie (for example, in tests). */
   sessionCookie?: Cookie;
-  /** Override the session storage (for example, with memory storage in tests). */
   sessionStorage?: SessionStorage;
   /** Client-facing origin for the CSRF origin check; defaults to PUBLIC_ORIGIN. */
   csrfOrigin?: string;
@@ -40,7 +38,6 @@ export interface CreateAppRouterOptions {
   database?: Database;
 }
 
-/** Build a fresh router and its own rate limiter. */
 export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let rateLimiter = createRateLimiter(options.rateLimit);
   let sessionCookie = options.sessionCookie ?? defaultSessionCookie;

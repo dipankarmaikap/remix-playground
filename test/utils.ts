@@ -34,7 +34,6 @@ export function post(
   )
 }
 
-/** True when the response sets the session cookie (asserting is left to readCookie). */
 export function hasSessionCookie(response: Response): boolean {
   return response.headers.getSetCookie().some((header) => header.startsWith('__session='))
 }
@@ -53,7 +52,6 @@ export function readCookie(response: Response): string {
   return setCookie.split(';', 1)[0]
 }
 
-/** Fetch a rendered form, extract its CSRF token and carry the session cookie forward. */
 export async function loadForm(
   router: TestRouter,
   path: string,

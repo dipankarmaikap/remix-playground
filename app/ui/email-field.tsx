@@ -8,9 +8,6 @@ export interface EmailFieldProps {
   issue?: Issue
 }
 
-// Shared markup for the login and register email fields. Labels, autofill
-// hints and error ids are identical on both forms; only the submitted value
-// and the validation issue differ.
 export function EmailField(handle: Handle<EmailFieldProps>) {
   return () => {
     let { value, issue } = handle.props

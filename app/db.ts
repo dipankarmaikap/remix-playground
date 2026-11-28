@@ -34,5 +34,4 @@ export async function seedDatabase(db: SqliteDatabase): Promise<void> {
   await seed(db)
 }
 
-/** The application-owned connection, opened at import and closed at shutdown. */
 export const db = openDatabase()

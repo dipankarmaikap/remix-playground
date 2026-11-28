@@ -19,7 +19,7 @@ export function Shell(handle: Handle<ShellProps>) {
         <main mix={pageStyle}>
           <div mix={cardStyle}>
             <div mix={headerStyle}>
-              <h1 id="page-heading" mix={headingStyle}>
+              <h1 mix={headingStyle}>
                 {heading}
               </h1>
               {intro ? <p mix={introStyle}>{intro}</p> : null}

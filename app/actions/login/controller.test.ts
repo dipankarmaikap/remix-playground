@@ -198,7 +198,6 @@ describe('login route', () => {
     let response = await get(router, routes.login.index.href(), cookie)
     let html = await response.text()
 
-    // Decision: no redirect for signed-in visitors; the form is still rendered.
     assert.equal(response.status, 200)
     assert.match(html, /autocomplete="current-password"/)
     assert.match(html, />Sign in</)

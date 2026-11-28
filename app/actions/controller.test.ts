@@ -98,6 +98,16 @@ describe('home route', () => {
     assert.match(response.headers.get('Content-Type') ?? '', /text\/html/)
     assert.match(await response.text(), /<html[\s>]/)
   })
+
+  it('does not set a session cookie for anonymous page or asset requests', async (t) => {
+    let router = setup(t)
+
+    for (let path of [routes.home.href(), routes.assets.href({ path: 'app/routes.ts' })]) {
+      let response = await get(router, path)
+      assert.equal(response.status, 200, `expected ${path} to be served`)
+      assert.ok(!hasSessionCookie(response), `${path} should not set __session`)
+    }
+  })
 })
 
 describe('assets route', () => {

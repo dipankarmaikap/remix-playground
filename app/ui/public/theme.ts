@@ -1,11 +1,11 @@
 // Splits camelCase and letter->digit boundaries: textPrimary -> text-primary,
 // surface0 -> surface-0. Hyphenated keys like gray-100 pass through unchanged.
 function kebab(key: string): string {
-  return key.replace(/([a-zA-Z])([A-Z0-9])/g, '$1-$2').toLowerCase()
+  return key.replace(/([a-zA-Z])([A-Z0-9])/g, '$1-$2').toLowerCase();
 }
 
 function variableName(path: string[]): string {
-  return `--${path.map(kebab).join('-')}`
+  return `--${path.map(kebab).join('-')}`;
 }
 
 // Width breakpoints: one scale to edit, with Tailwind-style min/max variants
@@ -13,13 +13,14 @@ function variableName(path: string[]): string {
 // the app comes from this one place.
 export const breakpoint = {
   sm: '30rem',
-} as const
+} as const;
 
 type BreakpointMedia<T> = {
-  [K in keyof T & string]: `@media (min-width: ${T[K] & string})`
+  [K in keyof T & string]: `@media (min-width: ${T[K] & string})`;
 } & {
-  [K in keyof T & string as `max${Capitalize<K>}`]: `@media (max-width: ${T[K] & string})`
-}
+  [K in keyof T &
+    string as `max${Capitalize<K>}`]: `@media (max-width: ${T[K] & string})`;
+};
 
 function breakpointQueries<T extends Record<string, string>>(
   breakpoints: T,
@@ -27,9 +28,12 @@ function breakpointQueries<T extends Record<string, string>>(
   return Object.fromEntries(
     Object.entries(breakpoints).flatMap(([key, value]) => [
       [key, `@media (min-width: ${value})`],
-      [`max${key.charAt(0).toUpperCase()}${key.slice(1)}`, `@media (max-width: ${value})`],
+      [
+        `max${key.charAt(0).toUpperCase()}${key.slice(1)}`,
+        `@media (max-width: ${value})`,
+      ],
     ]),
-  ) as BreakpointMedia<T>
+  ) as BreakpointMedia<T>;
 }
 
 export const media = {
@@ -37,7 +41,7 @@ export const media = {
   pointerCoarse: '@media (pointer: coarse)',
   forcedColors: '@media (forced-colors: active)',
   scriptingNone: '@media (scripting: none)',
-} as const
+} as const;
 
 // `palette` is the single hand-maintained tree, named after Tailwind's scales:
 // color shades, a numeric spacing scale, t-shirt radius sizes, and rem-based
@@ -56,7 +60,7 @@ export const palette = {
   },
   font: {
     family: {
-      base: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+      base: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
     },
     lineHeight: {
       tight: '1.2',
@@ -104,15 +108,39 @@ export const palette = {
     width: '0.1875rem',
     offset: '0.125rem',
   },
-} as const
+} as const;
 
 // Mirror the runtime kebab conversion at the type level so generated names and
 // refs keep their exact literals (theme.font.family.base is
 // 'var(--font-family-base)', not the broad 'var(--${string})').
 type UppercaseLetters =
-  | 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M'
-  | 'N' | 'O' | 'P' | 'Q' | 'R' | 'S' | 'T' | 'U' | 'V' | 'W' | 'X' | 'Y' | 'Z'
-type Digits = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
+  | 'A'
+  | 'B'
+  | 'C'
+  | 'D'
+  | 'E'
+  | 'F'
+  | 'G'
+  | 'H'
+  | 'I'
+  | 'J'
+  | 'K'
+  | 'L'
+  | 'M'
+  | 'N'
+  | 'O'
+  | 'P'
+  | 'Q'
+  | 'R'
+  | 'S'
+  | 'T'
+  | 'U'
+  | 'V'
+  | 'W'
+  | 'X'
+  | 'Y'
+  | 'Z';
+type Digits = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 
 type Kebab<S extends string> = S extends `${infer A}${infer B}${infer Rest}`
   ? A extends UppercaseLetters | Lowercase<UppercaseLetters>
@@ -120,13 +148,13 @@ type Kebab<S extends string> = S extends `${infer A}${infer B}${infer Rest}`
       ? `${Lowercase<A>}-${Lowercase<B>}${Kebab<Rest>}`
       : `${Lowercase<A>}${Kebab<`${B}${Rest}`>}`
     : `${A}${Kebab<`${B}${Rest}`>}`
-  : Lowercase<S>
+  : Lowercase<S>;
 
 type NameTree<T, Prefix extends string = '--'> = {
   [K in keyof T & string]: T[K] extends string
     ? `${Prefix}${Kebab<K>}`
-    : NameTree<T[K], `${Prefix}${Kebab<K>}-`>
-}
+    : NameTree<T[K], `${Prefix}${Kebab<K>}-`>;
+};
 
 // Derive the var name from each path, e.g. color.text-primary ->
 // '--color-text-primary' and font.size.xs -> '--font-size-xs'.
@@ -141,10 +169,10 @@ function toVarNames<T extends Record<string, unknown>>(
         ? variableName([...path, key])
         : toVarNames(value as Record<string, unknown>, [...path, key]),
     ]),
-  ) as NameTree<T>
+  ) as NameTree<T>;
 }
 
-export const varName = toVarNames(palette, [])
+export const varName = toVarNames(palette, []);
 
 // Pair each value leaf with its derived name so css() can declare the custom
 // properties without any name or value hardcoded at the call site.
@@ -153,33 +181,38 @@ function toVariableEntries(
   names: Record<string, unknown>,
 ): [string, string][] {
   return Object.entries(values).flatMap(([key, value]) => {
-    let name = names[key] as string | Record<string, unknown>
+    let name = names[key] as string | Record<string, unknown>;
     return typeof value === 'string'
       ? [[name as string, value] as [string, string]]
-      : toVariableEntries(value as Record<string, unknown>, name as Record<string, unknown>)
-  })
+      : toVariableEntries(
+          value as Record<string, unknown>,
+          name as Record<string, unknown>,
+        );
+  });
 }
 
 export const cssVariables: Record<string, string> = Object.fromEntries(
   toVariableEntries(palette, varName as Record<string, unknown>),
-)
+);
 
 type Refs<T> = {
-  [K in keyof T]: T[K] extends string ? `var(${T[K]})` : Refs<T[K]>
-}
+  [K in keyof T]: T[K] extends string ? `var(${T[K]})` : Refs<T[K]>;
+};
 
 function toRefs(names: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(names).map(([key, value]) => [
       key,
-      typeof value === 'string' ? `var(${value})` : toRefs(value as Record<string, unknown>),
+      typeof value === 'string'
+        ? `var(${value})`
+        : toRefs(value as Record<string, unknown>),
     ]),
-  )
+  );
 }
 
 export const theme = toRefs(varName as Record<string, unknown>) as Refs<
   NameTree<typeof palette>
->
+>;
 
 // Only mode-specific overrides remain literal. document.tsx passes this object
 // to css() to declare the custom properties on <html>.
@@ -198,4 +231,4 @@ export const rootStyleValues = {
     [varName.ring.color]: 'Highlight',
   },
   colorScheme: 'light',
-}
+};

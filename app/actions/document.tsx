@@ -28,6 +28,9 @@ export function Document(handle: Handle<DocumentProps>) {
           <meta name="color-scheme" content="light" />
           <meta name="text-scale" content="scale" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+          <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet"></link>
           <title>{title}</title>
           {head}
           <ImportMap value={importMap} />

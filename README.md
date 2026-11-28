@@ -21,7 +21,7 @@ login and register forms, a gated dashboard, and logout.
 - `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive client entries: `PasswordField` (show/hide toggle), `FocusError` (focus after validation failures), and `FocusNotice` (focus the flash notice after a redirect).
 - `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`, `email-field.tsx`, `sign-out-form.tsx`).
 - `app/data/users.ts` is the SQLite-backed local user store (accounts and scrypt password hashes).
-- `app/session.ts` owns the signed cookie session and validates the session secret at startup; `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` once at startup.
+- `app/session/index.ts` owns the signed cookie session and validates the session secret at startup; its test sits beside it as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` once at startup.
 - `app/middleware/rate-limit.ts` throttles the login and register endpoints.
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware.
 - `test/` holds shared helpers used by the route tests.
@@ -58,10 +58,11 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
   headers when `TRUST_PROXY=1`); client-supplied `X-Forwarded-*` values are never
   trusted. Expired buckets are swept on each request and growth is capped.
 - **Where the auth code lives:** `app/data/users.ts` (user storage and password
-  verification), `app/session.ts` (signed cookie session plus secret
+  verification), `app/session/index.ts` (signed cookie session plus secret
   validation), `app/actions/login/` and `app/actions/register/` (credentials
   parsing and form pages), `app/actions/controller.tsx` (dashboard gating and
-  logout), and `app/middleware/rate-limit.ts` (auth endpoint throttling).
+  logout), `app/middleware/rate-limit.ts` (auth endpoint throttling), and
+  `app/middleware/csrf.ts` (token and origin checks on unsafe requests).
 
 ## Production and deployment considerations
 

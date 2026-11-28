@@ -124,7 +124,7 @@ describe('assets route', () => {
   it('returns 404 for disallowed and missing files', async (t) => {
     let router = setup(t)
 
-    for (let file of ['app/session.ts', 'app/middleware/rate-limit.ts', 'app/does-not-exist.ts']) {
+    for (let file of ['app/session/index.ts', 'app/middleware/rate-limit.ts', 'app/does-not-exist.ts']) {
       let response = await get(router, routes.assets.href({ path: file }))
       assert.equal(response.status, 404, `expected ${file} to be denied`)
     }

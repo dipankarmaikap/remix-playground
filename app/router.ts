@@ -1,11 +1,10 @@
 import type { Cookie } from 'remix/cookie'
 import { auth, createSessionAuthScheme } from 'remix/middleware/auth'
-import { csrf } from 'remix/middleware/csrf'
 import { formData } from 'remix/middleware/form-data'
 import { render } from 'remix/middleware/render'
 import { session } from 'remix/middleware/session'
 import { staticFiles } from 'remix/middleware/static'
-import { createRouter, type Middleware, type RouterContext } from 'remix/router'
+import { createRouter, type RouterContext } from 'remix/router'
 import type { SessionStorage } from 'remix/session'
 
 import controller from './actions/controller.tsx'
@@ -14,11 +13,10 @@ import registerController from './actions/register/controller.tsx'
 import { assets } from './assets.ts'
 import { appConfig } from './config.ts'
 import { findUserById, type User } from './data/users.ts'
+import { csrfForUnsafeRequests } from './middleware/csrf.ts'
 import { createRateLimiter, type RateLimiterOptions } from './middleware/rate-limit.ts'
 import { routes } from './routes.ts'
-import { sessionCookie as defaultSessionCookie, sessionStorage as defaultSessionStorage } from './session.ts'
-
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+import { sessionCookie as defaultSessionCookie, sessionStorage as defaultSessionStorage } from './session/index.ts'
 
 export interface CreateAppRouterOptions {
   /** Rate-limit configuration for /login and /register. */
@@ -37,19 +35,6 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let sessionCookie = options.sessionCookie ?? defaultSessionCookie
   let sessionStorage = options.sessionStorage ?? defaultSessionStorage
   let csrfOrigin = options.csrfOrigin ?? appConfig.publicOrigin
-
-  // csrf() creates a session token on every request it runs. Only unsafe
-  // requests need validation, and form pages create their own token through
-  // getCsrfToken(), so skipping safe methods here keeps guest pages and assets
-  // cookie-free.
-  const validateCsrf = csrf({
-    allowMissingOrigin: false,
-    ...(csrfOrigin ? { origin: csrfOrigin } : {}),
-  })
-  let csrfForUnsafeRequests: Middleware = (context, next) => {
-    if (SAFE_METHODS.has(context.method.toUpperCase())) return next()
-    return validateCsrf(context, next)
-  }
 
   let router = createRouter({
     middleware: [
@@ -75,7 +60,7 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
       }),
       // Browsers used with this app always send Origin/Referer on POSTs. Tests
       // add an explicit Origin header for unsafe requests.
-      csrfForUnsafeRequests,
+      csrfForUnsafeRequests({ origin: csrfOrigin }),
       render({ assets }),
     ],
   })

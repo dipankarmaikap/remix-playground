@@ -1,7 +1,7 @@
 import * as assert from 'remix/assert'
 import { describe, it } from 'remix/test'
 
-import { resolveSessionSecret } from './session.ts'
+import { resolveSessionSecret } from './index.ts'
 
 describe('resolveSessionSecret', () => {
   it('throws outside tests when no secret is configured', () => {

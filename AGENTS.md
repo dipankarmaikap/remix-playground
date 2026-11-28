@@ -28,8 +28,8 @@ Refer to ./.agents/skills/remix/SKILL.md for the Remix mental model and how to f
 - Put top-level route actions in `app/actions/controller.tsx` (home, dashboard, logout, assets); add `app/actions/<route-key>/controller.tsx` for nested route maps — see `app/actions/login/` and `app/actions/register/`, which also hold their form pages and schemas. `app/actions/controller.test.ts` is the root controller's router smoke test
 - `app/actions/home-page.tsx`, `app/actions/dashboard-page.tsx`, and `app/actions/document.tsx` render the route-owned UI; `app/actions/login/page.tsx` and `app/actions/register/page.tsx` render the auth forms
 - `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive client entries (`PasswordField`, `FocusError`, `FocusNotice`)
-- `app/data/users.ts` is the SQLite-backed local user store; `app/session.ts` owns the signed cookie session and validates the session secret at startup; `app/config.ts` reads startup configuration (`TRUST_PROXY`, `PUBLIC_ORIGIN`)
-- `app/middleware/rate-limit.ts` throttles the auth endpoints
+- `app/data/users.ts` is the SQLite-backed local user store; `app/session/index.ts` owns the signed cookie session and validates the session secret at startup; `app/config.ts` reads startup configuration (`TRUST_PROXY`, `PUBLIC_ORIGIN`)
+- `app/middleware/rate-limit.ts` throttles the auth endpoints; `app/middleware/csrf.ts` validates tokens and origins on unsafe requests
 - `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`, `email-field.tsx`, `sign-out-form.tsx`)
 - `test/` holds shared helpers used by the route tests
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware

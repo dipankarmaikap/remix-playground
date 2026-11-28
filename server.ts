@@ -7,7 +7,7 @@ import { closeUserStore, initUserStore } from './app/data/users.ts'
 import { router } from './app/router.ts'
 
 // Initialize owned resources before accepting traffic. Importing the router
-// already validates the session secret (see app/session.ts) before listen.
+// already validates the session secret (see app/session/index.ts) before listen.
 initUserStore()
 
 const port = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 44100

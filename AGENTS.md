@@ -7,6 +7,7 @@ authentication. Use these conventions when continuing to build it out.
 
 ```sh
 npm i
+npm run test:install
 npm run dev
 npm run hmr
 npm run start
@@ -14,7 +15,7 @@ npm test
 npm run typecheck
 ```
 
-Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step.
+Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step. `npm test` includes a Chromium browser test; on a fresh checkout run `npm run test:install` first to download the browser binary.
 
 ## Building Features
 

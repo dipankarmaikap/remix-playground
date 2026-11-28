@@ -87,6 +87,7 @@ this app implements yet.
 
 ```sh
 npm i
+npm run test:install
 npm run dev
 npm run hmr
 npm run start
@@ -94,4 +95,4 @@ npm test
 npm run typecheck
 ```
 
-Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step.
+Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step. `npm test` includes a Chromium browser test, so a fresh checkout needs the browser binary: `npm run test:install` (equivalent to `npx playwright install chromium`). CI should run that step before `npm test`; it is deliberately not a `postinstall` hook.

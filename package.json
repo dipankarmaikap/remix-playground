@@ -7,6 +7,7 @@
     "hmr": "cross-env NODE_ENV=development node --env-file-if-exists=.env hmr.ts",
     "start": "cross-env NODE_ENV=production node --env-file-if-exists=.env --import remix/node-tsx server.ts",
     "test": "cross-env NODE_ENV=test remix test",
+    "test:install": "playwright install chromium",
     "typecheck": "tsc --noEmit"
   },
   "engines": {

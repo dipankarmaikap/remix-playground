@@ -33,6 +33,7 @@ async function signIn(router: TestRouter, email: string, password: string): Prom
   )
   assert.equal(response.status, 303)
   assert.equal(response.headers.get('Location'), routes.dashboard.href())
+  assert.match(response.headers.get('Cache-Control') ?? '', /no-store/)
   return readCookie(response)
 }
 

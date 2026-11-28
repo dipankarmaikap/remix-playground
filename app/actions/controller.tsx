@@ -32,7 +32,7 @@ export default createController(routes, {
           onFailure(context) {
             let session = context.get(Session)
             session?.flash('notice', 'Sign in to view your dashboard.')
-            return redirect(routes.login.index.href(), 303)
+            return redirect(routes.login.index.href(), { status: 303, headers: NO_STORE })
           },
         }),
       ],
@@ -46,7 +46,7 @@ export default createController(routes, {
     },
     logout(context) {
       context.session.destroy()
-      return redirect(routes.home.href(), 303)
+      return redirect(routes.home.href(), { status: 303, headers: NO_STORE })
     },
   },
 })

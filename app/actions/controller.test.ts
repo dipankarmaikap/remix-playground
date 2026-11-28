@@ -33,6 +33,7 @@ async function register(router: TestRouter, email: string, password = 'correct-h
   )
   assert.equal(response.status, 303)
   assert.equal(response.headers.get('Location'), routes.dashboard.href())
+  assert.match(response.headers.get('Cache-Control') ?? '', /no-store/)
   return readCookie(response)
 }
 
@@ -137,6 +138,7 @@ describe('dashboard route', () => {
     let gated = await get(router, routes.dashboard.href())
     assert.equal(gated.status, 303)
     assert.equal(gated.headers.get('Location'), routes.login.index.href())
+    assert.match(gated.headers.get('Cache-Control') ?? '', /no-store/)
     let flashCookie = readCookie(gated)
 
     let withNotice = await get(router, routes.login.index.href(), flashCookie)
@@ -182,6 +184,7 @@ describe('logout route', () => {
 
     assert.equal(response.status, 303)
     assert.equal(response.headers.get('Location'), routes.home.href())
+    assert.match(response.headers.get('Cache-Control') ?? '', /no-store/)
 
     let setCookie = response.headers
       .getSetCookie()

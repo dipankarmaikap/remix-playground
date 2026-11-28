@@ -62,7 +62,7 @@ export default createController(routes.login, {
 
       let session = completeAuth(context)
       session.set('auth', { userId: user.id })
-      return redirect(routes.dashboard.href(), 303)
+      return redirect(routes.dashboard.href(), { status: 303, headers: NO_STORE })
     },
   },
 })

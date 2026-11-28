@@ -1,6 +1,6 @@
 import type { Handle } from 'remix/component'
 
-import type { User } from '../data/users.ts'
+import type { User } from '../data/tables.ts'
 import { routes } from '../routes.ts'
 import { linkStyle, navStyle, textStyle } from '../ui/styles.ts'
 import { Shell } from '../ui/shell.tsx'

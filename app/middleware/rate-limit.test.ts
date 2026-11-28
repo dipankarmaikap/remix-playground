@@ -95,7 +95,7 @@ describe('createRateLimiter', () => {
   })
 
   it('throttles auth POSTs in the real router stack and can be reset', async (t) => {
-    let router = createTestRouter({ rateLimit: { max: 1, windowMs: 60_000 } })
+    let router = await createTestRouter(t, { rateLimit: { max: 1, windowMs: 60_000 } })
     t.after(() => router.rateLimiter.reset())
 
     let first = await post(router, '/login', {

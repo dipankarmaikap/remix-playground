@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
-import type { User } from '../data/users.ts'
+import type { User } from '../data/tables.ts'
 import { routes } from '../routes.ts'
 import { linkStyle } from '../ui/styles.ts'
 import { Shell } from '../ui/shell.tsx'
@@ -29,7 +29,7 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
           </div>
           <div mix={rowStyle}>
             <dt mix={termStyle}>Member since</dt>
-            <dd mix={valueStyle}>{new Date(user.createdAt).toLocaleDateString()}</dd>
+            <dd mix={valueStyle}>{new Date(user.created_at).toLocaleDateString()}</dd>
           </div>
         </dl>
 

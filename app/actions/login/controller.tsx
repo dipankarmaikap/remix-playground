@@ -5,6 +5,7 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
 import { verifyCredentials as verifyUserCredentials } from '../../data/users.ts'
+import { databaseContext } from '../../middleware/database.ts'
 import { routes } from '../../routes.ts'
 import { readText } from '../form-data.ts'
 import { LoginPage } from './page.tsx'
@@ -18,9 +19,9 @@ const credentialsProvider = createCredentialsAuthProvider({
       password: formData ? readText(formData, 'password') : '',
     }
   },
-  async verify({ email, password }) {
+  async verify({ email, password }, context) {
     // All credential verification goes through the data module boundary.
-    return (await verifyUserCredentials(email, password)) ?? null
+    return (await verifyUserCredentials(context.get(databaseContext), email, password)) ?? null
   },
 })
 

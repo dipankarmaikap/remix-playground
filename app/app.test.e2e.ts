@@ -1,0 +1,23 @@
+import * as assert from 'remix/assert'
+import { createTestServer } from 'remix/node-fetch-server/test'
+import { describe, it } from 'remix/test'
+
+import { routes } from './routes.ts'
+import { createTestRouter } from '../test/router.ts'
+
+describe('registration flow', () => {
+  it('registers an account and lands on the signed-in dashboard', async (t) => {
+    let router = await createTestRouter(t)
+    let page = await t.serve(await createTestServer(router.fetch))
+
+    await page.goto(routes.register.index.href())
+    await page.getByLabel('Name').fill('Ada Lovelace')
+    await page.getByLabel('Email').fill('ada@example.com')
+    await page.getByLabel('Password').fill('correct-horse-battery-staple')
+    await page.getByRole('button', { name: 'Create account' }).click()
+
+    await page.getByRole('heading', { name: 'Dashboard' }).waitFor()
+    assert.equal(new URL(page.url()).pathname, routes.dashboard.href())
+    await page.getByText('ada@example.com').waitFor()
+  })
+})

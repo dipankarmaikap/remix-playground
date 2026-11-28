@@ -4,7 +4,7 @@ import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 
-import type { User } from '../data/users.ts'
+import type { User } from '../data/tables.ts'
 import { assets } from '../assets.ts'
 import { routes } from '../routes.ts'
 import { DashboardPage } from './dashboard-page.tsx'

@@ -10,16 +10,12 @@ import {
   readCookie,
   type TestRouter,
 } from '../../test/utils.ts'
-import { closeUserStore, initUserStore } from '../data/users.ts'
+import { users } from '../data/tables.ts'
 import { routes } from '../routes.ts'
 
-function setup(t: TestContext): TestRouter {
-  let router = createTestRouter()
-  initUserStore(':memory:')
-  t.after(() => {
-    closeUserStore()
-    router.rateLimiter.reset()
-  })
+async function setup(t: TestContext): Promise<TestRouter> {
+  let router = await createTestRouter(t)
+  t.after(() => router.rateLimiter.reset())
   return router
 }
 
@@ -38,18 +34,14 @@ async function register(router: TestRouter, email: string, password = 'correct-h
 }
 
 describe('csrf origin', () => {
-  function setupProxyRouter(t: TestContext): TestRouter {
-    let router = createTestRouter({ csrfOrigin: 'https://example.com' })
-    initUserStore(':memory:')
-    t.after(() => {
-      closeUserStore()
-      router.rateLimiter.reset()
-    })
+  async function setupProxyRouter(t: TestContext): Promise<TestRouter> {
+    let router = await createTestRouter(t, { csrfOrigin: 'https://example.com' })
+    t.after(() => router.rateLimiter.reset())
     return router
   }
 
   it('accepts the client-facing HTTPS origin on an HTTP request URL', async (t) => {
-    let router = setupProxyRouter(t)
+    let router = await setupProxyRouter(t)
     let form = await loadForm(router, routes.register.index.href())
 
     // A TLS-terminating proxy forwards to http://localhost while the browser
@@ -76,7 +68,7 @@ describe('csrf origin', () => {
   })
 
   it('rejects an origin other than the configured one', async (t) => {
-    let router = setupProxyRouter(t)
+    let router = await setupProxyRouter(t)
     let response = await router.fetch(
       new Request(new URL(routes.register.action.href(), 'http://localhost'), {
         method: 'POST',
@@ -91,7 +83,7 @@ describe('csrf origin', () => {
 
 describe('home route', () => {
   it('GET / returns the home page', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
 
     let response = await get(router, routes.home.href())
 
@@ -101,7 +93,7 @@ describe('home route', () => {
   })
 
   it('does not set a session cookie for anonymous page or asset requests', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
 
     for (let path of [routes.home.href(), routes.assets.href({ path: 'app/routes.ts' })]) {
       let response = await get(router, path)
@@ -113,7 +105,7 @@ describe('home route', () => {
 
 describe('assets route', () => {
   it('serves allow-listed module files', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
 
     for (let file of ['app/routes.ts', 'app/ui/styles.ts', 'app/actions/public/entry.ts']) {
       let response = await get(router, routes.assets.href({ path: file }))
@@ -122,7 +114,7 @@ describe('assets route', () => {
   })
 
   it('returns 404 for disallowed and missing files', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
 
     for (let file of ['app/session/index.ts', 'app/middleware/rate-limit.ts', 'app/does-not-exist.ts']) {
       let response = await get(router, routes.assets.href({ path: file }))
@@ -133,7 +125,7 @@ describe('assets route', () => {
 
 describe('dashboard route', () => {
   it('redirects an anonymous visitor and shows the flash notice exactly once', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
 
     let gated = await get(router, routes.dashboard.href())
     assert.equal(gated.status, 303)
@@ -155,13 +147,15 @@ describe('dashboard route', () => {
   })
 
   it('redirects when the session references a deleted user', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let cookie = await register(router, 'ada@example.com')
 
-    // Drop the database but keep the signed session cookie: the auth scheme can
-    // no longer verify its userId, so requireAuth's onFailure must fire.
-    closeUserStore()
-    initUserStore(':memory:')
+    // Delete the user but keep the signed session cookie: the auth scheme can
+    // no longer verify its userId, so requireAuth's onFailure must fire. The
+    // credentials row is removed with it by the foreign key's ON DELETE CASCADE.
+    let user = await router.database.findOne(users, { where: { email: 'ada@example.com' } })
+    assert.ok(user)
+    await router.database.delete(users, user.id)
 
     let response = await get(router, routes.dashboard.href(), cookie)
     assert.equal(response.status, 303)
@@ -171,7 +165,7 @@ describe('dashboard route', () => {
 
 describe('logout route', () => {
   it('clears the session cookie on sign out', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let authCookie = await register(router, 'ada@example.com')
     let dashboardForm = await loadForm(router, routes.dashboard.href(), authCookie)
 
@@ -197,7 +191,7 @@ describe('logout route', () => {
   })
 
   it('rejects sign out without a CSRF token', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let authCookie = await register(router, 'ada@example.com')
 
     let response = await post(router, routes.logout.href(), {}, authCookie)

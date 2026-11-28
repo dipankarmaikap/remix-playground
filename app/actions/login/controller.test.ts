@@ -10,16 +10,12 @@ import {
   readCookie,
   type TestRouter,
 } from '../../../test/utils.ts'
-import { closeUserStore, createUser, initUserStore } from '../../data/users.ts'
+import { createUser } from '../../data/users.ts'
 import { routes } from '../../routes.ts'
 
-function setup(t: TestContext): TestRouter {
-  let router = createTestRouter()
-  initUserStore(':memory:')
-  t.after(() => {
-    closeUserStore()
-    router.rateLimiter.reset()
-  })
+async function setup(t: TestContext): Promise<TestRouter> {
+  let router = await createTestRouter(t)
+  t.after(() => router.rateLimiter.reset())
   return router
 }
 
@@ -39,7 +35,7 @@ async function signIn(router: TestRouter, email: string, password: string): Prom
 
 describe('login route', () => {
   it('renders the sign-in form', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
 
     let response = await get(router, routes.login.index.href())
     let html = await response.text()
@@ -53,7 +49,7 @@ describe('login route', () => {
   })
 
   it('returns 400 with field messages for an invalid email and an empty password', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let form = await loadForm(router, routes.login.index.href())
 
     let response = await post(
@@ -72,7 +68,7 @@ describe('login route', () => {
   })
 
   it('returns 400 for an overlong password and email', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let form = await loadForm(router, routes.login.index.href())
 
     let response = await post(
@@ -95,7 +91,7 @@ describe('login route', () => {
   })
 
   it('returns the generic 401 copy for an unknown email and starts no session', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let form = await loadForm(router, routes.login.index.href())
 
     let response = await post(
@@ -117,8 +113,8 @@ describe('login route', () => {
   })
 
   it('rejects a wrong password without creating a session', async (t) => {
-    let router = setup(t)
-    await createUser({
+    let router = await setup(t)
+    await createUser(router.database, {
       name: 'Grace Hopper',
       email: 'grace@example.com',
       password: 'a-very-good-password',
@@ -137,8 +133,8 @@ describe('login route', () => {
   })
 
   it('rotates the session id and signs the cookie with the expected attributes', async (t) => {
-    let router = setup(t)
-    await createUser({
+    let router = await setup(t)
+    await createUser(router.database, {
       name: 'Ada Lovelace',
       email: 'ada@example.com',
       password: 'correct-horse-battery-staple',
@@ -173,9 +169,9 @@ describe('login route', () => {
   })
 
   it('shows the exact signed-in email on the dashboard', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let email = 'ada@example.com'
-    await createUser({
+    await createUser(router.database, {
       name: 'Ada Lovelace',
       email,
       password: 'correct-horse-battery-staple',
@@ -191,8 +187,8 @@ describe('login route', () => {
   })
 
   it('still renders the form for an already signed-in visitor', async (t) => {
-    let router = setup(t)
-    await createUser({
+    let router = await setup(t)
+    await createUser(router.database, {
       name: 'Ada Lovelace',
       email: 'ada@example.com',
       password: 'correct-horse-battery-staple',

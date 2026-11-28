@@ -1,10 +1,10 @@
 import * as assert from 'remix/assert'
-import type { createAppRouter } from '../app/router.ts'
+import type { createTestRouter } from './router.ts'
 
 /** Origin sent on every request because csrf({ allowMissingOrigin: false }). */
 export const origin = 'http://localhost'
 
-export type TestRouter = ReturnType<typeof createAppRouter>
+export type TestRouter = Awaited<ReturnType<typeof createTestRouter>>
 
 export function request(path: string, init: RequestInit = {}): Request {
   let headers = new Headers(init.headers)

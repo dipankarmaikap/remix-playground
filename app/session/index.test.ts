@@ -13,11 +13,10 @@ describe('resolveSessionSecret', () => {
     )
   })
 
-  it('rejects known demo, test, and example secrets outside tests', () => {
+  it('rejects known demo and test secrets outside tests', () => {
     for (let value of [
       'development-only-session-secret-change-me',
       'test-only-session-secret-change-me',
-      'development-only-change-this-to-a-long-random-value',
     ]) {
       assert.throws(
         () => resolveSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: value }),

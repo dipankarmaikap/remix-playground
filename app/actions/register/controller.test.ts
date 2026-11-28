@@ -9,22 +9,17 @@ import {
   post,
   type TestRouter,
 } from '../../../test/utils.ts'
-import { closeUserStore, initUserStore } from '../../data/users.ts'
 import { routes } from '../../routes.ts'
 
-function setup(t: TestContext): TestRouter {
-  let router = createTestRouter()
-  initUserStore(':memory:')
-  t.after(() => {
-    closeUserStore()
-    router.rateLimiter.reset()
-  })
+async function setup(t: TestContext): Promise<TestRouter> {
+  let router = await createTestRouter(t)
+  t.after(() => router.rateLimiter.reset())
   return router
 }
 
 describe('register route', () => {
   it('renders the sign-up form', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
 
     let response = await get(router, routes.register.index.href())
     let html = await response.text()
@@ -38,7 +33,7 @@ describe('register route', () => {
   })
 
   it('returns 400 with field messages for an invalid email and a 7-character password', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let form = await loadForm(router, routes.register.index.href())
 
     let response = await post(
@@ -57,7 +52,7 @@ describe('register route', () => {
   })
 
   it('returns 400 for overlong name, email and password fields', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let form = await loadForm(router, routes.register.index.href())
 
     let response = await post(
@@ -83,7 +78,7 @@ describe('register route', () => {
   })
 
   it('rejects a POST without _csrf with 403 and no session cookie', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     // Send the form's session cookie so the only problem is the missing token;
     // a CSRF rejection must not mint or authenticate a session.
     let form = await loadForm(router, routes.register.index.href())
@@ -107,7 +102,7 @@ describe('register route', () => {
   })
 
   it('returns a generic 409 for a duplicate email', async (t) => {
-    let router = setup(t)
+    let router = await setup(t)
     let email = 'ada@example.com'
 
     let first = await loadForm(router, routes.register.index.href())

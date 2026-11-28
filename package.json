@@ -8,6 +8,9 @@
     "start": "cross-env NODE_ENV=production node --env-file-if-exists=.env --import remix/node-tsx server.ts",
     "test": "cross-env NODE_ENV=test remix test",
     "test:install": "playwright install chromium",
+    "db:migrate": "remix db migrate",
+    "db:seed": "remix db seed",
+    "db:status": "remix db status",
     "typecheck": "tsc --noEmit"
   },
   "engines": {

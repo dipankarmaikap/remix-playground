@@ -3,12 +3,12 @@ import { createRequestListener, type FetchHandler } from 'remix/node-fetch-serve
 
 import { assets } from './app/assets.ts'
 import { appConfig } from './app/config.ts'
-import { closeUserStore, initUserStore } from './app/data/users.ts'
+import { db, migrateDatabase } from './app/db.ts'
 import { router } from './app/router.ts'
 
-// Initialize owned resources before accepting traffic. Importing the router
-// already validates the session secret (see app/session/index.ts) before listen.
-initUserStore()
+// Apply migrations before accepting traffic. Importing the router already
+// validates the session secret (see app/session/index.ts) before listen.
+await migrateDatabase(db)
 
 const port = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 44100
 const hmrProxyPort = process.env.HMR_PROXY_PORT
@@ -42,19 +42,28 @@ server.listen(port, () => {
 
 let shuttingDown = false
 
+const configuredGrace = Number.parseInt(process.env.SHUTDOWN_GRACE_MS ?? '', 10)
+const shutdownGraceMs = Number.isFinite(configuredGrace) && configuredGrace >= 0
+  ? configuredGrace
+  : 10_000
+
 function shutdown() {
   if (shuttingDown) {
     return
   }
 
   shuttingDown = true
-  server.close(() => {
-    assets
-      .close()
-      .finally(() => closeUserStore())
-      .finally(() => process.exit(0))
+  // Stop accepting new work and let in-flight requests drain. Only force them
+  // closed if they outlive the deployment's grace period.
+  let forceClose = setTimeout(() => server.closeAllConnections(), shutdownGraceMs)
+  forceClose.unref()
+
+  server.close(async () => {
+    clearTimeout(forceClose)
+    await assets.close()
+    await db.close()
+    process.exit(0)
   })
-  server.closeAllConnections()
 }
 
 process.on('SIGINT', shutdown)

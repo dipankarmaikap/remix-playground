@@ -34,7 +34,7 @@ export default createController(routes.register, {
         )
       }
 
-      let user = await createUser(parsed.value)
+      let user = await createUser(context.db, parsed.value)
       if (!user) {
         // Deliberately generic: do not confirm whether the email is registered.
         return context.render(

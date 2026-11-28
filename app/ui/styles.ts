@@ -147,6 +147,11 @@ export const toggleStyle = css({
   background: 'transparent',
   cursor: 'pointer',
   '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '2px' },
+  '&[aria-pressed="true"]': {
+    background: 'color-mix(in oklab, var(--accent) 14%, var(--surface-2))',
+    borderRadius: '6px',
+    textDecoration: 'underline',
+  },
 })
 
 export const buttonStyle = css({

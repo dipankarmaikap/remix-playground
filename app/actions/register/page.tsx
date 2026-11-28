@@ -31,7 +31,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
     let nameIssue = issues.find((issue) => issue.path?.[0] === 'name')
     let emailIssue = issues.find((issue) => issue.path?.[0] === 'email')
     let passwordIssue = issues.find((issue) => issue.path?.[0] === 'password')
-    let passwordHint = passwordIssue ? 'password-hint password-error' : 'password-hint'
+    let passwordId = 'password'
 
     return (
       <Shell
@@ -79,14 +79,14 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
           <EmailField value={values?.email} issue={emailIssue} />
 
           <PasswordField
-            id="password"
+            id={passwordId}
             name="password"
             label="Password"
             autocomplete="new-password"
             hint="At least 8 characters. Your browser can generate a strong one for you."
             minLength={8}
             invalid={Boolean(passwordIssue)}
-            describedBy={passwordHint}
+            describedBy={passwordIssue ? `${passwordId}-error` : undefined}
             enterKeyHint="done"
           />
           {passwordIssue ? (

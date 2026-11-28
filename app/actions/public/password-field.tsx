@@ -62,7 +62,7 @@ export const PasswordField = clientEntry(
         required,
         enterKeyHint,
         'aria-invalid': invalid ? true : undefined,
-        'aria-describedby': describedBy,
+        'aria-describedby': [hint ? `${id}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined,
         mix: inputStyle,
       }
 
@@ -70,7 +70,7 @@ export const PasswordField = clientEntry(
         <div mix={fieldStyle}>
           <div mix={labelRowStyle}>
             <label htmlFor={id} mix={labelStyle}>
-              {label} <span aria-hidden="true">*</span>
+              {label} {required ? <span aria-hidden="true">*</span> : null}
             </label>
             <button
               type="button"
@@ -89,7 +89,7 @@ export const PasswordField = clientEntry(
             </button>
           </div>
           {hint ? (
-            <p id="password-hint" mix={textStyle}>
+            <p id={`${id}-hint`} mix={textStyle}>
               {hint}
             </p>
           ) : null}

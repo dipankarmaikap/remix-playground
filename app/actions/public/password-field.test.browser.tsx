@@ -38,6 +38,51 @@ describe('PasswordField', () => {
     assert.equal(button.textContent?.trim(), 'Show password')
   })
 
+  it('derives the hint id from the input id and links both descriptions', async (t) => {
+    let { $, cleanup } = render(
+      <PasswordField
+        {...passwordProps}
+        id="new-password"
+        hint="At least 8 characters."
+        describedBy="new-password-error"
+      />,
+    )
+    t.after(cleanup)
+
+    assert.ok($('#new-password-hint'))
+    assert.equal(
+      $('input')?.getAttribute('aria-describedby'),
+      'new-password-hint new-password-error',
+    )
+  })
+
+  it('shows the required marker only when the field is required', async (t) => {
+    let required = render(<PasswordField {...passwordProps} />)
+    t.after(required.cleanup)
+    assert.ok(required.$('label span'))
+
+    let optional = render(<PasswordField {...passwordProps} required={false} />)
+    t.after(optional.cleanup)
+    assert.equal(optional.$('label span'), null)
+    let optionalInput = optional.$('input')
+    assert.ok(optionalInput instanceof HTMLInputElement)
+    assert.equal(optionalInput.required, false)
+  })
+
+  it('gives the toggle a visible pressed style', async (t) => {
+    let { $, act, cleanup } = render(<PasswordField {...passwordProps} />)
+    t.after(cleanup)
+
+    let button = $('button')
+    assert.ok(button instanceof HTMLButtonElement)
+    assert.equal(getComputedStyle(button).textDecorationLine, 'none')
+
+    await act(() => button.click())
+
+    assert.equal(button.getAttribute('aria-pressed'), 'true')
+    assert.equal(getComputedStyle(button).textDecorationLine, 'underline')
+  })
+
   it('retains the typed value and focus across a toggle', async (t) => {
     let { $, act, cleanup } = render(<PasswordField {...passwordProps} />)
     t.after(cleanup)

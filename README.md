@@ -1,5 +1,7 @@
 # Remix Playground
 
+[![CI](https://github.com/dipankarmaikap/remix-playground/actions/workflows/ci.yml/badge.svg)](https://github.com/dipankarmaikap/remix-playground/actions/workflows/ci.yml)
+
 A small Remix app with local email/password authentication: a public home page,
 login and register forms, a gated dashboard, and logout.
 
@@ -101,6 +103,20 @@ server-side state will not be shared between instances. Moving rate limits (and
 any server-held session state) to shared storage such as Redis or a database —
 or using sticky sessions — is a tracked deployment consideration, not something
 this app implements yet.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every pull request, on pushes to `main`, and
+on demand. It installs dependencies with `npm ci`, runs `npm run typecheck`,
+installs Chromium with `npm run test:install`, then runs the full `npm test`
+suite (server, browser, and E2E tests). The job reports as the **Typecheck and
+test** check, and no `SESSION_SECRET` is needed because tests force
+`NODE_ENV=test`.
+
+To block merges until CI is green, add a branch protection rule (or ruleset) for
+`main` requiring the **Typecheck and test** status check to pass. Workflow files
+cannot create that rule themselves; it lives under Settings → Branches in the
+GitHub repository.
 
 ## Commands
 

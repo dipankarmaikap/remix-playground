@@ -13,14 +13,31 @@ describe('resolveSessionSecret', () => {
     )
   })
 
-  it('rejects the published demo placeholder outside tests', () => {
+  it('rejects known demo, test, and example secrets outside tests', () => {
+    for (let value of [
+      'development-only-session-secret-change-me',
+      'test-only-session-secret-change-me',
+      'development-only-change-this-to-a-long-random-value',
+    ]) {
+      assert.throws(
+        () => resolveSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: value }),
+        /SESSION_SECRET/,
+      )
+      assert.throws(
+        () => resolveSessionSecret({ NODE_ENV: 'development', SESSION_SECRET: value }),
+        /SESSION_SECRET/,
+      )
+    }
+  })
+
+  it('rejects secrets shorter than 32 characters outside tests', () => {
     assert.throws(
-      () =>
-        resolveSessionSecret({
-          NODE_ENV: 'production',
-          SESSION_SECRET: 'development-only-session-secret-change-me',
-        }),
-      /SESSION_SECRET/,
+      () => resolveSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: 'short' }),
+      /at least 32 characters/,
+    )
+    assert.throws(
+      () => resolveSessionSecret({ NODE_ENV: 'development', SESSION_SECRET: 'short' }),
+      /at least 32 characters/,
     )
   })
 

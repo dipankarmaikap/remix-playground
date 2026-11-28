@@ -11,20 +11,21 @@ login and register forms, a gated dashboard, and logout.
 - `GET /dashboard` — protected; anonymous visitors are redirected to `/login` with a one-time notice.
 - `POST /logout` — destroys the session and redirects home.
 - `GET /assets/*path` — serve allow-listed static assets.
+- `GET /health` — small `no-store` JSON probe for platform health checks.
 
 ## Layout
 
 - `app/routes.ts` defines the shared route contract used by server and browser modules for type-safe hrefs.
 - `app/router.ts` wires routes to controllers and installs the standard Remix middleware and component renderer used by actions.
 - `app/actions/controller.tsx` owns the top-level route actions (home, dashboard, logout, assets); `app/actions/login/` and `app/actions/register/` each hold a controller, page, and form schema. `app/actions/controller.test.ts` is the root controller's router smoke test.
-- `app/actions/home-page.tsx`, `app/actions/dashboard-page.tsx`, and `app/actions/document.tsx` render the route-owned UI; `app/actions/login/page.tsx` and `app/actions/register/page.tsx` render the auth forms.
+- `app/actions/home-page.tsx`, `app/actions/dashboard-page.tsx`, `app/actions/document.tsx`, and `app/actions/shell.tsx` render the route-owned UI; `app/actions/login/page.tsx` and `app/actions/register/page.tsx` render the auth forms. `app/actions/response-headers.ts` holds the shared `no-store` header set.
 - `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive client entries: `PasswordField` (show/hide toggle), `FocusError` (focus after validation failures), and `FocusNotice` (focus the flash notice after a redirect).
-- `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`, `email-field.tsx`, `sign-out-form.tsx`).
+- `app/ui/` holds shared UI components and server styles (`styles.ts`, `email-field.tsx`, `sign-out-form.tsx`); `app/ui/public/styles.ts` holds the styles imported by browser entries so the `public/` path itself declares browser reachability.
 - `app/data/tables.ts` describes the `users` and `password_credentials` tables with `remix/data-table`; password hashes live in their own table, so a row loaded from `users` cannot contain one.
 - `app/db.ts` opens SQLite and loads SQL migrations and the seed; `app/middleware/database.ts` puts that connection on each request as `context.db`. `app/data/users.ts` is a data module whose functions take a `Database` argument and use typed queries, a `hasOne` relation, and a transaction for registration. `db/migrations/` and `db/seed.sql` hold the schema and seed data.
-- `app/session/index.ts` owns the signed cookie session and validates the session secret at startup; its test sits beside it as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` once at startup.
+- `app/session/index.ts` owns the signed cookie session and validates the session secret at startup; its test sits beside it as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` and validates all ports once at startup, failing before the server listens.
 - `app/middleware/rate-limit.ts` throttles the login and register endpoints.
-- `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware.
+- `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware. Its mapping and access rules are loaded from the `assets` section of `remix.json`, so the server and `remix assets` CLI share one configuration; the script entry is resolved per request so watch/HMR changes are never stale.
 - `test/` holds shared helpers used by the route tests.
 - Root `public/` contains static files served unchanged from the app root.
 
@@ -56,10 +57,11 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
 - **Schema and migrations:** `db/migrations/0001_create_users/{up,down}.sql` creates `users` (unique email) and `password_credentials` (foreign key to `users(id) on delete cascade`). `app/db.ts` applies pending migrations via `db.migrate()` during startup, before the server listens; `data_table_migrations` journals them. To evolve the schema, add a new numbered migration rather than editing an applied one.
 - **Seed:** `db/seed.sql` inserts a development-only account (`ada@example.com` / `demo-password`) using idempotent `insert or ignore` statements. Load it with `npm run db:seed` (or `remix db seed`); do not seed a production database.
 - **Rate limiting:** `app/middleware/rate-limit.ts` throttles unsafe methods on
-  `/login` and `/register`. Buckets are keyed by the client address supplied by
-  the Node adapter, which reads the connection address (or trusted forwarded
-  headers when `TRUST_PROXY=1`); client-supplied `X-Forwarded-*` values are never
-  trusted. Expired buckets are swept on each request and growth is capped.
+  `/login` and `/register`. The Node adapter binds its client address (the
+  connection address, or trusted forwarded headers when `TRUST_PROXY=1`) to the
+  request with `setClientAddress()`; no request header is read, so a direct
+  `router.fetch()` caller cannot choose a bucket with a spoofed header. Expired
+  buckets are swept on each request and growth is capped.
 - **Database on request context:** `loadDatabase()` installs the shared connection as `context.db`; the auth scheme and actions read it from context instead of importing a global store. Tests call `createTestRouter(t)`, which injects a separate migrated `:memory:` database with `t.after(...)` cleanup, so no test touches the development database.
 - **Where the auth code lives:** `app/data/users.ts` (user storage and password
   verification), `app/session/index.ts` (signed cookie session plus secret
@@ -71,7 +73,8 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
 ## Production and deployment considerations
 
 In production the session cookie is issued with the `Secure` attribute, so
-browsers only send it over HTTPS. Behind a TLS-terminating proxy, set
+browsers only send it over HTTPS; outside production, `PUBLIC_ORIGIN=https://…`
+also enables it. Behind a TLS-terminating proxy, set
 `TRUST_PROXY=1` so the adapter builds the request URL from the proxy's
 `Forwarded` / `X-Forwarded-*` headers: CSRF's same-origin check then compares
 `Origin` against the client-facing HTTPS origin instead of the internal HTTP
@@ -81,6 +84,15 @@ address. If the proxy does not forward protocol/host headers, set
 `PUBLIC_ORIGIN=https://your-host` instead to pin the CSRF origin. Plain-HTTP
 local development via `npm run dev` or `npm run hmr` intentionally omits
 `Secure` and works without a proxy.
+
+The router starts with `logger()` and `compression()`, so early responses are
+logged and compressible responses (including static files) are negotiated.
+Root `public/` files are served with a bounded one-hour `Cache-Control` plus
+validators; fingerprinted asset modules carry their own cache policy, and
+personalized HTML remains `no-store`.
+
+All ports (`PORT`, `HMR_PORT`, `APP_PORT`, `HMR_PROXY_PORT`) must be integers in
+1–65535. Invalid values fail in `readAppConfig()` before the server listens.
 
 Sessions are held in signed cookies and rate-limit counters are held in process
 memory, so both are process-local: this setup assumes a single Node process.
@@ -103,9 +115,13 @@ npm run typecheck
 npm run db:migrate
 npm run db:status
 npm run db:seed
+npx remix assets
 ```
 
-The `db:*` scripts use the `remix.json` SQLite adapter, which reads
-`USERS_DB_PATH` (default `db/users.sqlite`).
+The `db:*` scripts are development commands: they use the `remix.json` SQLite
+adapter, which reads `USERS_DB_PATH` (default `db/users.sqlite`). Tests never
+call them — `createTestRouter(t)` builds its own migrated `:memory:` database,
+which is why `app/db.ts` also defaults to `:memory:` under `NODE_ENV=test`.
 
-Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step. `npm test` includes a Chromium browser test, so a fresh checkout needs the browser binary: `npm run test:install` (equivalent to `npx playwright install chromium`). CI should run that step before `npm test`; it is deliberately not a `postinstall` hook.
+Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step. `npm test` includes a Chromium browser test, so a fresh checkout needs the browser binary and its OS libraries:
+`npm run test:install` (equivalent to `npx playwright install --with-deps chromium`). CI should run that step before `npm test`; it is deliberately not a `postinstall` hook.

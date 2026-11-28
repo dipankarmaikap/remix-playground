@@ -1,23 +1,26 @@
+import type { ScriptEntry } from 'remix/assets'
 import type { Handle } from 'remix/component'
 import { css } from 'remix/component'
 
 import type { User } from '../data/tables.ts'
 import { routes } from '../routes.ts'
 import { linkStyle } from '../ui/styles.ts'
-import { Shell } from '../ui/shell.tsx'
 import { SignOutForm } from '../ui/sign-out-form.tsx'
+import { Shell } from './shell.tsx'
 
 export interface DashboardPageProps {
   csrfToken: string
+  scriptEntry: ScriptEntry
   user: User
 }
 
 export function DashboardPage(handle: Handle<DashboardPageProps>) {
   return () => {
-    let { csrfToken, user } = handle.props
+    let { csrfToken, scriptEntry, user } = handle.props
 
     return (
       <Shell
+        scriptEntry={scriptEntry}
         title="Dashboard — Remix Playground"
         heading="Dashboard"
         intro={`Hello, ${user.name}. This page is only visible when you're signed in.`}

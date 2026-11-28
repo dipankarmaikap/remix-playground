@@ -5,24 +5,24 @@ import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 
 import type { User } from '../data/tables.ts'
-import { assets } from '../assets.ts'
+import { assets, getMainScriptEntry } from '../assets.ts'
 import { routes } from '../routes.ts'
 import { DashboardPage } from './dashboard-page.tsx'
 import { HomePage } from './home-page.tsx'
-
-const NO_STORE = { 'Cache-Control': 'no-store' }
+import { NO_STORE } from './response-headers.ts'
 
 export default createController(routes, {
   actions: {
     async assets(context) {
       return (await assets.fetch(context.request)) ?? new Response('Not Found', { status: 404 })
     },
-    home(context) {
+    async home(context) {
       let user = context.auth.ok ? context.auth.identity : undefined
+      let scriptEntry = await getMainScriptEntry()
 
       // Only create a session/CSRF token when a signed-in user sees the logout form.
       return context.render(
-        <HomePage csrfToken={user ? getCsrfToken(context) : undefined} user={user} />,
+        <HomePage csrfToken={user ? getCsrfToken(context) : undefined} scriptEntry={scriptEntry} user={user} />,
         { headers: NO_STORE },
       )
     },
@@ -36,10 +36,11 @@ export default createController(routes, {
           },
         }),
       ],
-      handler(context) {
+      async handler(context) {
         let user = context.auth.identity
+        let scriptEntry = await getMainScriptEntry()
 
-        return context.render(<DashboardPage csrfToken={getCsrfToken(context)} user={user} />, {
+        return context.render(<DashboardPage csrfToken={getCsrfToken(context)} scriptEntry={scriptEntry} user={user} />, {
           headers: NO_STORE,
         })
       },
@@ -47,6 +48,9 @@ export default createController(routes, {
     logout(context) {
       context.session.destroy()
       return redirect(routes.home.href(), { status: 303, headers: NO_STORE })
+    },
+    health() {
+      return Response.json({ status: 'ok' }, { headers: NO_STORE })
     },
   },
 })

@@ -4,18 +4,24 @@ import { describe, it } from 'remix/test'
 
 import { createTestRouter } from '../../test/router.ts'
 import { post } from '../../test/utils.ts'
-import { createRateLimiter } from './rate-limit.ts'
+import { createRateLimiter, setClientAddress } from './rate-limit.ts'
 
 const next: NextFunction = async () => new Response('ok')
 
-function context(headers: Record<string, string> = {}, method = 'POST') {
-  return new RequestContext(new Request('http://localhost/login', { method, headers }))
+function context(
+  address?: string,
+  method = 'POST',
+  headers: Record<string, string> = {},
+) {
+  let request = new Request('http://localhost/login', { method, headers })
+  if (address) setClientAddress(request, address)
+  return new RequestContext(request)
 }
 
 describe('createRateLimiter', () => {
   it('allows two requests, blocks the third with Retry-After and no-store, then clears on reset', async () => {
     let limiter = createRateLimiter({ max: 2, windowMs: 60_000 })
-    let request = () => context({ 'x-client-address': '203.0.113.10' })
+    let request = () => context('203.0.113.10')
 
     assert.equal((await limiter(request(), next)).status, 200)
     assert.equal(limiter.size, 1)
@@ -36,33 +42,32 @@ describe('createRateLimiter', () => {
   it('ignores client-supplied forwarded headers when resolving the client address', async () => {
     let limiter = createRateLimiter({ max: 1, windowMs: 60_000 })
 
-    // Both requests come from the same connection but claim different
-    // addresses. Neither header may create a new bucket.
-    let spoofed = await limiter(
-      context({ 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.1' }),
+    // Without an adapter-bound address, both requests share the same bucket.
+    let first = await limiter(
+      context(undefined, 'POST', { 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.1' }),
       next,
     )
-    assert.equal(spoofed.status, 200)
+    assert.equal(first.status, 200)
 
-    let sameClient = await limiter(
-      context({ 'x-forwarded-for': '198.51.100.2', 'x-real-ip': '198.51.100.2' }),
+    let second = await limiter(
+      context(undefined, 'POST', { 'x-forwarded-for': '198.51.100.2', 'x-real-ip': '198.51.100.2' }),
       next,
     )
-    assert.equal(sameClient.status, 429)
+    assert.equal(second.status, 429)
     assert.equal(limiter.size, 1)
   })
 
   it('separates clients only when the address comes from the adapter', async () => {
     let limiter = createRateLimiter({ max: 1, windowMs: 60_000 })
 
-    assert.equal((await limiter(context({ 'x-client-address': '203.0.113.1' }), next)).status, 200)
-    assert.equal((await limiter(context({ 'x-client-address': '203.0.113.2' }), next)).status, 200)
+    assert.equal((await limiter(context('203.0.113.1'), next)).status, 200)
+    assert.equal((await limiter(context('203.0.113.2'), next)).status, 200)
     assert.equal(limiter.size, 2)
   })
 
   it('does not throttle safe methods', async () => {
     let limiter = createRateLimiter({ max: 1, windowMs: 60_000 })
-    let get = () => context({ 'x-client-address': '203.0.113.10' }, 'GET')
+    let get = () => context('203.0.113.10', 'GET')
 
     assert.equal((await limiter(get(), next)).status, 200)
     assert.equal((await limiter(get(), next)).status, 200)
@@ -73,7 +78,7 @@ describe('createRateLimiter', () => {
     let now = 1_000
     t.mock.method(Date, 'now', () => now)
     let limiter = createRateLimiter({ max: 1, windowMs: 100 })
-    let request = () => context({ 'x-client-address': '203.0.113.10' })
+    let request = () => context('203.0.113.10')
 
     assert.equal((await limiter(request(), next)).status, 200)
     assert.equal(limiter.size, 1)
@@ -87,7 +92,7 @@ describe('createRateLimiter', () => {
     let limiter = createRateLimiter({ max: 1, windowMs: 60_000, maxBuckets: 2 })
 
     for (let address of ['203.0.113.1', '203.0.113.2', '203.0.113.3']) {
-      assert.equal((await limiter(context({ 'x-client-address': address }), next)).status, 200)
+      assert.equal((await limiter(context(address), next)).status, 200)
     }
 
     assert.equal(limiter.size, 2)

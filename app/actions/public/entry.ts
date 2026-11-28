@@ -22,6 +22,12 @@ const app = run({
   },
 })
 
+app.addEventListener('error', (event) => {
+  console.error(event.error)
+})
+
+await app.ready()
+
 if (import.meta.hot) {
   import.meta.hot.on('server:update', async () => {
     try {

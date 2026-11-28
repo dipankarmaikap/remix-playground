@@ -1,21 +1,23 @@
+import type { ScriptEntry } from 'remix/assets'
 import type { Handle, RemixNode } from 'remix/component'
 
-import { Document } from '../actions/document.tsx'
-import { cardStyle, headerStyle, headingStyle, introStyle, pageStyle } from './styles.ts'
+import { cardStyle, headerStyle, headingStyle, introStyle, pageStyle } from '../ui/styles.ts'
+import { Document } from './document.tsx'
 
 export interface ShellProps {
-  title?: string
+  children?: RemixNode
   heading: string
   intro?: string
-  children?: RemixNode
+  scriptEntry: ScriptEntry
+  title?: string
 }
 
 export function Shell(handle: Handle<ShellProps>) {
   return () => {
-    let { title, heading, intro, children } = handle.props
+    let { children, heading, intro, scriptEntry, title } = handle.props
 
     return (
-      <Document title={title}>
+      <Document scriptEntry={scriptEntry} title={title}>
         <main mix={pageStyle}>
           <div mix={cardStyle}>
             <div mix={headerStyle}>

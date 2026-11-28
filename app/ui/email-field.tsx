@@ -11,14 +11,16 @@ export interface EmailFieldProps {
 export function EmailField(handle: Handle<EmailFieldProps>) {
   return () => {
     let { value, issue } = handle.props
+    let id = handle.id
+    let errorId = `${id}-error`
 
     return (
       <div mix={fieldStyle}>
-        <label htmlFor="email" mix={labelStyle}>
+        <label htmlFor={id} mix={labelStyle}>
           Email <span aria-hidden="true">*</span>
         </label>
         <input
-          id="email"
+          id={id}
           name="email"
           type="email"
           autoComplete="username"
@@ -30,11 +32,11 @@ export function EmailField(handle: Handle<EmailFieldProps>) {
           required
           defaultValue={value}
           aria-invalid={issue ? true : undefined}
-          aria-describedby={issue ? 'email-error' : undefined}
+          aria-describedby={issue ? errorId : undefined}
           mix={inputStyle}
         />
         {issue ? (
-          <p id="email-error" mix={fieldErrorStyle}>
+          <p id={errorId} mix={fieldErrorStyle}>
             {issue.message}
           </p>
         ) : null}

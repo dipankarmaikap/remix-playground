@@ -3,6 +3,7 @@ import { type TestContext, describe, it } from 'remix/test'
 
 import { createTestRouter } from '../../../test/router.ts'
 import {
+  assertInvalidField,
   get,
   hasSessionCookie,
   loadForm,
@@ -45,10 +46,8 @@ describe('register route', () => {
     let html = await response.text()
 
     assert.equal(response.status, 400)
-    assert.match(html, /id="email-error"[^>]*>Expected valid email</)
-    assert.match(html, /id="password-error"[^>]*>Use a password with at least 8 characters</)
-    assert.match(html, /id="email"[^>]*aria-invalid="true"/)
-    assert.match(html, /id="password"[^>]*aria-invalid="true"/)
+    assertInvalidField(html, 'email', 'Expected valid email')
+    assertInvalidField(html, 'password', 'Use a password with at least 8 characters')
   })
 
   it('returns 400 for overlong name, email and password fields', async (t) => {
@@ -73,8 +72,8 @@ describe('register route', () => {
     assert.match(html, /Keep your email under 254 characters/)
     assert.match(html, /Keep your password under 1024 characters/)
     assert.match(html, /id="name"[^>]*aria-invalid="true"/)
-    assert.match(html, /id="email"[^>]*aria-invalid="true"/)
-    assert.match(html, /id="password"[^>]*aria-invalid="true"/)
+    assert.match(html, /name="email"[^>]*aria-invalid="true"/)
+    assert.match(html, /name="password"[^>]*aria-invalid="true"/)
   })
 
   it('rejects a POST without _csrf with 403 and no session cookie', async (t) => {

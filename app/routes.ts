@@ -7,4 +7,5 @@ export const routes = route({
   register: form('/register'),
   dashboard: get('/dashboard'),
   logout: post('/logout'),
+  health: get('/health'),
 })

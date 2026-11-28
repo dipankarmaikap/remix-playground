@@ -103,11 +103,24 @@ describe('home route', () => {
   })
 })
 
+describe('health route', () => {
+  it('GET /health returns a small no-store JSON probe without a session', async (t) => {
+    let router = await setup(t)
+
+    let response = await get(router, routes.health.href())
+
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { status: 'ok' })
+    assert.match(response.headers.get('Cache-Control') ?? '', /no-store/)
+    assert.ok(!hasSessionCookie(response))
+  })
+})
+
 describe('assets route', () => {
   it('serves allow-listed module files', async (t) => {
     let router = await setup(t)
 
-    for (let file of ['app/routes.ts', 'app/ui/styles.ts', 'app/actions/public/entry.ts']) {
+    for (let file of ['app/routes.ts', 'app/ui/public/styles.ts', 'app/actions/public/entry.ts']) {
       let response = await get(router, routes.assets.href({ path: file }))
       assert.equal(response.status, 200, `expected ${file} to be served`)
     }

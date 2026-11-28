@@ -1,13 +1,12 @@
 import { clientEntry, css, on, type Handle } from 'remix/component'
 
 import {
-  fieldStyle,
   inputStyle,
   labelRowStyle,
   labelStyle,
   textStyle,
   toggleStyle,
-} from '../../ui/styles.ts'
+} from '../../ui/public/styles.ts'
 
 export interface PasswordFieldProps {
   id: string
@@ -23,32 +22,40 @@ export interface PasswordFieldProps {
   enterKeyHint?: 'next' | 'done'
 }
 
+type PasswordToggleProps = Omit<PasswordFieldProps, 'label'>
+
 // Without JavaScript the toggle cannot do anything, so don't show an inert
 // control. Browsers with scripting enabled still render it.
 const noScriptStyle = css({
   '@media (scripting: none)': { display: 'none' },
 })
 
-// Hydration only adds the show/hide toggle; the labeled input is rendered on
-// the server too, so the form works without JavaScript.
-export const PasswordField = clientEntry(
+const rowWrapStyle = css({ flexWrap: 'wrap' })
+const contentsStyle = css({ display: 'contents' })
+const toggleOrderStyle = css({ order: 2 })
+const hintOrderStyle = css({ order: 3, flexBasis: '100%' })
+const inputOrderStyle = css({ order: 4, flexBasis: '100%' })
+
+// Only the toggle and the input need hydration. The label and hint stay in the
+// server-rendered wrapper; the display:contents wrapper lets the hydrated pair
+// participate in the label row's flex layout at their visual positions.
+const PasswordToggle = clientEntry(
   import.meta.url,
-  function PasswordField(handle: Handle<PasswordFieldProps>) {
+  function PasswordToggle(handle: Handle<PasswordToggleProps>) {
     let visible = false
 
     return () => {
       let {
         id,
         name,
-        label,
         autocomplete,
-        hint,
         minLength,
         maxLength,
         required = true,
         invalid,
         describedBy,
         enterKeyHint,
+        hint,
       } = handle.props
 
       // Everything except `type` is identical for both states. `type` is kept
@@ -66,36 +73,22 @@ export const PasswordField = clientEntry(
         enterKeyHint,
         'aria-invalid': invalid ? true : undefined,
         'aria-describedby': [hint ? `${id}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined,
-        mix: inputStyle,
+        mix: [inputStyle, inputOrderStyle],
       }
 
       return (
-        <div mix={fieldStyle}>
-          <div mix={labelRowStyle}>
-            <label htmlFor={id} mix={labelStyle}>
-              {label} {required ? <span aria-hidden="true">*</span> : null}
-            </label>
-            <button
-              type="button"
-              mix={[
-                toggleStyle,
-                noScriptStyle,
-                on('click', () => {
-                  visible = !visible
-                  handle.update()
-                }),
-              ]}
-              aria-pressed={visible}
-              aria-controls={id}
-            >
-              Show password
-            </button>
-          </div>
-          {hint ? (
-            <p id={`${id}-hint`} mix={textStyle}>
-              {hint}
-            </p>
-          ) : null}
+        <div mix={contentsStyle}>
+          <button
+            type="button"
+            mix={[toggleStyle, toggleOrderStyle, noScriptStyle, on('click', () => {
+              visible = !visible
+              handle.update()
+            })]}
+            aria-pressed={visible}
+            aria-controls={id}
+          >
+            Show password
+          </button>
           {visible ? (
             <input key="password" {...inputProps} type="text" />
           ) : (
@@ -106,3 +99,23 @@ export const PasswordField = clientEntry(
     }
   },
 )
+
+export function PasswordField(handle: Handle<PasswordFieldProps>) {
+  return () => {
+    let { id, label, hint, required = true, ...props } = handle.props
+
+    return (
+      <div mix={[labelRowStyle, rowWrapStyle]}>
+        <label htmlFor={id} mix={labelStyle}>
+          {label} {required ? <span aria-hidden="true">*</span> : null}
+        </label>
+        <PasswordToggle {...props} id={id} hint={hint} required={required} />
+        {hint ? (
+          <p id={`${id}-hint`} mix={[textStyle, hintOrderStyle]}>
+            {hint}
+          </p>
+        ) : null}
+      </div>
+    )
+  }
+}

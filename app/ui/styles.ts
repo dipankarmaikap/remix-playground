@@ -1,5 +1,9 @@
 import { css } from 'remix/component'
 
+// Styles used by browser entries live under public/. Re-exported here so
+// server-rendered pages can share them without importing a browser entry.
+export { fieldStyle, inputStyle, labelRowStyle, labelStyle, textStyle } from './public/styles.ts'
+
 export const rootStyle = css({
   '--surface-0': '#dee2e6',
   '--surface-1': '#f5f7fa',
@@ -96,63 +100,6 @@ export const formStyle = css({
   gap: '20px',
 })
 
-export const fieldStyle = css({
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px',
-})
-
-export const labelRowStyle = css({
-  display: 'flex',
-  alignItems: 'baseline',
-  justifyContent: 'space-between',
-  gap: '12px',
-})
-
-export const labelStyle = css({
-  fontWeight: 600,
-  fontSize: '0.95rem',
-})
-
-export const inputStyle = css({
-  inlineSize: '100%',
-  minHeight: '48px',
-  paddingBlock: '10px',
-  paddingInline: '12px',
-  font: 'inherit',
-  fontSize: 'max(1rem, 1em)',
-  color: 'var(--text-primary)',
-  background: 'var(--surface-2)',
-  border: '1px solid var(--border-control)',
-  borderRadius: '8px',
-  '&:focus-visible': {
-    outline: '3px solid var(--focus)',
-    outlineOffset: '2px',
-    borderColor: 'var(--accent)',
-  },
-  '&[aria-invalid="true"]': { borderColor: 'var(--error)' },
-  '@media (pointer: coarse)': { minHeight: '52px' },
-})
-
-export const toggleStyle = css({
-  appearance: 'none',
-  border: 0,
-  paddingBlock: '10px',
-  paddingInline: '12px',
-  minHeight: '48px',
-  font: 'inherit',
-  fontSize: '0.85rem',
-  color: 'var(--accent)',
-  background: 'transparent',
-  cursor: 'pointer',
-  '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '2px' },
-  '&[aria-pressed="true"]': {
-    background: 'color-mix(in oklab, var(--accent) 14%, var(--surface-2))',
-    borderRadius: '6px',
-    textDecoration: 'underline',
-  },
-})
-
 export const buttonStyle = css({
   minHeight: '48px',
   paddingBlock: '12px',
@@ -196,11 +143,6 @@ export const linkStyle = css({
   color: 'var(--accent)',
   textUnderlineOffset: '3px',
   '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '2px' },
-})
-
-export const textStyle = css({
-  margin: 0,
-  color: 'var(--text-muted)',
 })
 
 export const errorStyle = css({

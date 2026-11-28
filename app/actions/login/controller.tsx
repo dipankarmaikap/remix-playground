@@ -4,19 +4,24 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
+import { getMainScriptEntry } from '../../assets.ts'
 import { verifyCredentials as verifyUserCredentials } from '../../data/users.ts'
 import { databaseContext } from '../../middleware/database.ts'
 import { routes } from '../../routes.ts'
 import { readText } from '../form-data.ts'
+import { NO_STORE } from '../response-headers.ts'
 import { LoginPage } from './page.tsx'
 import { loginForm } from './schema.ts'
 
 const credentialsProvider = createCredentialsAuthProvider({
   parse(context) {
     let formData = context.get(FormData)
+    if (!formData) {
+      throw new Error('Expected formData() middleware before verifyCredentials()')
+    }
     return {
-      email: formData ? readText(formData, 'email') : '',
-      password: formData ? readText(formData, 'password') : '',
+      email: readText(formData, 'email'),
+      password: readText(formData, 'password'),
     }
   },
   async verify({ email, password }, context) {
@@ -24,26 +29,27 @@ const credentialsProvider = createCredentialsAuthProvider({
   },
 })
 
-const NO_STORE = { 'Cache-Control': 'no-store' }
-
 export default createController(routes.login, {
   actions: {
-    index(context) {
+    async index(context) {
       let noticeValue = context.session.get('notice')
       let notice = typeof noticeValue === 'string' ? noticeValue : undefined
+      let scriptEntry = await getMainScriptEntry()
 
-      return context.render(<LoginPage csrfToken={getCsrfToken(context)} notice={notice} />, {
-        headers: NO_STORE,
-      })
+      return context.render(
+        <LoginPage csrfToken={getCsrfToken(context)} scriptEntry={scriptEntry} notice={notice} />,
+        { headers: NO_STORE },
+      )
     },
     async action(context) {
       let parsed = s.parseSafe(loginForm, context.formData)
       let email = readText(context.formData, 'email')
       let csrfToken = getCsrfToken(context)
+      let scriptEntry = await getMainScriptEntry()
 
       if (!parsed.success) {
         return context.render(
-          <LoginPage csrfToken={csrfToken} email={email} issues={parsed.issues} />,
+          <LoginPage csrfToken={csrfToken} scriptEntry={scriptEntry} email={email} issues={parsed.issues} />,
           { status: 400, headers: NO_STORE },
         )
       }
@@ -53,6 +59,7 @@ export default createController(routes.login, {
         return context.render(
           <LoginPage
             csrfToken={csrfToken}
+            scriptEntry={scriptEntry}
             email={email}
             formError="That email and password don't match."
           />,

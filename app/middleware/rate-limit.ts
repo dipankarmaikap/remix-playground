@@ -25,9 +25,9 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 /**
  * In-memory, per-client rate limiter for the auth endpoints.
  *
- * The client address comes only from `x-client-address`, which the Node adapter
- * sets from the connection (or from headers a trusted proxy overwrote when
- * TRUST_PROXY is enabled). Forwarded headers sent by clients are never read.
+ * The client address is attached to the request by the Node adapter through
+ * `setClientAddress()`, which is the only way to supply it. Request headers are
+ * never read, so a caller cannot create extra buckets with a forwarded header.
  * Calls made without the adapter (for example, direct `router.fetch` in tests)
  * share a single `direct` bucket; use a platform limiter in front of the app if
  * per-client limits are needed there.
@@ -36,6 +36,13 @@ const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
  * this Map with shared storage (for example Redis) so limits hold across
  * instances, or configure a shared proxy-level limiter instead.
  */
+
+const clientAddresses = new WeakMap<Request, string>()
+
+/** Bind the adapter-supplied connection address to one request. */
+export function setClientAddress(request: Request, address: string): void {
+  clientAddresses.set(request, address)
+}
 export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter {
   let max = options.max ?? 60
   let windowMs = options.windowMs ?? 60_000
@@ -53,7 +60,7 @@ export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter
   }
 
   function clientAddress(context: RequestContext): string {
-    return context.headers.get('x-client-address')?.trim() || 'direct'
+    return clientAddresses.get(context.request) ?? 'direct'
   }
 
   let limiter = async (context: RequestContext, next: NextFunction): Promise<Response> => {

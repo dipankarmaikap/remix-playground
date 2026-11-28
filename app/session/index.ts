@@ -1,8 +1,10 @@
 import { createCookie } from 'remix/cookie'
 import { createCookieSessionStorage } from 'remix/session-storage/cookie'
 
+import { appConfig } from '../config.ts'
+
 const DEMO_SECRET = 'development-only-session-secret-change-me'
-const TEST_SECRET = 'test-only-session-secret-change-me'
+export const TEST_SECRET = 'test-only-session-secret-change-me'
 const MIN_SECRET_LENGTH = 32
 const KNOWN_BAD_SECRETS = new Set([DEMO_SECRET, TEST_SECRET])
 
@@ -39,12 +41,17 @@ export function resolveSessionSecret(env: NodeJS.ProcessEnv = process.env): stri
 // cookies with a demo or empty secret.
 let secret = resolveSessionSecret()
 
+// A TLS-terminating proxy can leave the request URL as http://, so derive Secure
+// from the configured public origin when one is set. Production still opts in
+// even without PUBLIC_ORIGIN; otherwise let the middleware infer it per request.
+let secure = appConfig.publicOrigin
+  ? appConfig.publicOrigin.startsWith('https:')
+  : process.env.NODE_ENV === 'production' || undefined
+
 export const sessionCookie = createCookie('__session', {
   secrets: [secret],
   httpOnly: true,
-  // Be explicit: a TLS-terminating proxy leaves the request URL as http://,
-  // so relying on the middleware's protocol inference would omit Secure.
-  secure: process.env.NODE_ENV === 'production',
+  secure,
   sameSite: 'lax',
   path: '/',
   maxAge: 60 * 60 * 24 * 7,

@@ -1,3 +1,4 @@
+import type { ScriptEntry } from 'remix/assets'
 import type { Handle } from 'remix/component'
 import type { Issue } from 'remix/data-schema'
 
@@ -12,7 +13,7 @@ import {
   linkStyle,
   textStyle,
 } from '../../ui/styles.ts'
-import { Shell } from '../../ui/shell.tsx'
+import { Shell } from '../shell.tsx'
 import { routes } from '../../routes.ts'
 import { EmailField } from '../../ui/email-field.tsx'
 import { FocusError } from '../public/focus-error.tsx'
@@ -20,6 +21,7 @@ import { PasswordField } from '../public/password-field.tsx'
 
 export interface RegisterPageProps {
   csrfToken: string
+  scriptEntry: ScriptEntry
   values?: { name: string; email: string }
   issues?: readonly Issue[]
   formError?: string
@@ -27,14 +29,14 @@ export interface RegisterPageProps {
 
 export function RegisterPage(handle: Handle<RegisterPageProps>) {
   return () => {
-    let { csrfToken, values, issues = [], formError } = handle.props
+    let { csrfToken, scriptEntry, values, issues = [], formError } = handle.props
     let nameIssue = issues.find((issue) => issue.path?.[0] === 'name')
     let emailIssue = issues.find((issue) => issue.path?.[0] === 'email')
     let passwordIssue = issues.find((issue) => issue.path?.[0] === 'password')
-    let passwordId = 'password'
 
     return (
       <Shell
+        scriptEntry={scriptEntry}
         title="Create account — Remix Playground"
         heading="Create account"
         intro="One name, your email, and a password — then you're in."
@@ -79,7 +81,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
           <EmailField value={values?.email} issue={emailIssue} />
 
           <PasswordField
-            id={passwordId}
+            id="password"
             name="password"
             label="Password"
             autocomplete="new-password"
@@ -87,7 +89,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
             minLength={8}
             maxLength={1024}
             invalid={Boolean(passwordIssue)}
-            describedBy={passwordIssue ? `${passwordId}-error` : undefined}
+            describedBy={passwordIssue ? 'password-error' : undefined}
             enterKeyHint="done"
           />
           {passwordIssue ? (

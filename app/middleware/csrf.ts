@@ -18,7 +18,7 @@ export function csrfForUnsafeRequests(options: { origin?: string } = {}): Middle
   })
 
   return (context, next) => {
-    if (SAFE_METHODS.has(context.method.toUpperCase())) return next()
+    if (SAFE_METHODS.has(context.request.method.toUpperCase())) return next()
     return validate(context, next)
   }
 }

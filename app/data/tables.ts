@@ -8,7 +8,7 @@ export const users = table({
   columns: {
     id: c.text(),
     name: c.text().notNull(),
-    email: c.text().notNull().unique('users_email_uq'),
+    email: c.text().notNull().unique(),
     created_at: c.text().notNull(),
   },
 })

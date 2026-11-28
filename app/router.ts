@@ -1,7 +1,9 @@
 import type { Database } from 'remix/data-table';
 import type { Cookie } from 'remix/cookie';
 import { auth, createSessionAuthScheme } from 'remix/middleware/auth';
+import { compression } from 'remix/middleware/compression';
 import { formData } from 'remix/middleware/form-data';
+import { logger } from 'remix/middleware/logger';
 import { render } from 'remix/middleware/render';
 import { session } from 'remix/middleware/session';
 import { staticFiles } from 'remix/middleware/static';
@@ -46,7 +48,9 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
 
   let router = createRouter({
     middleware: [
-      staticFiles('./public', { index: false }),
+      logger(),
+      compression(),
+      staticFiles('./public', { index: false, cacheControl: 'public, max-age=3600' }),
       loadDatabase(options.database),
       // Reject throttled unsafe requests before parsing a potentially large body.
       rateLimiter,
@@ -83,7 +87,7 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
 
 export const router = createAppRouter();
 
-export type AppContext = RouterContext<typeof router>;
+type AppContext = RouterContext<typeof router>;
 
 declare module 'remix' {
   interface RouterTypes {

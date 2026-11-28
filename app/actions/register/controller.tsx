@@ -4,20 +4,22 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
+import { getMainScriptEntry } from '../../assets.ts'
 import { createUser } from '../../data/users.ts'
 import { routes } from '../../routes.ts'
 import { readText } from '../form-data.ts'
+import { NO_STORE } from '../response-headers.ts'
 import { RegisterPage } from './page.tsx'
 import { registerForm } from './schema.ts'
 
-const NO_STORE = { 'Cache-Control': 'no-store' }
-
 export default createController(routes.register, {
   actions: {
-    index(context) {
-      return context.render(<RegisterPage csrfToken={getCsrfToken(context)} />, {
-        headers: NO_STORE,
-      })
+    async index(context) {
+      let scriptEntry = await getMainScriptEntry()
+      return context.render(
+        <RegisterPage csrfToken={getCsrfToken(context)} scriptEntry={scriptEntry} />,
+        { headers: NO_STORE },
+      )
     },
     async action(context) {
       let parsed = s.parseSafe(registerForm, context.formData)
@@ -26,10 +28,11 @@ export default createController(routes.register, {
         email: readText(context.formData, 'email'),
       }
       let csrfToken = getCsrfToken(context)
+      let scriptEntry = await getMainScriptEntry()
 
       if (!parsed.success) {
         return context.render(
-          <RegisterPage csrfToken={csrfToken} values={values} issues={parsed.issues} />,
+          <RegisterPage csrfToken={csrfToken} scriptEntry={scriptEntry} values={values} issues={parsed.issues} />,
           { status: 400, headers: NO_STORE },
         )
       }
@@ -40,6 +43,7 @@ export default createController(routes.register, {
         return context.render(
           <RegisterPage
             csrfToken={csrfToken}
+            scriptEntry={scriptEntry}
             values={values}
             formError="We couldn't create your account. Check your details and try again."
           />,

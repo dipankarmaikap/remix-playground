@@ -2,7 +2,7 @@ import * as assert from 'remix/assert'
 import type { createTestRouter } from './router.ts'
 
 /** Origin sent on every request because csrf({ allowMissingOrigin: false }). */
-export const origin = 'http://localhost'
+const origin = 'http://localhost'
 
 export type TestRouter = Awaited<ReturnType<typeof createTestRouter>>
 
@@ -32,6 +32,15 @@ export function post(
       body: new URLSearchParams(body),
     }),
   )
+}
+
+export function assertInvalidField(html: string, name: string, message: string): void {
+  let id = html.match(new RegExp(`id="([^"]+)" name="${name}"`))?.[1]
+  assert.ok(id, `expected a ${name} input`)
+  assert.match(html, new RegExp(`<label for="${id}"`))
+  assert.match(html, new RegExp(`id="${id}"[^>]*aria-invalid="true"`))
+  let escaped = message.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  assert.match(html, new RegExp(`id="${id}-error"[^>]*>${escaped}<`))
 }
 
 export function hasSessionCookie(response: Response): boolean {

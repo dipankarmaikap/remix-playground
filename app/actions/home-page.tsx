@@ -2,16 +2,12 @@ import type { Handle } from 'remix/component'
 
 import type { User } from '../data/users.ts'
 import { routes } from '../routes.ts'
-import {
-  linkStyle,
-  navStyle,
-  quietButtonStyle,
-  textStyle,
-} from '../ui/styles.ts'
+import { linkStyle, navStyle, textStyle } from '../ui/styles.ts'
 import { Shell } from '../ui/shell.tsx'
+import { SignOutForm } from '../ui/sign-out-form.tsx'
 
 export interface HomePageProps {
-  csrfToken: string
+  csrfToken?: string
   user?: User
 }
 
@@ -35,12 +31,7 @@ export function HomePage(handle: Handle<HomePageProps>) {
               <a href={routes.dashboard.href()} mix={linkStyle}>
                 Dashboard
               </a>
-              <form method="post" action={routes.logout.href()}>
-                <input type="hidden" name="_csrf" value={csrfToken} />
-                <button type="submit" mix={quietButtonStyle}>
-                  Sign out
-                </button>
-              </form>
+              {csrfToken ? <SignOutForm csrfToken={csrfToken} /> : null}
             </>
           ) : (
             <>

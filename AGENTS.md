@@ -1,6 +1,7 @@
 # Remix Playground Agent Guide
 
-This app was scaffolded with `remix new`. Use these conventions when continuing to build it out.
+This app was scaffolded with `remix new` and now provides local email/password
+authentication. Use these conventions when continuing to build it out.
 
 ## Commands
 
@@ -19,14 +20,18 @@ Use `npm run hmr` for live server and browser updates; `npm run dev` only watche
 
 Refer to ./.agents/skills/remix/SKILL.md for the Remix mental model and how to find guides and API READMEs through `node_modules/remix/INDEX.md`.
 
-## Starter Layout
+## App Layout
 
-- `app/routes.ts` defines the shared route contract used by server and browser modules for type-safe hrefs
-- `app/router.ts` wires routes to controllers and installs the standard Remix component renderer used by actions
-- Put top-level route actions in `app/actions/controller.tsx`; add `app/actions/<route-key>/controller.tsx` for nested route maps. `app/actions/controller.test.ts` is the root controller's router smoke test
-- `app/actions/home-page.tsx` and `app/actions/document.tsx` render the route-owned starter UI
-- `app/actions/public/` contains the browser runtime entry and interactive prompt button
+- `app/routes.ts` defines the shared route contract (home, login, register, dashboard, logout, assets) used by server and browser modules for type-safe hrefs
+- `app/router.ts` wires routes to controllers and installs the standard Remix middleware and component renderer used by actions
+- Put top-level route actions in `app/actions/controller.tsx` (home, dashboard, logout, assets); add `app/actions/<route-key>/controller.tsx` for nested route maps — see `app/actions/login/` and `app/actions/register/`, which also hold their form pages and schemas. `app/actions/controller.test.ts` is the root controller's router smoke test
+- `app/actions/home-page.tsx`, `app/actions/dashboard-page.tsx`, and `app/actions/document.tsx` render the route-owned UI; `app/actions/login/page.tsx` and `app/actions/register/page.tsx` render the auth forms
+- `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive `PasswordField` client component
+- `app/data/users.ts` is the SQLite-backed local user store; `app/session.ts` owns the signed cookie session and validates the session secret at startup
+- `app/middleware/rate-limit.ts` throttles the auth endpoints
+- `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`)
+- `test/` holds shared helpers used by the route tests
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware
 - Root `public/` contains static files served unchanged from the app root
 
-This starter intentionally begins small; add directories like `app/data/`, `app/middleware/`, `app/ui/`, and `test/` only when you need them.
+Accounts are local-only (SQLite plus signed cookies). See the "Auth and data" section of README.md for `SESSION_SECRET` and `USERS_DB_PATH` setup, and "Production and deployment considerations" for the HTTPS/Secure-cookie requirement and the multi-replica storage limitation.

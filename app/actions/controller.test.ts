@@ -1,168 +1,143 @@
-import { randomUUID } from 'node:crypto'
 import * as assert from 'remix/assert'
-import { describe, it } from 'remix/test'
+import { type TestContext, describe, it } from 'remix/test'
 
-import { router } from '../router.ts'
+import { createTestRouter } from '../../test/router.ts'
+import {
+  get,
+  hasSessionCookie,
+  loadForm,
+  post,
+  readCookie,
+  type TestRouter,
+} from '../../test/utils.ts'
+import { closeUserStore, initUserStore } from '../data/users.ts'
 import { routes } from '../routes.ts'
 
-describe('root controller', () => {
-  it('GET / returns the home page', async () => {
-    let response = await get(routes.home.href())
+function setup(t: TestContext): TestRouter {
+  let router = createTestRouter()
+  initUserStore(':memory:')
+  t.after(() => {
+    closeUserStore()
+    router.rateLimiter.reset()
+  })
+  return router
+}
+
+async function register(router: TestRouter, email: string, password = 'correct-horse-battery-staple') {
+  let form = await loadForm(router, routes.register.index.href())
+  let response = await post(
+    router,
+    routes.register.action.href(),
+    { _csrf: form.token, name: 'Ada Lovelace', email, password },
+    form.cookie,
+  )
+  assert.equal(response.status, 303)
+  assert.equal(response.headers.get('Location'), routes.dashboard.href())
+  return readCookie(response)
+}
+
+describe('home route', () => {
+  it('GET / returns the home page', async (t) => {
+    let router = setup(t)
+
+    let response = await get(router, routes.home.href())
 
     assert.equal(response.status, 200)
     assert.match(response.headers.get('Content-Type') ?? '', /text\/html/)
     assert.match(await response.text(), /<html[\s>]/)
   })
+})
 
-  it('GET /login renders a sign-in form', async () => {
-    let response = await get(routes.login.index.href())
-    let html = await response.text()
+describe('assets route', () => {
+  it('serves allow-listed module files', async (t) => {
+    let router = setup(t)
 
-    assert.equal(response.status, 200)
-    assert.match(html, /autocomplete="username"/)
-    assert.match(html, /autocomplete="current-password"/)
-    assert.match(html, />Sign in</)
+    for (let file of ['app/routes.ts', 'app/ui/styles.ts', 'app/actions/public/entry.ts']) {
+      let response = await get(router, routes.assets.href({ path: file }))
+      assert.equal(response.status, 200, `expected ${file} to be served`)
+    }
   })
 
-  it('GET /register renders a sign-up form', async () => {
-    let response = await get(routes.register.index.href())
-    let html = await response.text()
+  it('returns 404 for disallowed and missing files', async (t) => {
+    let router = setup(t)
 
-    assert.equal(response.status, 200)
-    assert.match(html, /autocomplete="name"/)
-    assert.match(html, /autocomplete="new-password"/)
-    assert.match(html, />Create account</)
+    for (let file of ['app/session.ts', 'app/middleware/rate-limit.ts', 'app/does-not-exist.ts']) {
+      let response = await get(router, routes.assets.href({ path: file }))
+      assert.equal(response.status, 404, `expected ${file} to be denied`)
+    }
+  })
+})
+
+describe('dashboard route', () => {
+  it('redirects an anonymous visitor and shows the flash notice exactly once', async (t) => {
+    let router = setup(t)
+
+    let gated = await get(router, routes.dashboard.href())
+    assert.equal(gated.status, 303)
+    assert.equal(gated.headers.get('Location'), routes.login.index.href())
+    let flashCookie = readCookie(gated)
+
+    let withNotice = await get(router, routes.login.index.href(), flashCookie)
+    let noticeHtml = await withNotice.text()
+    assert.equal(withNotice.status, 200)
+    assert.match(noticeHtml, /role="status"[^>]*>Sign in to view your dashboard\.</)
+    let clearedCookie = readCookie(withNotice)
+
+    let again = await get(router, routes.login.index.href(), clearedCookie)
+    let againHtml = await again.text()
+    assert.equal(again.status, 200)
+    assert.ok(!againHtml.includes('Sign in to view your dashboard.'))
+    assert.ok(!againHtml.includes('role="status"'))
   })
 
-  it('GET /dashboard redirects an anonymous visitor to sign in', async () => {
-    let response = await get(routes.dashboard.href())
+  it('redirects when the session references a deleted user', async (t) => {
+    let router = setup(t)
+    let cookie = await register(router, 'ada@example.com')
 
+    // Drop the database but keep the signed session cookie: the auth scheme can
+    // no longer verify its userId, so requireAuth's onFailure must fire.
+    closeUserStore()
+    initUserStore(':memory:')
+
+    let response = await get(router, routes.dashboard.href(), cookie)
     assert.equal(response.status, 303)
     assert.equal(response.headers.get('Location'), routes.login.index.href())
   })
 })
 
-describe('account flow', () => {
-  it('registers, signs in, gates the dashboard, and signs out', async () => {
-    let email = `${randomUUID()}@example.com`
-    let password = 'correct-horse-battery-staple'
+describe('logout route', () => {
+  it('clears the session cookie on sign out', async (t) => {
+    let router = setup(t)
+    let authCookie = await register(router, 'ada@example.com')
+    let dashboardForm = await loadForm(router, routes.dashboard.href(), authCookie)
 
-    let registerPage = await loadForm(routes.register.index.href())
-    let registered = await post(routes.register.action.href(), {
-      _csrf: registerPage.token,
-      name: 'Ada Lovelace',
-      email,
-      password,
-    }, registerPage.cookie)
+    let response = await post(
+      router,
+      routes.logout.href(),
+      { _csrf: dashboardForm.token },
+      dashboardForm.cookie,
+    )
 
-    assert.equal(registered.status, 303)
-    assert.equal(registered.headers.get('Location'), routes.dashboard.href())
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('Location'), routes.home.href())
 
-    let sessionCookie = readCookie(registered)
-    assert.ok(sessionCookie, 'registration did not set a session cookie')
+    let setCookie = response.headers
+      .getSetCookie()
+      .find((header) => header.startsWith('__session='))
+    assert.ok(setCookie, 'expected a raw __session Set-Cookie header')
+    assert.match(setCookie, /^__session=;/)
 
-    let dashboard = await get(routes.dashboard.href(), sessionCookie)
-    let dashboardHtml = await dashboard.text()
-    assert.equal(dashboard.status, 200)
-    assert.match(dashboardHtml, /Ada Lovelace/)
-    assert.match(dashboardHtml, /ada@example|@example\.com/)
-
-    let logoutPage = await loadForm(routes.dashboard.href(), sessionCookie)
-    let loggedOut = await post(routes.logout.href(), { _csrf: logoutPage.token }, logoutPage.cookie)
-
-    assert.equal(loggedOut.status, 303)
-    let gated = await get(routes.dashboard.href(), readCookie(loggedOut) ?? '')
+    let gated = await get(router, routes.dashboard.href(), readCookie(response))
     assert.equal(gated.status, 303)
-
-    let loginPage = await loadForm(routes.login.index.href())
-    let signedIn = await post(routes.login.action.href(), {
-      _csrf: loginPage.token,
-      email,
-      password,
-    }, loginPage.cookie)
-
-    assert.equal(signedIn.status, 303)
-    assert.equal(signedIn.headers.get('Location'), routes.dashboard.href())
-    assert.match(await (await get(routes.dashboard.href(), readCookie(signedIn))).text(), /Ada Lovelace/)
   })
 
-  it('rejects wrong passwords without creating a session', async () => {
-    let email = `${randomUUID()}@example.com`
-    let signup = await loadForm(routes.register.index.href())
-    await post(routes.register.action.href(), {
-      _csrf: signup.token,
-      name: 'Grace Hopper',
-      email,
-      password: 'a-very-good-password',
-    }, signup.cookie)
+  it('rejects sign out without a CSRF token', async (t) => {
+    let router = setup(t)
+    let authCookie = await register(router, 'ada@example.com')
 
-    let loginPage = await loadForm(routes.login.index.href())
-    let response = await post(routes.login.action.href(), {
-      _csrf: loginPage.token,
-      email,
-      password: 'the-wrong-password',
-    }, loginPage.cookie)
+    let response = await post(router, routes.logout.href(), {}, authCookie)
 
-    assert.equal(response.status, 401)
-    assert.match(await response.text(), /don't match/)
-  })
-
-  it('rejects a duplicate email', async () => {
-    let email = `${randomUUID()}@example.com`
-    let first = await loadForm(routes.register.index.href())
-    await post(routes.register.action.href(), {
-      _csrf: first.token,
-      name: 'First User',
-      email,
-      password: 'a-very-good-password',
-    }, first.cookie)
-
-    let second = await loadForm(routes.register.index.href())
-    let response = await post(routes.register.action.href(), {
-      _csrf: second.token,
-      name: 'Second User',
-      email,
-      password: 'another-good-password',
-    }, second.cookie)
-
-    assert.equal(response.status, 409)
-    assert.match(await response.text(), /already exists/)
+    assert.equal(response.status, 403)
+    assert.ok(!hasSessionCookie(response), 'a rejected sign out must not set a session cookie')
   })
 })
-
-function request(path: string, init: RequestInit = {}): Request {
-  return new Request(new URL(path, 'http://localhost'), init)
-}
-
-function get(path: string, cookie = ''): Promise<Response> {
-  return router.fetch(request(path, cookie ? { headers: { Cookie: cookie } } : {}))
-}
-
-function post(path: string, body: Record<string, string>, cookie: string): Promise<Response> {
-  return router.fetch(
-    request(path, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        ...(cookie ? { Cookie: cookie } : {}),
-      },
-      body: new URLSearchParams(body),
-    }),
-  )
-}
-
-async function loadForm(path: string, cookie = ''): Promise<{ token: string; cookie: string }> {
-  let response = await get(path, cookie)
-  let html = await response.text()
-  let token = html.match(/name="_csrf" value="([^"]+)"/)?.[1]
-
-  assert.ok(token, `No CSRF token rendered at ${path}`)
-  return { token, cookie: readCookie(response) ?? cookie }
-}
-
-function readCookie(response: Response): string | undefined {
-  return response.headers
-    .getSetCookie()
-    .map((value) => value.split(';', 1)[0])
-    .find((value) => value.startsWith('__session='))
-}

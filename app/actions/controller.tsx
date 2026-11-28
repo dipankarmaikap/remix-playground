@@ -1,12 +1,16 @@
+import { requireAuth } from 'remix/middleware/auth'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
+import { Session } from 'remix/session'
 
-import { findUserById } from '../data/users.ts'
+import type { User } from '../data/users.ts'
 import { assets } from '../assets.ts'
 import { routes } from '../routes.ts'
 import { DashboardPage } from './dashboard-page.tsx'
 import { HomePage } from './home-page.tsx'
+
+const NO_STORE = { 'Cache-Control': 'no-store' }
 
 export default createController(routes, {
   actions: {
@@ -14,21 +18,31 @@ export default createController(routes, {
       return (await assets.fetch(context.request)) ?? new Response('Not Found', { status: 404 })
     },
     home(context) {
-      let userId = readUserId(context.session.get('userId'))
-      let user = userId ? findUserById(userId) : undefined
+      let user = context.auth.ok ? context.auth.identity : undefined
 
-      return context.render(<HomePage csrfToken={getCsrfToken(context)} user={user} />)
+      // Only create a session/CSRF token when a signed-in user sees the logout form.
+      return context.render(
+        <HomePage csrfToken={user ? getCsrfToken(context) : undefined} user={user} />,
+        { headers: NO_STORE },
+      )
     },
-    dashboard(context) {
-      let userId = readUserId(context.session.get('userId'))
-      let user = userId ? findUserById(userId) : undefined
+    dashboard: {
+      middleware: [
+        requireAuth<User>({
+          onFailure(context) {
+            let session = context.get(Session)
+            session?.flash('notice', 'Sign in to view your dashboard.')
+            return redirect(routes.login.index.href(), 303)
+          },
+        }),
+      ],
+      handler(context) {
+        let user = context.auth.identity
 
-      if (!user) {
-        context.session.flash('notice', 'Sign in to view your dashboard.')
-        return redirect(routes.login.index.href(), 303)
-      }
-
-      return context.render(<DashboardPage csrfToken={getCsrfToken(context)} user={user} />)
+        return context.render(<DashboardPage csrfToken={getCsrfToken(context)} user={user} />, {
+          headers: NO_STORE,
+        })
+      },
     },
     logout(context) {
       context.session.destroy()
@@ -36,7 +50,3 @@ export default createController(routes, {
     },
   },
 })
-
-function readUserId(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined
-}

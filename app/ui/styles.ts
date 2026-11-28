@@ -1,15 +1,18 @@
 import { css } from 'remix/component'
 
-export const pageStyle = css({
+export const rootStyle = css({
   '--surface-0': '#dee2e6',
   '--surface-1': '#f5f7fa',
   '--surface-2': '#ffffff',
   '--text-primary': '#20242a',
   '--text-muted': '#596069',
   '--border': '#c3cad2',
+  '--border-control': '#767676',
   '--accent': '#0b57d0',
   '--accent-text': '#ffffff',
   '--error': '#b3261e',
+  '--focus': 'var(--accent)',
+  colorScheme: 'light dark',
   '@media (prefers-color-scheme: dark)': {
     '--surface-0': '#1b1f23',
     '--surface-1': '#282d33',
@@ -17,20 +20,39 @@ export const pageStyle = css({
     '--text-primary': '#e9edf1',
     '--text-muted': '#a8b0b9',
     '--border': '#4b535c',
+    '--border-control': '#8a949f',
     '--accent': '#8ab4f8',
     '--accent-text': '#0d1216',
     '--error': '#ffb4ab',
   },
+  '@media (forced-colors: active)': {
+    '--surface-0': 'Canvas',
+    '--surface-1': 'Canvas',
+    '--surface-2': 'Canvas',
+    '--text-primary': 'CanvasText',
+    '--text-muted': 'CanvasText',
+    '--border': 'CanvasText',
+    '--border-control': 'ButtonBorder',
+    '--accent': 'LinkText',
+    '--accent-text': 'Canvas',
+    '--error': 'CanvasText',
+    '--focus': 'Highlight',
+  },
+})
+
+export const pageStyle = css({
+  boxSizing: 'border-box',
   minHeight: '100vh',
+  '@supports (min-height: 100dvh)': { minHeight: '100dvh' },
   margin: 0,
-  padding: '48px 20px',
+  paddingBlock: '48px',
+  paddingInline: '20px',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
   background: 'var(--surface-0)',
   color: 'var(--text-primary)',
   fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
-  fontSize: '16px',
   lineHeight: 1.5,
   WebkitFontSmoothing: 'antialiased',
   MozOsxFontSmoothing: 'grayscale',
@@ -38,16 +60,17 @@ export const pageStyle = css({
 })
 
 export const cardStyle = css({
-  width: '100%',
-  maxWidth: '440px',
-  padding: '32px',
+  inlineSize: '100%',
+  maxInlineSize: '440px',
+  paddingBlock: '32px',
+  paddingInline: '32px',
   display: 'flex',
   flexDirection: 'column',
   gap: '24px',
   borderRadius: '16px',
   border: '1px solid var(--border)',
   background: 'var(--surface-1)',
-  '@media (max-width: 480px)': { padding: '24px 20px' },
+  '@media (max-width: 30em)': { paddingBlock: '24px', paddingInline: '20px' },
 })
 
 export const headerStyle = css({
@@ -93,17 +116,18 @@ export const labelStyle = css({
 })
 
 export const inputStyle = css({
-  width: '100%',
+  inlineSize: '100%',
   minHeight: '48px',
-  padding: '10px 12px',
+  paddingBlock: '10px',
+  paddingInline: '12px',
   font: 'inherit',
   fontSize: 'max(1rem, 1em)',
   color: 'var(--text-primary)',
   background: 'var(--surface-2)',
-  border: '1px solid var(--border)',
+  border: '1px solid var(--border-control)',
   borderRadius: '8px',
   '&:focus-visible': {
-    outline: '3px solid var(--accent)',
+    outline: '3px solid var(--focus)',
     outlineOffset: '2px',
     borderColor: 'var(--accent)',
   },
@@ -114,19 +138,21 @@ export const inputStyle = css({
 export const toggleStyle = css({
   appearance: 'none',
   border: 0,
-  padding: '6px 2px',
-  minHeight: '32px',
+  paddingBlock: '10px',
+  paddingInline: '12px',
+  minHeight: '48px',
   font: 'inherit',
   fontSize: '0.85rem',
   color: 'var(--accent)',
   background: 'transparent',
   cursor: 'pointer',
-  '&:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '2px' },
+  '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '2px' },
 })
 
 export const buttonStyle = css({
   minHeight: '48px',
-  padding: '12px 20px',
+  paddingBlock: '12px',
+  paddingInline: '20px',
   font: 'inherit',
   fontWeight: 600,
   fontSize: 'max(1rem, 1em)',
@@ -136,26 +162,35 @@ export const buttonStyle = css({
   borderRadius: '8px',
   cursor: 'pointer',
   '&:hover': { filter: 'brightness(1.08)' },
-  '&:focus-visible': { outline: '3px solid var(--accent)', outlineOffset: '3px' },
+  '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '3px' },
   '@media (pointer: coarse)': { minHeight: '52px' },
 })
 
 export const quietButtonStyle = css({
   minHeight: '44px',
-  padding: '8px 16px',
+  paddingBlock: '8px',
+  paddingInline: '16px',
   font: 'inherit',
   color: 'var(--text-primary)',
   background: 'var(--surface-2)',
-  border: '1px solid var(--border)',
+  border: '1px solid var(--border-control)',
   borderRadius: '8px',
   cursor: 'pointer',
-  '&:focus-visible': { outline: '3px solid var(--accent)', outlineOffset: '2px' },
+  '&:hover': {
+    background: 'color-mix(in oklab, var(--text-primary) 6%, var(--surface-2))',
+    borderColor: 'var(--text-muted)',
+  },
+  '&:active': {
+    background: 'color-mix(in oklab, var(--text-primary) 12%, var(--surface-2))',
+    borderColor: 'var(--text-muted)',
+  },
+  '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '2px' },
 })
 
 export const linkStyle = css({
   color: 'var(--accent)',
   textUnderlineOffset: '3px',
-  '&:focus-visible': { outline: '3px solid var(--accent)', outlineOffset: '2px' },
+  '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '2px' },
 })
 
 export const textStyle = css({
@@ -165,7 +200,8 @@ export const textStyle = css({
 
 export const errorStyle = css({
   margin: 0,
-  padding: '10px 12px',
+  paddingBlock: '10px',
+  paddingInline: '12px',
   borderRadius: '8px',
   border: '1px solid var(--error)',
   color: 'var(--error)',
@@ -180,7 +216,8 @@ export const fieldErrorStyle = css({
 
 export const noticeStyle = css({
   margin: 0,
-  padding: '10px 12px',
+  paddingBlock: '10px',
+  paddingInline: '12px',
   borderRadius: '8px',
   border: '1px solid var(--accent)',
   color: 'var(--accent)',

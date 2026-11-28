@@ -1,13 +1,14 @@
 import * as s from 'remix/data-schema'
-import * as checks from 'remix/data-schema/checks'
 import * as f from 'remix/data-schema/form-data'
 
+import { emailField } from '../email-schema.ts'
+
 export const loginForm = f.object({
-  email: f.field(
+  email: emailField(),
+  password: f.field(
     s
       .string()
-      .transform((value) => value.trim().toLowerCase())
-      .pipe(checks.email()),
+      .refine((value) => value.length > 0, 'Enter your password')
+      .refine((value) => value.length <= 1024, 'Keep your password under 1024 characters'),
   ),
-  password: f.field(s.string().refine((value) => value.length > 0, 'Enter your password')),
 })

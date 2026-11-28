@@ -1,26 +1,73 @@
+import type { Cookie } from 'remix/cookie'
+import { auth, createSessionAuthScheme } from 'remix/middleware/auth'
 import { csrf } from 'remix/middleware/csrf'
 import { formData } from 'remix/middleware/form-data'
-import { session } from 'remix/middleware/session'
 import { render } from 'remix/middleware/render'
+import { session } from 'remix/middleware/session'
 import { staticFiles } from 'remix/middleware/static'
 import { createRouter, type RouterContext } from 'remix/router'
+import type { SessionStorage } from 'remix/session'
 
 import controller from './actions/controller.tsx'
 import loginController from './actions/login/controller.tsx'
 import registerController from './actions/register/controller.tsx'
 import { assets } from './assets.ts'
-import { sessionCookie, sessionStorage } from './session.ts'
+import { findUserById, type User } from './data/users.ts'
+import { createRateLimiter, type RateLimiterOptions } from './middleware/rate-limit.ts'
 import { routes } from './routes.ts'
+import { sessionCookie as defaultSessionCookie, sessionStorage as defaultSessionStorage } from './session.ts'
 
-export const router = createRouter({
-  middleware: [
-    staticFiles('./public', { index: false }),
-    formData(),
-    session(sessionCookie, sessionStorage),
-    csrf(),
-    render({ assets }),
-  ],
-})
+export interface CreateAppRouterOptions {
+  /** Rate-limit configuration for /login and /register. */
+  rateLimit?: RateLimiterOptions
+  /** Override the session cookie (for example, in tests). */
+  sessionCookie?: Cookie
+  /** Override the session storage (for example, with memory storage in tests). */
+  sessionStorage?: SessionStorage
+}
+
+/** Build a fresh router and its own rate limiter. */
+export function createAppRouter(options: CreateAppRouterOptions = {}) {
+  let rateLimiter = createRateLimiter(options.rateLimit)
+  let sessionCookie = options.sessionCookie ?? defaultSessionCookie
+  let sessionStorage = options.sessionStorage ?? defaultSessionStorage
+
+  let router = createRouter({
+    middleware: [
+      staticFiles('./public', { index: false }),
+      formData(),
+      rateLimiter,
+      session(sessionCookie, sessionStorage),
+      auth({
+        schemes: [
+          createSessionAuthScheme<User, { userId: string }>({
+            read(currentSession) {
+              return currentSession.get('auth') as { userId: string } | null
+            },
+            verify(value) {
+              return findUserById(value.userId) ?? null
+            },
+            invalidate(currentSession) {
+              currentSession.unset('auth')
+            },
+          }),
+        ],
+      }),
+      // Browsers used with this app always send Origin/Referer on POSTs. Tests
+      // add an explicit Origin header for unsafe requests.
+      csrf({ allowMissingOrigin: false }),
+      render({ assets }),
+    ],
+  })
+
+  router.map(routes, controller)
+  router.map(routes.login, loginController)
+  router.map(routes.register, registerController)
+
+  return Object.assign(router, { rateLimiter })
+}
+
+export const router = createAppRouter()
 
 export type AppContext = RouterContext<typeof router>
 
@@ -29,7 +76,3 @@ declare module 'remix' {
     context: AppContext
   }
 }
-
-router.map(routes, controller)
-router.map(routes.login, loginController)
-router.map(routes.register, registerController)

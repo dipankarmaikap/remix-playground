@@ -1,12 +1,30 @@
+import { completeAuth, createCredentialsAuthProvider, verifyCredentials } from 'remix/auth'
 import * as s from 'remix/data-schema'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
-import { findUserByEmail, verifyPassword } from '../../data/users.ts'
+import { verifyCredentials as verifyUserCredentials } from '../../data/users.ts'
 import { routes } from '../../routes.ts'
+import { readText } from '../form-data.ts'
 import { LoginPage } from './page.tsx'
 import { loginForm } from './schema.ts'
+
+const credentialsProvider = createCredentialsAuthProvider({
+  parse(context) {
+    let formData = context.get(FormData)
+    return {
+      email: formData ? readText(formData, 'email') : '',
+      password: formData ? readText(formData, 'password') : '',
+    }
+  },
+  async verify({ email, password }) {
+    // All credential verification goes through the data module boundary.
+    return (await verifyUserCredentials(email, password)) ?? null
+  },
+})
+
+const NO_STORE = { 'Cache-Control': 'no-store' }
 
 export default createController(routes.login, {
   actions: {
@@ -14,9 +32,11 @@ export default createController(routes.login, {
       let noticeValue = context.session.get('notice')
       let notice = typeof noticeValue === 'string' ? noticeValue : undefined
 
-      return context.render(<LoginPage csrfToken={getCsrfToken(context)} notice={notice} />)
+      return context.render(<LoginPage csrfToken={getCsrfToken(context)} notice={notice} />, {
+        headers: NO_STORE,
+      })
     },
-    action(context) {
+    async action(context) {
       let parsed = s.parseSafe(loginForm, context.formData)
       let email = readText(context.formData, 'email')
       let csrfToken = getCsrfToken(context)
@@ -24,30 +44,25 @@ export default createController(routes.login, {
       if (!parsed.success) {
         return context.render(
           <LoginPage csrfToken={csrfToken} email={email} issues={parsed.issues} />,
-          { status: 400 },
+          { status: 400, headers: NO_STORE },
         )
       }
 
-      let user = findUserByEmail(parsed.value.email)
-      if (!user || !verifyPassword(user, parsed.value.password)) {
+      let user = await verifyCredentials(credentialsProvider, context)
+      if (!user) {
         return context.render(
           <LoginPage
             csrfToken={csrfToken}
             email={email}
             formError="That email and password don't match."
           />,
-          { status: 401 },
+          { status: 401, headers: NO_STORE },
         )
       }
 
-      context.session.regenerateId()
-      context.session.set('userId', user.id)
+      let session = completeAuth(context)
+      session.set('auth', { userId: user.id })
       return redirect(routes.dashboard.href(), 303)
     },
   },
 })
-
-function readText(formData: FormData, name: string): string {
-  let value = formData.get(name)
-  return typeof value === 'string' ? value : ''
-}

@@ -1,3 +1,4 @@
+import { completeAuth } from 'remix/auth'
 import * as s from 'remix/data-schema'
 import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
@@ -5,15 +6,20 @@ import { createController } from 'remix/router'
 
 import { createUser } from '../../data/users.ts'
 import { routes } from '../../routes.ts'
+import { readText } from '../form-data.ts'
 import { RegisterPage } from './page.tsx'
 import { registerForm } from './schema.ts'
+
+const NO_STORE = { 'Cache-Control': 'no-store' }
 
 export default createController(routes.register, {
   actions: {
     index(context) {
-      return context.render(<RegisterPage csrfToken={getCsrfToken(context)} />)
+      return context.render(<RegisterPage csrfToken={getCsrfToken(context)} />, {
+        headers: NO_STORE,
+      })
     },
-    action(context) {
+    async action(context) {
       let parsed = s.parseSafe(registerForm, context.formData)
       let values = {
         name: readText(context.formData, 'name'),
@@ -24,30 +30,26 @@ export default createController(routes.register, {
       if (!parsed.success) {
         return context.render(
           <RegisterPage csrfToken={csrfToken} values={values} issues={parsed.issues} />,
-          { status: 400 },
+          { status: 400, headers: NO_STORE },
         )
       }
 
-      let user = createUser(parsed.value)
+      let user = await createUser(parsed.value)
       if (!user) {
+        // Deliberately generic: do not confirm whether the email is registered.
         return context.render(
           <RegisterPage
             csrfToken={csrfToken}
             values={values}
-            formError="An account with that email already exists. Try signing in instead."
+            formError="We couldn't create your account. Check your details and try again."
           />,
-          { status: 409 },
+          { status: 409, headers: NO_STORE },
         )
       }
 
-      context.session.regenerateId()
-      context.session.set('userId', user.id)
+      let session = completeAuth(context)
+      session.set('auth', { userId: user.id })
       return redirect(routes.dashboard.href(), 303)
     },
   },
 })
-
-function readText(formData: FormData, name: string): string {
-  let value = formData.get(name)
-  return typeof value === 'string' ? value : ''
-}

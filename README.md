@@ -1,23 +1,77 @@
 # Remix Playground
 
-A minimal Remix application starter with a home page.
+A small Remix app with local email/password authentication: a public home page,
+login and register forms, a gated dashboard, and logout.
 
-## Starter Shape
+## Routes
 
-- `app/actions/controller.tsx` owns the top-level route actions.
-- `app/actions/home-page.tsx` and `app/actions/document.tsx` render the route-owned starter UI.
-- `app/actions/public/` contains the browser runtime entry and interactive prompt button.
+- `GET /` — home page; shows a sign-in link for guests and a sign-out form for signed-in users.
+- `GET /login` / `POST /login` — sign in with email and password.
+- `GET /register` / `POST /register` — create a local account.
+- `GET /dashboard` — protected; anonymous visitors are redirected to `/login` with a one-time notice.
+- `POST /logout` — destroys the session and redirects home.
+- `GET /assets/*path` — serve allow-listed static assets.
+
+## Layout
+
 - `app/routes.ts` defines the shared route contract used by server and browser modules for type-safe hrefs.
-- `app/router.ts` wires routes to handlers and installs the standard Remix component renderer used by actions.
+- `app/router.ts` wires routes to controllers and installs the standard Remix middleware and component renderer used by actions.
+- `app/actions/controller.tsx` owns the top-level route actions (home, dashboard, logout, assets); `app/actions/login/` and `app/actions/register/` each hold a controller, page, and form schema. `app/actions/controller.test.ts` is the root controller's router smoke test.
+- `app/actions/home-page.tsx`, `app/actions/dashboard-page.tsx`, and `app/actions/document.tsx` render the route-owned UI; `app/actions/login/page.tsx` and `app/actions/register/page.tsx` render the auth forms.
+- `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive `PasswordField` client component.
+- `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`).
+- `app/data/users.ts` is the SQLite-backed local user store (accounts and scrypt password hashes).
+- `app/session.ts` owns the signed cookie session and validates the session secret at startup.
+- `app/middleware/rate-limit.ts` throttles the login and register endpoints.
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware.
+- `test/` holds shared helpers used by the route tests.
 - Root `public/` contains static files served unchanged from the app root.
 
-## Growing The App
+## Auth and data
 
-- Put top-level route actions in `app/actions/controller.tsx`.
-- Add `app/actions/<route-key>/controller.tsx` when a nested route map needs its own actions or middleware.
-- Add directories like `app/data/` or `test/` when the app actually needs them.
-- Move shared UI into `app/ui/` once more than one route needs it.
+Authentication is entirely local: accounts live in a SQLite database, and there
+is no external identity provider, email verification, or password recovery.
+Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
+`SameSite=Lax`, seven-day lifetime) whose ID is regenerated on sign-in.
+
+- **`SESSION_SECRET` is required everywhere except tests.** `npm run dev`,
+  `npm run hmr`, and `npm run start` fail at startup with a clear error if it is
+  missing or empty. `npm test` (`NODE_ENV=test`) uses a test-only fallback, so no
+  secret is needed to run the suite.
+  - Copy `.env.example` to `.env` and set a long random value. `.env` is
+    gitignored and loaded automatically by the dev, hmr, and start scripts.
+  - Generate a secret with either command, then paste the output as
+    `SESSION_SECRET=<value>`:
+    ```sh
+    openssl rand -hex 32
+    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+    ```
+- **`USERS_DB_PATH` is optional** and defaults to `db/users.sqlite`. The file
+  (and its `db/` directory) is created automatically on first run. Tests
+  override the path to `:memory:`, so each test run uses a fresh in-memory
+  database and never touches the development database file.
+- **Where the auth code lives:** `app/data/users.ts` (user storage and password
+  verification), `app/session.ts` (signed cookie session plus secret
+  validation), `app/actions/login/` and `app/actions/register/` (credentials
+  parsing and form pages), `app/actions/controller.tsx` (dashboard gating and
+  logout), and `app/middleware/rate-limit.ts` (auth endpoint throttling).
+
+## Production and deployment considerations
+
+In production the session cookie is issued with the `Secure` attribute, so
+browsers only send it over HTTPS. If a TLS-terminating proxy or load balancer
+sits in front of the app, make sure the client-facing origin is HTTPS and that
+the proxy is accounted for (`trustProxy` can be configured so the app sees the
+original request scheme). Plain-HTTP local development via `npm run dev` or
+`npm run hmr` intentionally omits `Secure` and works without a proxy.
+
+Sessions are held in signed cookies and rate-limit counters are held in process
+memory, so both are process-local: this setup assumes a single Node process.
+If you deploy multiple replicas, browsers can still present their cookie but
+server-side state will not be shared between instances. Moving rate limits (and
+any server-held session state) to shared storage such as Redis or a database —
+or using sticky sessions — is a tracked deployment consideration, not something
+this app implements yet.
 
 ## Commands
 
@@ -29,3 +83,5 @@ npm run start
 npm test
 npm run typecheck
 ```
+
+Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step.

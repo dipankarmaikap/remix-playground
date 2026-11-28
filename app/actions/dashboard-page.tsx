@@ -3,8 +3,9 @@ import { css } from 'remix/component'
 
 import type { User } from '../data/users.ts'
 import { routes } from '../routes.ts'
-import { linkStyle, quietButtonStyle } from '../ui/styles.ts'
+import { linkStyle } from '../ui/styles.ts'
 import { Shell } from '../ui/shell.tsx'
+import { SignOutForm } from '../ui/sign-out-form.tsx'
 
 export interface DashboardPageProps {
   csrfToken: string
@@ -32,12 +33,7 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
           </div>
         </dl>
 
-        <form method="post" action={routes.logout.href()}>
-          <input type="hidden" name="_csrf" value={csrfToken} />
-          <button type="submit" mix={quietButtonStyle}>
-            Sign out
-          </button>
-        </form>
+        <SignOutForm csrfToken={csrfToken} />
 
         <p mix={css({ margin: 0 })}>
           <a href={routes.home.href()} mix={linkStyle}>
@@ -63,7 +59,7 @@ const rowStyle = css({
   padding: '12px',
   borderRadius: '8px',
   background: 'var(--surface-2)',
-  border: '1px solid var(--border)',
+  border: '1px solid var(--border-control)',
 })
 
 const termStyle = css({

@@ -2,7 +2,12 @@ import * as http from 'node:http'
 import { createRequestListener } from 'remix/node-fetch-server'
 
 import { assets } from './app/assets.ts'
+import { closeUserStore, initUserStore } from './app/data/users.ts'
 import { router } from './app/router.ts'
+
+// Initialize owned resources before accepting traffic. Importing the router
+// already validates the session secret (see app/session.ts) before listen.
+initUserStore()
 
 const port = process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 44100
 const hmrProxyPort = process.env.HMR_PROXY_PORT
@@ -28,7 +33,12 @@ function shutdown() {
   }
 
   shuttingDown = true
-  server.close(() => assets.close().finally(() => process.exit(0)))
+  server.close(() => {
+    assets
+      .close()
+      .finally(() => closeUserStore())
+      .finally(() => process.exit(0))
+  })
   server.closeAllConnections()
 }
 

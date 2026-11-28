@@ -14,6 +14,8 @@ import {
 } from '../../ui/styles.ts'
 import { Shell } from '../../ui/shell.tsx'
 import { routes } from '../../routes.ts'
+import { EmailField } from '../../ui/email-field.tsx'
+import { FocusError } from '../public/focus-error.tsx'
 import { PasswordField } from '../public/password-field.tsx'
 
 export interface RegisterPageProps {
@@ -37,10 +39,18 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
         heading="Create account"
         intro="One name, your email, and a password — then you're in."
       >
-        <form method="post" action={routes.register.action.href()} mix={formStyle}>
-          <input type="hidden" name="_csrf" value={csrfToken} />
+        <p mix={textStyle}>
+          Fields marked <span aria-hidden="true">*</span> are required.
+        </p>
 
-          {formError ? <p role="alert" mix={errorStyle}>{formError}</p> : null}
+        <form method="post" action={routes.register.action.href()} mix={formStyle}>
+          <input type="hidden" name="_csrf" value={csrfToken} autoComplete="off" />
+
+          {formError ? (
+            <p role="alert" mix={errorStyle} data-form-error tabIndex={-1}>
+              {formError}
+            </p>
+          ) : null}
 
           <div mix={fieldStyle}>
             <label htmlFor="name" mix={labelStyle}>
@@ -66,52 +76,26 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
             ) : null}
           </div>
 
-          <div mix={fieldStyle}>
-            <label htmlFor="email" mix={labelStyle}>
-              Email <span aria-hidden="true">*</span>
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="username"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="none"
-              enterKeyHint="next"
-              required
-              defaultValue={values?.email}
-              aria-invalid={emailIssue ? true : undefined}
-              aria-describedby={emailIssue ? 'email-error' : undefined}
-              mix={inputStyle}
-            />
-            {emailIssue ? (
-              <p id="email-error" mix={fieldErrorStyle}>
-                {emailIssue.message}
-              </p>
-            ) : null}
-          </div>
+          <EmailField value={values?.email} issue={emailIssue} />
 
-          <div mix={fieldStyle}>
-            <PasswordField
-              id="password"
-              name="password"
-              label="Password"
-              autocomplete="new-password"
-              minLength={8}
-              invalid={Boolean(passwordIssue)}
-              describedBy={passwordHint}
-              enterKeyHint="done"
-            />
-            <p id="password-hint" mix={textStyle}>
-              At least 8 characters. Your browser can generate a strong one for you.
+          <PasswordField
+            id="password"
+            name="password"
+            label="Password"
+            autocomplete="new-password"
+            hint="At least 8 characters. Your browser can generate a strong one for you."
+            minLength={8}
+            invalid={Boolean(passwordIssue)}
+            describedBy={passwordHint}
+            enterKeyHint="done"
+          />
+          {passwordIssue ? (
+            <p id="password-error" mix={fieldErrorStyle}>
+              {passwordIssue.message}
             </p>
-            {passwordIssue ? (
-              <p id="password-error" mix={fieldErrorStyle}>
-                {passwordIssue.message}
-              </p>
-            ) : null}
-          </div>
+          ) : null}
+
+          {issues.length > 0 || formError ? <FocusError /> : null}
 
           <button type="submit" mix={buttonStyle}>
             Create account

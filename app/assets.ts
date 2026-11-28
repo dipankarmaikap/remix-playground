@@ -1,19 +1,18 @@
 import { createAssetServer } from 'remix/assets'
+import { loadConfig } from 'remix/cli'
 import { componentHmr } from 'remix/component-hmr/assets'
 
-const rootDir = process.cwd()
 const nodeEnv = process.env.NODE_ENV ?? 'development'
 const isDevelopment = nodeEnv === 'development'
 const isProduction = nodeEnv === 'production'
 const isHmr = Boolean(isDevelopment && process.env.REMIX_NODE_HMR)
 
-export const assets = createAssetServer({
-  basePath: '/assets',
-  rootDir,
+let config = await loadConfig(import.meta.dirname)
+if (!config.assets) throw new Error('Missing assets configuration in remix.json')
 
-  allowFiles: ['app/routes.ts', 'app/**/public/**'],
-  allowPackages: ['remix'],
-  denyFiles: ['app/**/*.test.*'],
+export const assets = createAssetServer({
+  ...config.assets,
+  target: { chrome: '109', firefox: '115', safari: '16' },
   sourceMaps: isDevelopment ? 'external' : undefined,
   minify: !isDevelopment,
   fingerprint: isProduction,
@@ -24,7 +23,14 @@ export const assets = createAssetServer({
         moduleImporter: 'remix/multiple-import-maps-polyfill',
       }
     : undefined,
-  scripts: { loaders: isHmr ? [componentHmr()] : undefined },
+  scripts: {
+    define: { 'process.env.NODE_ENV': JSON.stringify(nodeEnv) },
+    loaders: isHmr ? [componentHmr()] : undefined,
+  },
+  onError(error) {
+    console.error('Asset compilation failed', error)
+    return new Response('Internal Server Error', { status: 500 })
+  },
 })
 
 const entry = 'app/actions/public/entry.ts'

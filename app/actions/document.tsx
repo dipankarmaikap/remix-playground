@@ -3,6 +3,7 @@ import { css } from 'remix/component'
 import { ImportMap } from 'remix/component/server'
 
 import { scriptEntry } from '../assets.ts'
+import { rootStyleValues } from '../ui/public/theme.ts'
 
 export interface DocumentProps {
   children?: RemixNode
@@ -10,7 +11,9 @@ export interface DocumentProps {
   title?: string
 }
 
-const DEFAULT_TITLE = readAppDisplayName('Remix%20Playground')
+const DEFAULT_TITLE = 'Remix Playground'
+
+const rootStyle = css(rootStyleValues)
 
 export function Document(handle: Handle<DocumentProps>) {
   return () => {
@@ -18,11 +21,12 @@ export function Document(handle: Handle<DocumentProps>) {
     let { href, importMap, preloads } = scriptEntry
 
     return (
-      <html lang="en">
+      <html lang="en" mix={rootStyle}>
         <head>
           <meta charSet="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
-          <meta name="color-scheme" content="light dark" />
+          <meta name="color-scheme" content="light" />
+          <meta name="text-scale" content="scale" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
           <title>{title}</title>
           {head}
@@ -36,8 +40,4 @@ export function Document(handle: Handle<DocumentProps>) {
       </html>
     )
   }
-}
-
-function readAppDisplayName(value: string): string {
-  return value.startsWith('%%') ? 'Remix App' : decodeURIComponent(value)
 }

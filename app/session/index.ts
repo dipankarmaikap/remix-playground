@@ -1,0 +1,60 @@
+import { createCookie } from 'remix/cookie'
+import { createCookieSessionStorage } from 'remix/session-storage/cookie'
+
+import { appConfig } from '../config.ts'
+
+const DEMO_SECRET = 'development-only-session-secret-change-me'
+export const TEST_SECRET = 'test-only-session-secret-change-me'
+const MIN_SECRET_LENGTH = 32
+const KNOWN_BAD_SECRETS = new Set([DEMO_SECRET, TEST_SECRET])
+
+/**
+ * Resolve the cookie signing secret. Tests may fall back to a fixed local
+ * value; every other environment must supply a long, non-published secret and
+ * must fail at startup rather than sign cookies with a known value.
+ */
+export function resolveSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
+  let secret = env.SESSION_SECRET?.trim()
+
+  if (env.NODE_ENV === 'test') {
+    return secret || TEST_SECRET
+  }
+
+  if (!secret || KNOWN_BAD_SECRETS.has(secret)) {
+    throw new Error(
+      'SESSION_SECRET must be set to a long random value and must not be a demo or test secret. ' +
+        'Set SESSION_SECRET before starting the server (required unless NODE_ENV=test).',
+    )
+  }
+
+  if (secret.length < MIN_SECRET_LENGTH) {
+    throw new Error(
+      `SESSION_SECRET must be at least ${MIN_SECRET_LENGTH} characters long ` +
+        '(generate one with `openssl rand -hex 32`).',
+    )
+  }
+
+  return secret
+}
+
+// Fail fast at import time (before server.listen) so production never signs
+// cookies with a demo or empty secret.
+let secret = resolveSessionSecret()
+
+// A TLS-terminating proxy can leave the request URL as http://, so derive Secure
+// from the configured public origin when one is set. Production still opts in
+// even without PUBLIC_ORIGIN; otherwise let the middleware infer it per request.
+let secure = appConfig.publicOrigin
+  ? appConfig.publicOrigin.startsWith('https:')
+  : process.env.NODE_ENV === 'production' || undefined
+
+export const sessionCookie = createCookie('__session', {
+  secrets: [secret],
+  httpOnly: true,
+  secure,
+  sameSite: 'lax',
+  path: '/',
+  maxAge: 60 * 60 * 24 * 7,
+})
+
+export const sessionStorage = createCookieSessionStorage()

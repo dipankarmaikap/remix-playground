@@ -7,6 +7,25 @@ import { routes } from '../../app/routes.ts'
 import { createTestRouter } from '../router.ts'
 
 describe('login journey', () => {
+  it('hydrates the password visibility toggle', async (t) => {
+    let router = await createTestRouter(t)
+    let page = await t.serve(await createTestServer(router.fetch))
+
+    await page.goto(routes.login.index.href())
+
+    let password = page.getByLabel('Password')
+    let toggle = page.getByRole('button', { name: 'Show password' })
+    assert.equal(await password.getAttribute('type'), 'password')
+
+    await toggle.click()
+    assert.equal(await password.getAttribute('type'), 'text')
+    assert.equal(await page.getByRole('button', { name: 'Hide password' }).getAttribute('aria-pressed'), 'true')
+
+    await page.getByRole('button', { name: 'Hide password' }).click()
+    assert.equal(await password.getAttribute('type'), 'password')
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  })
+
   it('signs in with valid credentials and lands on the dashboard', async (t) => {
     let router = await createTestRouter(t)
     await createUser(router.database, {

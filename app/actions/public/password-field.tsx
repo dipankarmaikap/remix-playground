@@ -64,7 +64,7 @@ const inputOrderStyle = css({ order: 4, flexBasis: '100%' })
 // Only the toggle and the input need hydration. The label and hint stay in the
 // server-rendered wrapper; the display:contents wrapper lets the hydrated pair
 // participate in the label row's flex layout at their visual positions.
-const PasswordToggle = clientEntry(
+export const PasswordToggle = clientEntry(
   import.meta.url,
   function PasswordToggle(handle: Handle<PasswordToggleProps>) {
     let visible = false
@@ -112,7 +112,7 @@ const PasswordToggle = clientEntry(
             aria-pressed={visible}
             aria-controls={id}
           >
-            Show password
+            {visible ? 'Hide password' : 'Show password'}
           </button>
           {visible ? (
             <input key="password" {...inputProps} type="text" />

@@ -12,7 +12,7 @@ const passwordProps = {
 } as const
 
 describe('PasswordField', () => {
-  it('toggles the input type and aria-pressed on each click', async (t) => {
+  it('toggles the input type, aria-pressed, and label on each click', async (t) => {
     let { $, act, cleanup } = render(<PasswordField {...passwordProps} />)
     t.after(cleanup)
 
@@ -29,7 +29,7 @@ describe('PasswordField', () => {
 
     assert.equal(input.type, 'text')
     assert.equal(button.getAttribute('aria-pressed'), 'true')
-    assert.equal(button.textContent?.trim(), 'Show password')
+    assert.equal(button.textContent?.trim(), 'Hide password')
 
     await act(() => button.click())
 

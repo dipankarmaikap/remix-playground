@@ -1,10 +1,10 @@
 import type { Handle } from 'remix/component'
 
-import type { User } from '../data/tables.ts'
-import { routes } from '../routes.ts'
-import { linkStyle, navStyle, textStyle } from '../ui/styles.ts'
-import { SignOutForm } from '../ui/sign-out-form.tsx'
-import { Shell } from './shell.tsx'
+import type { User } from '../../data/tables.ts'
+import { routes } from '../../routes.ts'
+import { linkStyle, navStyle, textStyle } from '../../ui/styles.ts'
+import { SignOutForm } from '../../ui/sign-out-form.tsx'
+import { Shell } from '../shell.tsx'
 
 export interface HomePageProps {
   csrfToken?: string

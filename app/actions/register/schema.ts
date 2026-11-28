@@ -1,7 +1,8 @@
 import * as s from 'remix/data-schema'
 import * as f from 'remix/data-schema/form-data'
 
-import { emailField } from '../email-schema.ts'
+import { emailField } from '../../utils/schema/email.ts'
+import { passwordField } from '../../utils/schema/password.ts'
 
 export const registerForm = f.object({
   name: f.field(
@@ -12,10 +13,5 @@ export const registerForm = f.object({
       .refine((value) => value.length <= 80, 'Keep your name under 80 characters'),
   ),
   email: emailField(),
-  password: f.field(
-    s
-      .string()
-      .refine((value) => value.length >= 8, 'Use a password with at least 8 characters')
-      .refine((value) => value.length <= 1024, 'Keep your password under 1024 characters'),
-  ),
+  password: passwordField({ minLength: 8 }),
 })

@@ -6,8 +6,8 @@ import { createController } from 'remix/router'
 
 import { createUser } from '../../data/users.ts'
 import { routes } from '../../routes.ts'
-import { readText } from '../form-data.ts'
-import { NO_STORE } from '../response-headers.ts'
+import { readText } from '../../utils/form-data/read-text.ts'
+import { NO_STORE } from '../../utils/response-headers.ts'
 import { RegisterPage } from './page.tsx'
 import { registerForm } from './schema.ts'
 

@@ -7,9 +7,9 @@ import { Session } from 'remix/session'
 import type { User } from '../data/tables.ts'
 import { assets } from '../assets.ts'
 import { routes } from '../routes.ts'
-import { DashboardPage } from './dashboard-page.tsx'
-import { HomePage } from './home-page.tsx'
-import { NO_STORE } from './response-headers.ts'
+import { DashboardPage } from './dashboard/page.tsx'
+import { HomePage } from './home/page.tsx'
+import { NO_STORE } from '../utils/response-headers.ts'
 
 export default createController(routes, {
   actions: {

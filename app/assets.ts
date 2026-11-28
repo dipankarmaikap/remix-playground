@@ -35,6 +35,4 @@ export const assets = createAssetServer({
 
 const entry = 'app/actions/public/entry.ts'
 
-export async function getMainScriptEntry() {
-  return await assets.getScriptEntry(entry)
-}
+export const scriptEntry = await assets.getScriptEntry(entry)

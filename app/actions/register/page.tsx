@@ -1,4 +1,3 @@
-import type { ScriptEntry } from 'remix/assets'
 import type { Handle } from 'remix/component'
 import type { Issue } from 'remix/data-schema'
 
@@ -21,7 +20,6 @@ import { PasswordField } from '../public/password-field.tsx'
 
 export interface RegisterPageProps {
   csrfToken: string
-  scriptEntry: ScriptEntry
   values?: { name: string; email: string }
   issues?: readonly Issue[]
   formError?: string
@@ -29,14 +27,13 @@ export interface RegisterPageProps {
 
 export function RegisterPage(handle: Handle<RegisterPageProps>) {
   return () => {
-    let { csrfToken, scriptEntry, values, issues = [], formError } = handle.props
+    let { csrfToken, values, issues = [], formError } = handle.props
     let nameIssue = issues.find((issue) => issue.path?.[0] === 'name')
     let emailIssue = issues.find((issue) => issue.path?.[0] === 'email')
     let passwordIssue = issues.find((issue) => issue.path?.[0] === 'password')
 
     return (
       <Shell
-        scriptEntry={scriptEntry}
         title="Create account — Remix Playground"
         heading="Create account"
         intro="One name, your email, and a password — then you're in."

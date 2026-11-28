@@ -5,7 +5,7 @@ import { createController } from 'remix/router'
 import { Session } from 'remix/session'
 
 import type { User } from '../data/tables.ts'
-import { assets, getMainScriptEntry } from '../assets.ts'
+import { assets } from '../assets.ts'
 import { routes } from '../routes.ts'
 import { DashboardPage } from './dashboard-page.tsx'
 import { HomePage } from './home-page.tsx'
@@ -18,11 +18,10 @@ export default createController(routes, {
     },
     async home(context) {
       let user = context.auth.ok ? context.auth.identity : undefined
-      let scriptEntry = await getMainScriptEntry()
 
       // Only create a session/CSRF token when a signed-in user sees the logout form.
       return context.render(
-        <HomePage csrfToken={user ? getCsrfToken(context) : undefined} scriptEntry={scriptEntry} user={user} />,
+        <HomePage csrfToken={user ? getCsrfToken(context) : undefined} user={user} />,
         { headers: NO_STORE },
       )
     },
@@ -38,9 +37,8 @@ export default createController(routes, {
       ],
       async handler(context) {
         let user = context.auth.identity
-        let scriptEntry = await getMainScriptEntry()
 
-        return context.render(<DashboardPage csrfToken={getCsrfToken(context)} scriptEntry={scriptEntry} user={user} />, {
+        return context.render(<DashboardPage csrfToken={getCsrfToken(context)} user={user} />, {
           headers: NO_STORE,
         })
       },

@@ -4,7 +4,6 @@ import { getCsrfToken } from 'remix/middleware/csrf'
 import { redirect } from 'remix/response/redirect'
 import { createController } from 'remix/router'
 
-import { getMainScriptEntry } from '../../assets.ts'
 import { verifyCredentials as verifyUserCredentials } from '../../data/users.ts'
 import { databaseContext } from '../../middleware/database.ts'
 import { routes } from '../../routes.ts'
@@ -34,22 +33,19 @@ export default createController(routes.login, {
     async index(context) {
       let noticeValue = context.session.get('notice')
       let notice = typeof noticeValue === 'string' ? noticeValue : undefined
-      let scriptEntry = await getMainScriptEntry()
 
-      return context.render(
-        <LoginPage csrfToken={getCsrfToken(context)} scriptEntry={scriptEntry} notice={notice} />,
-        { headers: NO_STORE },
-      )
+      return context.render(<LoginPage csrfToken={getCsrfToken(context)} notice={notice} />, {
+        headers: NO_STORE,
+      })
     },
     async action(context) {
       let parsed = s.parseSafe(loginForm, context.formData)
       let email = readText(context.formData, 'email')
       let csrfToken = getCsrfToken(context)
-      let scriptEntry = await getMainScriptEntry()
 
       if (!parsed.success) {
         return context.render(
-          <LoginPage csrfToken={csrfToken} scriptEntry={scriptEntry} email={email} issues={parsed.issues} />,
+          <LoginPage csrfToken={csrfToken} email={email} issues={parsed.issues} />,
           { status: 400, headers: NO_STORE },
         )
       }
@@ -59,7 +55,6 @@ export default createController(routes.login, {
         return context.render(
           <LoginPage
             csrfToken={csrfToken}
-            scriptEntry={scriptEntry}
             email={email}
             formError="That email and password don't match."
           />,

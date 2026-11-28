@@ -1,4 +1,3 @@
-import type { ScriptEntry } from 'remix/assets'
 import type { Handle } from 'remix/component'
 
 import type { User } from '../data/tables.ts'
@@ -9,17 +8,15 @@ import { Shell } from './shell.tsx'
 
 export interface HomePageProps {
   csrfToken?: string
-  scriptEntry: ScriptEntry
   user?: User
 }
 
 export function HomePage(handle: Handle<HomePageProps>) {
   return () => {
-    let { csrfToken, scriptEntry, user } = handle.props
+    let { csrfToken, user } = handle.props
 
     return (
       <Shell
-        scriptEntry={scriptEntry}
         title="Remix Playground"
         heading="Remix Playground"
         intro={

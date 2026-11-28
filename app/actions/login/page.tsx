@@ -1,4 +1,3 @@
-import type { ScriptEntry } from 'remix/assets'
 import type { Handle } from 'remix/component'
 import type { Issue } from 'remix/data-schema'
 
@@ -20,7 +19,6 @@ import { PasswordField } from '../public/password-field.tsx'
 
 export interface LoginPageProps {
   csrfToken: string
-  scriptEntry: ScriptEntry
   email?: string
   issues?: readonly Issue[]
   formError?: string
@@ -29,13 +27,12 @@ export interface LoginPageProps {
 
 export function LoginPage(handle: Handle<LoginPageProps>) {
   return () => {
-    let { csrfToken, scriptEntry, email = '', issues = [], formError, notice } = handle.props
+    let { csrfToken, email = '', issues = [], formError, notice } = handle.props
     let emailIssue = issues.find((issue) => issue.path?.[0] === 'email')
     let passwordIssue = issues.find((issue) => issue.path?.[0] === 'password')
 
     return (
       <Shell
-        scriptEntry={scriptEntry}
         title="Sign in — Remix Playground"
         heading="Sign in"
         intro="Welcome back. Use your email and password to continue."

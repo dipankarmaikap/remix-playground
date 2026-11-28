@@ -109,9 +109,10 @@ this app implements yet.
 `.github/workflows/ci.yml` runs on every pull request, on pushes to `main`, and
 on demand. It installs dependencies with `npm ci`, runs `npm run typecheck`,
 installs Chromium with `npm run test:install`, then runs the full `npm test`
-suite (server, browser, and E2E tests). The job reports as the **Typecheck and
-test** check, and no `SESSION_SECRET` is needed because tests force
-`NODE_ENV=test`.
+suite (server, browser, and E2E tests). The Playwright browser cache is reused
+between runs (keyed on `package-lock.json`), though the apt dependencies are
+still installed each time. The job reports as the **Typecheck and test** check,
+and no `SESSION_SECRET` is needed because tests force `NODE_ENV=test`.
 
 To block merges until CI is green, add a branch protection rule (or ruleset) for
 `main` requiring the **Typecheck and test** status check to pass. Workflow files

@@ -34,6 +34,15 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Playwright browsers are not part of the npm cache, so cache them
+      # separately. Reusing the binary avoids a ~150 MB download each run;
+      # package-lock.json changes invalidate the key when Playwright upgrades.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       # Browser and E2E tests need Chromium plus its OS libraries. CI installs
       # them here rather than via a postinstall hook so local installs stay fast.
       - name: Install Chromium for tests

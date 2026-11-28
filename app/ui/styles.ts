@@ -11,23 +11,23 @@ export {
   labelStyle,
   textStyle,
 } from './public/styles.ts'
-export { theme } from './public/theme.ts'
+export { media, theme } from './public/theme.ts'
 
 export const formStyle = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing.lg,
+  gap: theme.spacing['5'],
 })
 
 export const buttonStyle = css({
-  minHeight: theme.control.minHeight,
-  paddingBlock: theme.spacing.md,
-  paddingInline: theme.spacing.lg,
+  minHeight: theme.control['12'],
+  paddingBlock: theme.spacing['3'],
+  paddingInline: theme.spacing['5'],
   font: 'inherit',
-  fontWeight: 600,
+  fontWeight: theme.font.weight.semibold,
   fontSize: theme.font.controlSize,
-  color: theme.color.accentText,
-  background: theme.color.accent,
+  color: theme.color.white,
+  background: theme.color['blue-600'],
   border: 0,
   borderRadius: theme.radius.md,
   cursor: 'pointer',
@@ -35,8 +35,8 @@ export const buttonStyle = css({
 })
 
 export const linkStyle = css({
-  color: theme.color.accent,
-  textUnderlineOffset: '3px',
+  color: theme.color['blue-600'],
+  textUnderlineOffset: theme.font.underlineOffset,
 })
 
 // Form-level messages share one shape; `data-tone` selects the semantic color
@@ -44,17 +44,17 @@ export const linkStyle = css({
 // keeps the border in sync with the tone without a second declaration.
 export const messageStyle = css({
   margin: 0,
-  paddingBlock: theme.spacing.md,
-  paddingInline: theme.spacing.md,
+  paddingBlock: theme.spacing['3'],
+  paddingInline: theme.spacing['3'],
   borderRadius: theme.radius.md,
-  border: '1px solid currentColor',
-  background: theme.color.surface2,
-  '&[data-tone="error"]': { color: theme.color.error },
-  '&[data-tone="notice"]': { color: theme.color.accent },
+  border: `${theme.border.width} solid currentColor`,
+  background: theme.color.white,
+  '&[data-tone="error"]': { color: theme.color['red-600'] },
+  '&[data-tone="notice"]': { color: theme.color['blue-600'] },
 })
 
 export const fieldErrorStyle = css({
   margin: 0,
-  color: theme.color.error,
+  color: theme.color['red-600'],
   fontSize: theme.font.size.xs,
 })

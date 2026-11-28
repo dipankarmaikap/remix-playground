@@ -15,7 +15,7 @@ export interface HomePageProps {
 const navStyle = css({
   display: 'flex',
   flexWrap: 'wrap',
-  gap: `${theme.spacing.md} ${theme.spacing.lg}`,
+  gap: `${theme.spacing['3']} ${theme.spacing['5']}`,
   alignItems: 'center',
 })
 

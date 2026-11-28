@@ -49,23 +49,23 @@ const detailsStyle = css({
   margin: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing.md,
+  gap: theme.spacing['3'],
 })
 
 const rowStyle = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing.xs,
-  padding: theme.spacing.md,
+  gap: theme.spacing['0.5'],
+  padding: theme.spacing['3'],
   borderRadius: theme.radius.md,
-  background: theme.color.surface2,
-  border: `1px solid ${theme.color.borderControl}`,
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color['gray-500']}`,
 })
 
 const termStyle = css({
   margin: 0,
   fontSize: theme.font.size.xs,
-  color: theme.color.textMuted,
+  color: theme.color['gray-600'],
 })
 
 const valueStyle = css({

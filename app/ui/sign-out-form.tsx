@@ -9,22 +9,22 @@ export interface SignOutFormProps {
 }
 
 const quietButtonStyle = css({
-  minHeight: theme.control.minHeight,
-  paddingBlock: theme.spacing.sm,
-  paddingInline: theme.spacing.lg,
+  minHeight: theme.control['12'],
+  paddingBlock: theme.spacing['1.5'],
+  paddingInline: theme.spacing['5'],
   font: 'inherit',
-  color: theme.color.textPrimary,
-  background: theme.color.surface2,
-  border: `1px solid ${theme.color.borderControl}`,
+  color: theme.color['gray-900'],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color['gray-500']}`,
   borderRadius: theme.radius.md,
   cursor: 'pointer',
   '&:hover': {
-    background: `color-mix(in oklab, ${theme.color.textPrimary} 6%, ${theme.color.surface2})`,
-    borderColor: theme.color.textMuted,
+    background: `color-mix(in oklab, ${theme.color['gray-900']} 6%, ${theme.color.white})`,
+    borderColor: theme.color['gray-600'],
   },
   '&:active': {
-    background: `color-mix(in oklab, ${theme.color.textPrimary} 12%, ${theme.color.surface2})`,
-    borderColor: theme.color.textMuted,
+    background: `color-mix(in oklab, ${theme.color['gray-900']} 12%, ${theme.color.white})`,
+    borderColor: theme.color['gray-600'],
   },
 })
 

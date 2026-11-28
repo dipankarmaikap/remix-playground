@@ -6,7 +6,7 @@ import {
   labelStyle,
   textStyle,
 } from '../../ui/public/styles.ts'
-import { theme } from '../../ui/public/theme.ts'
+import { media, theme } from '../../ui/public/theme.ts'
 
 export interface PasswordFieldProps {
   id: string
@@ -27,29 +27,29 @@ type PasswordToggleProps = Omit<PasswordFieldProps, 'label'>
 // Without JavaScript the toggle cannot do anything, so don't show an inert
 // control. Browsers with scripting enabled still render it.
 const noScriptStyle = css({
-  '@media (scripting: none)': { display: 'none' },
+  [media.scriptingNone]: { display: 'none' },
 })
 
 const labelRowStyle = css({
   display: 'flex',
   alignItems: 'baseline',
   justifyContent: 'space-between',
-  gap: theme.spacing.md,
+  gap: theme.spacing['3'],
 })
 
 const toggleStyle = css({
   appearance: 'none',
   border: 0,
-  paddingBlock: theme.spacing.md,
-  paddingInline: theme.spacing.md,
-  minHeight: theme.control.minHeight,
+  paddingBlock: theme.spacing['3'],
+  paddingInline: theme.spacing['3'],
+  minHeight: theme.control['12'],
   font: 'inherit',
   fontSize: theme.font.size.xs,
-  color: theme.color.accent,
+  color: theme.color['blue-600'],
   background: 'transparent',
   cursor: 'pointer',
   '&[aria-pressed="true"]': {
-    background: `color-mix(in oklab, ${theme.color.accent} 14%, ${theme.color.surface2})`,
+    background: `color-mix(in oklab, ${theme.color['blue-600']} 14%, ${theme.color.white})`,
     borderRadius: theme.radius.sm,
     textDecoration: 'underline',
   },

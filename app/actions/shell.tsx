@@ -1,7 +1,7 @@
 import type { Handle, RemixNode } from 'remix/component'
 import { css } from 'remix/component'
 
-import { theme } from '../ui/styles.ts'
+import { media, theme } from '../ui/styles.ts'
 import { Document } from './document.tsx'
 
 export interface ShellProps {
@@ -18,15 +18,15 @@ const pageStyle = css({
   minHeight: '100vh',
   '@supports (min-height: 100dvh)': { minHeight: '100dvh' },
   margin: 0,
-  paddingBlock: theme.spacing.page,
-  paddingInline: theme.spacing.lg,
+  paddingBlock: theme.spacing['12'],
+  paddingInline: theme.spacing['5'],
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  background: theme.color.surface0,
-  color: theme.color.textPrimary,
-  fontFamily: theme.font.family,
-  lineHeight: theme.font.lineHeight,
+  background: theme.color['gray-200'],
+  color: theme.color['gray-900'],
+  fontFamily: theme.font.family.base,
+  lineHeight: theme.font.lineHeight.normal,
   WebkitFontSmoothing: 'antialiased',
   MozOsxFontSmoothing: 'grayscale',
   '& *, & *::before, & *::after': { boxSizing: 'border-box' },
@@ -37,36 +37,36 @@ const cardStyle = css({
   maxInlineSize: '440px',
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing.xl,
-  paddingBlock: theme.spacing.xxl,
-  paddingInline: theme.spacing.xxl,
+  gap: theme.spacing['6'],
+  paddingBlock: theme.spacing['8'],
+  paddingInline: theme.spacing['8'],
   borderRadius: theme.radius.lg,
   // The card boundary is perceivable, not purely decorative: use the same
   // 3:1 control token so the border stays clearly visible.
-  border: `1px solid ${theme.color.borderControl}`,
-  background: theme.color.surface1,
-  '@media (max-width: 30em)': {
-    paddingBlock: theme.spacing.xl,
-    paddingInline: theme.spacing.lg,
+  border: `${theme.border.width} solid ${theme.color['gray-500']}`,
+  background: theme.color['gray-100'],
+  [media.maxSm]: {
+    paddingBlock: theme.spacing['6'],
+    paddingInline: theme.spacing['5'],
   },
 })
 
 const headerStyle = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing.sm,
+  gap: theme.spacing['1.5'],
 })
 
 const headingStyle = css({
   margin: 0,
   fontSize: theme.font.size.xl,
-  lineHeight: 1.2,
-  letterSpacing: '-0.02em',
+  lineHeight: theme.font.lineHeight.tight,
+  letterSpacing: theme.font.letterSpacing.tight,
 })
 
 const introStyle = css({
   margin: 0,
-  color: theme.color.textMuted,
+  color: theme.color['gray-600'],
 })
 
 export function Shell(handle: Handle<ShellProps>) {

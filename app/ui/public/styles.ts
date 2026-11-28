@@ -10,38 +10,38 @@ import { theme } from './theme.ts'
 // control's other :focus-visible declarations.
 export const focusRingStyle = css({
   '&:focus-visible': {
-    outline: `${theme.focus.width} solid ${theme.color.focus}`,
-    outlineOffset: theme.focus.offset,
+    outline: `${theme.ring.width} solid ${theme.ring.color}`,
+    outlineOffset: theme.ring.offset,
   },
 })
 
 export const fieldStyle = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing.xs,
+  gap: theme.spacing['0.5'],
 })
 
 export const labelStyle = css({
-  fontWeight: 600,
+  fontWeight: theme.font.weight.semibold,
   fontSize: theme.font.size.sm,
 })
 
 export const inputStyle = css({
   inlineSize: '100%',
-  minHeight: theme.control.minHeight,
-  paddingBlock: theme.spacing.md,
-  paddingInline: theme.spacing.md,
+  minHeight: theme.control['12'],
+  paddingBlock: theme.spacing['3'],
+  paddingInline: theme.spacing['3'],
   font: 'inherit',
   fontSize: theme.font.controlSize,
-  color: theme.color.textPrimary,
-  background: theme.color.surface2,
-  border: `1px solid ${theme.color.borderControl}`,
+  color: theme.color['gray-900'],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color['gray-500']}`,
   borderRadius: theme.radius.md,
-  '&:focus-visible': { borderColor: theme.color.accent },
-  '&[aria-invalid="true"]': { borderColor: theme.color.error },
+  '&:focus-visible': { borderColor: theme.color['blue-600'] },
+  '&[aria-invalid="true"]': { borderColor: theme.color['red-600'] },
 })
 
 export const textStyle = css({
   margin: 0,
-  color: theme.color.textMuted,
+  color: theme.color['gray-600'],
 })

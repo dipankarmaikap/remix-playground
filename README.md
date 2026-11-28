@@ -18,10 +18,10 @@ login and register forms, a gated dashboard, and logout.
 - `app/router.ts` wires routes to controllers and installs the standard Remix middleware and component renderer used by actions.
 - `app/actions/controller.tsx` owns the top-level route actions (home, dashboard, logout, assets); `app/actions/login/` and `app/actions/register/` each hold a controller, page, and form schema. `app/actions/controller.test.ts` is the root controller's router smoke test.
 - `app/actions/home-page.tsx`, `app/actions/dashboard-page.tsx`, and `app/actions/document.tsx` render the route-owned UI; `app/actions/login/page.tsx` and `app/actions/register/page.tsx` render the auth forms.
-- `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive `PasswordField` client component.
-- `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`).
+- `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive client entries: `PasswordField` (show/hide toggle), `FocusError` (focus after validation failures), and `FocusNotice` (focus the flash notice after a redirect).
+- `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`, `email-field.tsx`, `sign-out-form.tsx`).
 - `app/data/users.ts` is the SQLite-backed local user store (accounts and scrypt password hashes).
-- `app/session.ts` owns the signed cookie session and validates the session secret at startup.
+- `app/session.ts` owns the signed cookie session and validates the session secret at startup; `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` once at startup.
 - `app/middleware/rate-limit.ts` throttles the login and register endpoints.
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware.
 - `test/` holds shared helpers used by the route tests.
@@ -36,8 +36,9 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
 
 - **`SESSION_SECRET` is required everywhere except tests.** `npm run dev`,
   `npm run hmr`, and `npm run start` fail at startup with a clear error if it is
-  missing or empty. `npm test` (`NODE_ENV=test`) uses a test-only fallback, so no
-  secret is needed to run the suite.
+  missing or empty, shorter than 32 characters, or equal to a published demo,
+  test, or example placeholder. `npm test` (`NODE_ENV=test`) uses a test-only
+  fallback, so no secret is needed to run the suite.
   - Copy `.env.example` to `.env` and set a long random value. `.env` is
     gitignored and loaded automatically by the dev, hmr, and start scripts.
   - Generate a secret with either command, then paste the output as
@@ -47,9 +48,10 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
     node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
     ```
 - **`USERS_DB_PATH` is optional** and defaults to `db/users.sqlite`. The file
-  (and its `db/` directory) is created automatically on first run. Tests
-  override the path to `:memory:`, so each test run uses a fresh in-memory
-  database and never touches the development database file.
+  (and its `db/` directory) is created automatically on first run. Under
+  `NODE_ENV=test` the default is `:memory:` instead, so each test run uses a
+  fresh in-memory database and never touches the development database file; an
+  explicit `USERS_DB_PATH` still takes precedence.
 - **Rate limiting:** `app/middleware/rate-limit.ts` throttles unsafe methods on
   `/login` and `/register`. Buckets are keyed by the client address supplied by
   the Node adapter, which reads the connection address (or trusted forwarded

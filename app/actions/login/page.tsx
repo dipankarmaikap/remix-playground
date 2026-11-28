@@ -3,11 +3,11 @@ import type { Issue } from 'remix/data-schema'
 
 import {
   buttonStyle,
-  errorStyle,
   fieldErrorStyle,
+  focusRingStyle,
   formStyle,
   linkStyle,
-  noticeStyle,
+  messageStyle,
   textStyle,
 } from '../../ui/styles.ts'
 import { Shell } from '../shell.tsx'
@@ -46,14 +46,14 @@ export function LoginPage(handle: Handle<LoginPageProps>) {
 
           {notice ? (
             <>
-              <p role="status" data-flash-notice tabIndex={-1} mix={noticeStyle}>
+              <p role="status" data-flash-notice tabIndex={-1} data-tone="notice" mix={messageStyle}>
                 {notice}
               </p>
               <FocusNotice />
             </>
           ) : null}
           {formError ? (
-            <p role="alert" mix={errorStyle} data-form-error tabIndex={-1}>
+            <p role="alert" mix={messageStyle} data-form-error tabIndex={-1} data-tone="error">
               {formError}
             </p>
           ) : null}
@@ -78,13 +78,16 @@ export function LoginPage(handle: Handle<LoginPageProps>) {
 
           {issues.length > 0 || formError ? <FocusError /> : null}
 
-          <button type="submit" mix={buttonStyle}>
+          <button type="submit" mix={[buttonStyle, focusRingStyle]}>
             Sign in
           </button>
         </form>
 
         <p mix={textStyle}>
-          New here? <a href={routes.register.index.href()} mix={linkStyle}>Create an account</a>
+          New here?{' '}
+          <a href={routes.register.index.href()} mix={[linkStyle, focusRingStyle]}>
+            Create an account
+          </a>
         </p>
       </Shell>
     )

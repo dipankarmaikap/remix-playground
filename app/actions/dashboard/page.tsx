@@ -3,7 +3,7 @@ import { css } from 'remix/component'
 
 import type { User } from '../../data/tables.ts'
 import { routes } from '../../routes.ts'
-import { linkStyle } from '../../ui/styles.ts'
+import { focusRingStyle, linkStyle, theme } from '../../ui/styles.ts'
 import { SignOutForm } from '../../ui/sign-out-form.tsx'
 import { Shell } from '../shell.tsx'
 
@@ -36,7 +36,7 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
         <SignOutForm csrfToken={csrfToken} />
 
         <p mix={css({ margin: 0 })}>
-          <a href={routes.home.href()} mix={linkStyle}>
+          <a href={routes.home.href()} mix={[linkStyle, focusRingStyle]}>
             Back home
           </a>
         </p>
@@ -49,23 +49,23 @@ const detailsStyle = css({
   margin: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: '12px',
+  gap: theme.spacing.md,
 })
 
 const rowStyle = css({
   display: 'flex',
   flexDirection: 'column',
-  gap: '2px',
-  padding: '12px',
-  borderRadius: '8px',
-  background: 'var(--surface-2)',
-  border: '1px solid var(--border-control)',
+  gap: theme.spacing.xs,
+  padding: theme.spacing.md,
+  borderRadius: theme.radius.md,
+  background: theme.color.surface2,
+  border: `1px solid ${theme.color.borderControl}`,
 })
 
 const termStyle = css({
   margin: 0,
-  fontSize: '0.85rem',
-  color: 'var(--text-muted)',
+  fontSize: theme.font.size.xs,
+  color: theme.color.textMuted,
 })
 
 const valueStyle = css({

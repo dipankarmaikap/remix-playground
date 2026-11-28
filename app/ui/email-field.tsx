@@ -1,7 +1,7 @@
 import type { Handle } from 'remix/component'
 import type { Issue } from 'remix/data-schema'
 
-import { fieldErrorStyle, fieldStyle, inputStyle, labelStyle } from './styles.ts'
+import { fieldErrorStyle, fieldStyle, focusRingStyle, inputStyle, labelStyle } from './styles.ts'
 
 export interface EmailFieldProps {
   value?: string
@@ -33,7 +33,7 @@ export function EmailField(handle: Handle<EmailFieldProps>) {
           defaultValue={value}
           aria-invalid={issue ? true : undefined}
           aria-describedby={issue ? errorId : undefined}
-          mix={inputStyle}
+          mix={[inputStyle, focusRingStyle]}
         />
         {issue ? (
           <p id={errorId} mix={fieldErrorStyle}>

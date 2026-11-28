@@ -3,13 +3,14 @@ import type { Issue } from 'remix/data-schema'
 
 import {
   buttonStyle,
-  errorStyle,
   fieldErrorStyle,
   fieldStyle,
+  focusRingStyle,
   formStyle,
   inputStyle,
   labelStyle,
   linkStyle,
+  messageStyle,
   textStyle,
 } from '../../ui/styles.ts'
 import { Shell } from '../shell.tsx'
@@ -46,7 +47,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
           <input type="hidden" name="_csrf" value={csrfToken} autoComplete="off" />
 
           {formError ? (
-            <p role="alert" mix={errorStyle} data-form-error tabIndex={-1}>
+            <p role="alert" mix={messageStyle} data-form-error tabIndex={-1} data-tone="error">
               {formError}
             </p>
           ) : null}
@@ -66,7 +67,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
               defaultValue={values?.name}
               aria-invalid={nameIssue ? true : undefined}
               aria-describedby={nameIssue ? 'name-error' : undefined}
-              mix={inputStyle}
+              mix={[inputStyle, focusRingStyle]}
             />
             {nameIssue ? (
               <p id="name-error" mix={fieldErrorStyle}>
@@ -97,13 +98,16 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
 
           {issues.length > 0 || formError ? <FocusError /> : null}
 
-          <button type="submit" mix={buttonStyle}>
+          <button type="submit" mix={[buttonStyle, focusRingStyle]}>
             Create account
           </button>
         </form>
 
         <p mix={textStyle}>
-          Already have an account? <a href={routes.login.index.href()} mix={linkStyle}>Sign in</a>
+          Already have an account?{' '}
+          <a href={routes.login.index.href()} mix={[linkStyle, focusRingStyle]}>
+            Sign in
+          </a>
         </p>
       </Shell>
     )

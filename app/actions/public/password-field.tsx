@@ -1,12 +1,12 @@
 import { clientEntry, css, on, type Handle } from 'remix/component'
 
 import {
+  focusRingStyle,
   inputStyle,
-  labelRowStyle,
   labelStyle,
   textStyle,
-  toggleStyle,
 } from '../../ui/public/styles.ts'
+import { theme } from '../../ui/public/theme.ts'
 
 export interface PasswordFieldProps {
   id: string
@@ -28,6 +28,31 @@ type PasswordToggleProps = Omit<PasswordFieldProps, 'label'>
 // control. Browsers with scripting enabled still render it.
 const noScriptStyle = css({
   '@media (scripting: none)': { display: 'none' },
+})
+
+const labelRowStyle = css({
+  display: 'flex',
+  alignItems: 'baseline',
+  justifyContent: 'space-between',
+  gap: theme.spacing.md,
+})
+
+const toggleStyle = css({
+  appearance: 'none',
+  border: 0,
+  paddingBlock: theme.spacing.md,
+  paddingInline: theme.spacing.md,
+  minHeight: theme.control.minHeight,
+  font: 'inherit',
+  fontSize: theme.font.size.xs,
+  color: theme.color.accent,
+  background: 'transparent',
+  cursor: 'pointer',
+  '&[aria-pressed="true"]': {
+    background: `color-mix(in oklab, ${theme.color.accent} 14%, ${theme.color.surface2})`,
+    borderRadius: theme.radius.sm,
+    textDecoration: 'underline',
+  },
 })
 
 const rowWrapStyle = css({ flexWrap: 'wrap' })
@@ -73,14 +98,14 @@ const PasswordToggle = clientEntry(
         enterKeyHint,
         'aria-invalid': invalid ? true : undefined,
         'aria-describedby': [hint ? `${id}-hint` : null, describedBy].filter(Boolean).join(' ') || undefined,
-        mix: [inputStyle, inputOrderStyle],
+        mix: [inputStyle, inputOrderStyle, focusRingStyle],
       }
 
       return (
         <div mix={contentsStyle}>
           <button
             type="button"
-            mix={[toggleStyle, toggleOrderStyle, noScriptStyle, on('click', () => {
+            mix={[toggleStyle, toggleOrderStyle, noScriptStyle, focusRingStyle, on('click', () => {
               visible = !visible
               handle.update()
             })]}

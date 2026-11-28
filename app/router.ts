@@ -12,6 +12,7 @@ import controller from './actions/controller.tsx'
 import loginController from './actions/login/controller.tsx'
 import registerController from './actions/register/controller.tsx'
 import { assets } from './assets.ts'
+import { appConfig } from './config.ts'
 import { findUserById, type User } from './data/users.ts'
 import { createRateLimiter, type RateLimiterOptions } from './middleware/rate-limit.ts'
 import { routes } from './routes.ts'
@@ -24,6 +25,8 @@ export interface CreateAppRouterOptions {
   sessionCookie?: Cookie
   /** Override the session storage (for example, with memory storage in tests). */
   sessionStorage?: SessionStorage
+  /** Client-facing origin for the CSRF origin check; defaults to PUBLIC_ORIGIN. */
+  csrfOrigin?: string
 }
 
 /** Build a fresh router and its own rate limiter. */
@@ -31,6 +34,7 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let rateLimiter = createRateLimiter(options.rateLimit)
   let sessionCookie = options.sessionCookie ?? defaultSessionCookie
   let sessionStorage = options.sessionStorage ?? defaultSessionStorage
+  let csrfOrigin = options.csrfOrigin ?? appConfig.publicOrigin
 
   let router = createRouter({
     middleware: [
@@ -55,7 +59,7 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
       }),
       // Browsers used with this app always send Origin/Referer on POSTs. Tests
       // add an explicit Origin header for unsafe requests.
-      csrf({ allowMissingOrigin: false }),
+      csrf({ allowMissingOrigin: false, ...(csrfOrigin ? { origin: csrfOrigin } : {}) }),
       render({ assets }),
     ],
   })

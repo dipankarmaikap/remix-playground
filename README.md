@@ -59,11 +59,16 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
 ## Production and deployment considerations
 
 In production the session cookie is issued with the `Secure` attribute, so
-browsers only send it over HTTPS. If a TLS-terminating proxy or load balancer
-sits in front of the app, make sure the client-facing origin is HTTPS and that
-the proxy is accounted for (`trustProxy` can be configured so the app sees the
-original request scheme). Plain-HTTP local development via `npm run dev` or
-`npm run hmr` intentionally omits `Secure` and works without a proxy.
+browsers only send it over HTTPS. Behind a TLS-terminating proxy, set
+`TRUST_PROXY=1` so the adapter builds the request URL from the proxy's
+`Forwarded` / `X-Forwarded-*` headers: CSRF's same-origin check then compares
+`Origin` against the client-facing HTTPS origin instead of the internal HTTP
+one. Only enable `TRUST_PROXY` when every request arrives through a proxy that
+overwrites those headers; otherwise clients could spoof the origin and their
+address. If the proxy does not forward protocol/host headers, set
+`PUBLIC_ORIGIN=https://your-host` instead to pin the CSRF origin. Plain-HTTP
+local development via `npm run dev` or `npm run hmr` intentionally omits
+`Secure` and works without a proxy.
 
 Sessions are held in signed cookies and rate-limit counters are held in process
 memory, so both are process-local: this setup assumes a single Node process.

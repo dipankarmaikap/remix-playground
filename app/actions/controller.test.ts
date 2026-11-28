@@ -36,6 +36,58 @@ async function register(router: TestRouter, email: string, password = 'correct-h
   return readCookie(response)
 }
 
+describe('csrf origin', () => {
+  function setupProxyRouter(t: TestContext): TestRouter {
+    let router = createTestRouter({ csrfOrigin: 'https://example.com' })
+    initUserStore(':memory:')
+    t.after(() => {
+      closeUserStore()
+      router.rateLimiter.reset()
+    })
+    return router
+  }
+
+  it('accepts the client-facing HTTPS origin on an HTTP request URL', async (t) => {
+    let router = setupProxyRouter(t)
+    let form = await loadForm(router, routes.register.index.href())
+
+    // A TLS-terminating proxy forwards to http://localhost while the browser
+    // sends Origin: https://example.com. The configured public origin must be
+    // used for the check instead of the internal request URL.
+    let response = await router.fetch(
+      new Request(new URL(routes.register.action.href(), 'http://localhost'), {
+        method: 'POST',
+        headers: {
+          Origin: 'https://example.com',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Cookie: form.cookie,
+        },
+        body: new URLSearchParams({
+          _csrf: form.token,
+          name: 'Ada Lovelace',
+          email: 'proxy@example.com',
+          password: 'correct-horse-battery-staple',
+        }),
+      }),
+    )
+
+    assert.equal(response.status, 303)
+  })
+
+  it('rejects an origin other than the configured one', async (t) => {
+    let router = setupProxyRouter(t)
+    let response = await router.fetch(
+      new Request(new URL(routes.register.action.href(), 'http://localhost'), {
+        method: 'POST',
+        headers: { Origin: 'https://evil.example' },
+      }),
+    )
+
+    assert.equal(response.status, 403)
+    assert.match(await response.text(), /invalid CSRF origin/)
+  })
+})
+
 describe('home route', () => {
   it('GET / returns the home page', async (t) => {
     let router = setup(t)

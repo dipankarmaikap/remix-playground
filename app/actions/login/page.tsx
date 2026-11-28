@@ -14,6 +14,7 @@ import { Shell } from '../../ui/shell.tsx'
 import { routes } from '../../routes.ts'
 import { EmailField } from '../../ui/email-field.tsx'
 import { FocusError } from '../public/focus-error.tsx'
+import { FocusNotice } from '../public/focus-notice.tsx'
 import { PasswordField } from '../public/password-field.tsx'
 
 export interface LoginPageProps {
@@ -43,7 +44,14 @@ export function LoginPage(handle: Handle<LoginPageProps>) {
         <form method="post" action={routes.login.action.href()} mix={formStyle}>
           <input type="hidden" name="_csrf" value={csrfToken} autoComplete="off" />
 
-          {notice ? <p role="status" mix={noticeStyle}>{notice}</p> : null}
+          {notice ? (
+            <>
+              <p role="status" data-flash-notice tabIndex={-1} mix={noticeStyle}>
+                {notice}
+              </p>
+              <FocusNotice />
+            </>
+          ) : null}
           {formError ? (
             <p role="alert" mix={errorStyle} data-form-error tabIndex={-1}>
               {formError}

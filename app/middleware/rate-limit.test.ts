@@ -6,25 +6,92 @@ import { createTestRouter } from '../../test/router.ts'
 import { post } from '../../test/utils.ts'
 import { createRateLimiter } from './rate-limit.ts'
 
+const next: NextFunction = async () => new Response('ok')
+
+function context(headers: Record<string, string> = {}, method = 'POST') {
+  return new RequestContext(new Request('http://localhost/login', { method, headers }))
+}
+
 describe('createRateLimiter', () => {
-  it('allows two requests, blocks the third with Retry-After, then clears on reset', async () => {
+  it('allows two requests, blocks the third with Retry-After and no-store, then clears on reset', async () => {
     let limiter = createRateLimiter({ max: 2, windowMs: 60_000 })
-    let next: NextFunction = async () => new Response('ok')
-    let context = () => new RequestContext(new Request('http://localhost/login'))
+    let request = () => context({ 'x-client-address': '203.0.113.10' })
 
-    assert.equal((await limiter(context(), next)).status, 200)
+    assert.equal((await limiter(request(), next)).status, 200)
     assert.equal(limiter.size, 1)
-    assert.equal((await limiter(context(), next)).status, 200)
+    assert.equal((await limiter(request(), next)).status, 200)
     assert.equal(limiter.size, 1)
 
-    let blocked = await limiter(context(), next)
+    let blocked = await limiter(request(), next)
     assert.equal(blocked.status, 429)
+    assert.match(blocked.headers.get('Retry-After') ?? '', /^\d+$/)
     assert.ok(Number(blocked.headers.get('Retry-After')) >= 1)
     assert.match(blocked.headers.get('Cache-Control') ?? '', /no-store/)
 
     limiter.reset()
     assert.equal(limiter.size, 0)
-    assert.equal((await limiter(context(), next)).status, 200)
+    assert.equal((await limiter(request(), next)).status, 200)
+  })
+
+  it('ignores client-supplied forwarded headers when resolving the client address', async () => {
+    let limiter = createRateLimiter({ max: 1, windowMs: 60_000 })
+
+    // Both requests come from the same connection but claim different
+    // addresses. Neither header may create a new bucket.
+    let spoofed = await limiter(
+      context({ 'x-forwarded-for': '198.51.100.1', 'x-real-ip': '198.51.100.1' }),
+      next,
+    )
+    assert.equal(spoofed.status, 200)
+
+    let sameClient = await limiter(
+      context({ 'x-forwarded-for': '198.51.100.2', 'x-real-ip': '198.51.100.2' }),
+      next,
+    )
+    assert.equal(sameClient.status, 429)
+    assert.equal(limiter.size, 1)
+  })
+
+  it('separates clients only when the address comes from the adapter', async () => {
+    let limiter = createRateLimiter({ max: 1, windowMs: 60_000 })
+
+    assert.equal((await limiter(context({ 'x-client-address': '203.0.113.1' }), next)).status, 200)
+    assert.equal((await limiter(context({ 'x-client-address': '203.0.113.2' }), next)).status, 200)
+    assert.equal(limiter.size, 2)
+  })
+
+  it('does not throttle safe methods', async () => {
+    let limiter = createRateLimiter({ max: 1, windowMs: 60_000 })
+    let get = () => context({ 'x-client-address': '203.0.113.10' }, 'GET')
+
+    assert.equal((await limiter(get(), next)).status, 200)
+    assert.equal((await limiter(get(), next)).status, 200)
+    assert.equal(limiter.size, 0)
+  })
+
+  it('sweeps expired buckets on the next request', async (t) => {
+    let now = 1_000
+    t.mock.method(Date, 'now', () => now)
+    let limiter = createRateLimiter({ max: 1, windowMs: 100 })
+    let request = () => context({ 'x-client-address': '203.0.113.10' })
+
+    assert.equal((await limiter(request(), next)).status, 200)
+    assert.equal(limiter.size, 1)
+
+    now += 101
+    assert.equal((await limiter(request(), next)).status, 200)
+    assert.equal(limiter.size, 1)
+  })
+
+  it('caps bucket growth and counts evictions', async () => {
+    let limiter = createRateLimiter({ max: 1, windowMs: 60_000, maxBuckets: 2 })
+
+    for (let address of ['203.0.113.1', '203.0.113.2', '203.0.113.3']) {
+      assert.equal((await limiter(context({ 'x-client-address': address }), next)).status, 200)
+    }
+
+    assert.equal(limiter.size, 2)
+    assert.equal(limiter.evictions, 1)
   })
 
   it('throttles auth POSTs in the real router stack and can be reset', async (t) => {
@@ -43,6 +110,7 @@ describe('createRateLimiter', () => {
     })
     assert.equal(blocked.status, 429)
     assert.ok(Number(blocked.headers.get('Retry-After')) >= 1)
+    assert.match(blocked.headers.get('Cache-Control') ?? '', /no-store/)
 
     router.rateLimiter.reset()
     let afterReset = await post(router, '/login', {

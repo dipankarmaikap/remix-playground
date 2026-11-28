@@ -50,6 +50,11 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
   (and its `db/` directory) is created automatically on first run. Tests
   override the path to `:memory:`, so each test run uses a fresh in-memory
   database and never touches the development database file.
+- **Rate limiting:** `app/middleware/rate-limit.ts` throttles unsafe methods on
+  `/login` and `/register`. Buckets are keyed by the client address supplied by
+  the Node adapter, which reads the connection address (or trusted forwarded
+  headers when `TRUST_PROXY=1`); client-supplied `X-Forwarded-*` values are never
+  trusted. Expired buckets are swept on each request and growth is capped.
 - **Where the auth code lives:** `app/data/users.ts` (user storage and password
   verification), `app/session.ts` (signed cookie session plus secret
   validation), `app/actions/login/` and `app/actions/register/` (credentials

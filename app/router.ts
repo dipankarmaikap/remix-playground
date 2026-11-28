@@ -39,8 +39,9 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let router = createRouter({
     middleware: [
       staticFiles('./public', { index: false }),
-      formData(),
+      // Reject throttled unsafe requests before parsing a potentially large body.
       rateLimiter,
+      formData(),
       session(sessionCookie, sessionStorage),
       auth({
         schemes: [

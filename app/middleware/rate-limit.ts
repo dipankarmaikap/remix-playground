@@ -5,8 +5,8 @@ export interface RateLimiterOptions {
   max?: number
   /** Window length in milliseconds. @default 60_000 */
   windowMs?: number
-  /** Also key buckets by the submitted (normalized) email address. @default false */
-  keyEmail?: boolean
+  /** Maximum number of buckets kept in memory. @default 10_000 */
+  maxBuckets?: number
   /** Pathnames to throttle. @default ['/login', '/register'] */
   paths?: readonly string[]
 }
@@ -18,49 +18,70 @@ export type RateLimiter = Middleware & {
   clear(): void
   /** Number of active buckets. */
   readonly size: number
+  /** Buckets evicted because the cap was reached. */
+  readonly evictions: number
   /** Self-reference for callers that expect a `{ middleware }` shape. */
   readonly middleware: Middleware
 }
 
+const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
 /**
- * In-memory, per-IP rate limiter for the auth endpoints.
+ * In-memory, per-client rate limiter for the auth endpoints.
  *
- * Note: buckets live in this process only. A multi-replica deployment must
- * replace this Map with shared storage (for example Redis) so limits hold
- * across instances, or configure a shared proxy-level limiter instead.
+ * The client address comes only from `x-client-address`, which the Node adapter
+ * sets from the connection (or from headers a trusted proxy overwrote when
+ * TRUST_PROXY is enabled). Forwarded headers sent by clients are never read.
+ * Calls made without the adapter (for example, direct `router.fetch` in tests)
+ * share a single `direct` bucket; use a platform limiter in front of the app if
+ * per-client limits are needed there.
+ *
+ * Buckets live in this process only. A multi-replica deployment must replace
+ * this Map with shared storage (for example Redis) so limits hold across
+ * instances, or configure a shared proxy-level limiter instead.
  */
 export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter {
   let max = options.max ?? 60
   let windowMs = options.windowMs ?? 60_000
-  let keyEmail = options.keyEmail ?? false
+  let maxBuckets = Math.max(1, options.maxBuckets ?? 10_000)
   let paths = options.paths ?? ['/login', '/register']
   let buckets = new Map<string, { count: number; resetAt: number }>()
+  let evictions = 0
+
+  function sweep(now: number) {
+    for (let [key, bucket] of buckets) {
+      if (now >= bucket.resetAt) {
+        buckets.delete(key)
+      }
+    }
+  }
+
+  function clientAddress(context: RequestContext): string {
+    return context.headers.get('x-client-address')?.trim() || 'direct'
+  }
 
   let limiter = async (context: RequestContext, next: NextFunction): Promise<Response> => {
-    if (!paths.includes(context.url.pathname)) {
+    if (!paths.includes(context.url.pathname) || !UNSAFE_METHODS.has(context.method.toUpperCase())) {
       return next()
     }
 
-    let ip =
-      context.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-      context.headers.get('x-real-ip') ||
-      'unknown'
-
-    let email = ''
-    if (keyEmail) {
-      let value = context.get(FormData)?.get('email')
-      if (typeof value === 'string') {
-        email = value.trim().toLowerCase()
-      }
-    }
-
-    let key = `${context.url.pathname}:${ip}${email ? `:${email}` : ''}`
     let now = Date.now()
+    sweep(now)
+
+    let key = `${context.url.pathname}:${clientAddress(context)}`
     let bucket = buckets.get(key)
 
     if (!bucket || now >= bucket.resetAt) {
       bucket = { count: 0, resetAt: now + windowMs }
       buckets.set(key, bucket)
+      if (buckets.size > maxBuckets) {
+        // Map iterates in insertion order, so the first key is the oldest.
+        let oldest = buckets.keys().next().value
+        if (oldest !== undefined) {
+          buckets.delete(oldest)
+          evictions += 1
+        }
+      }
     }
 
     bucket.count += 1
@@ -88,14 +109,23 @@ export function createRateLimiter(options: RateLimiterOptions = {}): RateLimiter
     get size() {
       return buckets.size
     },
+    get evictions() {
+      return evictions
+    },
   })
 
   // Object.assign copies a getter's current value into a plain data property,
-  // so redefine `size` as a live getter on the finished limiter.
+  // so redefine the live getters on the finished limiter.
   Object.defineProperty(rateLimiter, 'size', {
     enumerable: true,
     get() {
       return buckets.size
+    },
+  })
+  Object.defineProperty(rateLimiter, 'evictions', {
+    enumerable: true,
+    get() {
+      return evictions
     },
   })
 

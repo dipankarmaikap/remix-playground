@@ -10,5 +10,6 @@ Local email/password auth app scaffolded with `remix new`. The notes below cover
 - Colocated `public/` directories mark browser-reachable source — keep secrets and trusted server logic out of them.
 - `app/data/tables.ts` keeps password hashes out of the public user row; preserve that boundary.
 - Tests share `test/router.ts` (isolated in-memory SQLite and session storage) and `test/utils.ts` (request helpers). Playwright user journeys live in `test/e2e/`, one file per flow.
+- Run `bun fmt --ignore-pattern ".agents/**"` before committing to format changed files.
 
 Accounts are local-only (SQLite plus signed cookies). README.md covers `SESSION_SECRET`/`USERS_DB_PATH` setup and the production HTTPS/Secure-cookie and multi-replica limitations.

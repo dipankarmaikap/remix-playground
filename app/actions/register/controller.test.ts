@@ -32,6 +32,8 @@ describe('register route', () => {
     assert.equal(response.status, 200)
     assert.match(html, /autocomplete="name"/)
     assert.match(html, /autocomplete="new-password"/)
+    assert.match(html, /maxlength="254"/)
+    assert.match(html, /maxlength="1024"/)
     assert.match(html, />Create account</)
   })
 

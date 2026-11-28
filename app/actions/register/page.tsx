@@ -85,6 +85,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
             autocomplete="new-password"
             hint="At least 8 characters. Your browser can generate a strong one for you."
             minLength={8}
+            maxLength={1024}
             invalid={Boolean(passwordIssue)}
             describedBy={passwordIssue ? `${passwordId}-error` : undefined}
             enterKeyHint="done"

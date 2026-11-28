@@ -56,6 +56,15 @@ describe('PasswordField', () => {
     )
   })
 
+  it('applies the supplied maximum length to the input', async (t) => {
+    let { $, cleanup } = render(<PasswordField {...passwordProps} maxLength={1024} />)
+    t.after(cleanup)
+
+    let input = $('input')
+    assert.ok(input instanceof HTMLInputElement)
+    assert.equal(input.maxLength, 1024)
+  })
+
   it('shows the required marker only when the field is required', async (t) => {
     let required = render(<PasswordField {...passwordProps} />)
     t.after(required.cleanup)

@@ -29,6 +29,7 @@ export function EmailField(handle: Handle<EmailFieldProps>) {
           autoCorrect="off"
           autoCapitalize="none"
           enterKeyHint="next"
+          maxLength={254}
           required
           defaultValue={value}
           aria-invalid={issue ? true : undefined}

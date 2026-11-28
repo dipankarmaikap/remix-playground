@@ -46,6 +46,8 @@ describe('login route', () => {
     assert.equal(response.status, 200)
     assert.match(html, /autocomplete="username"/)
     assert.match(html, /autocomplete="current-password"/)
+    assert.match(html, /maxlength="254"/)
+    assert.match(html, /maxlength="1024"/)
     assert.match(html, />Sign in</)
   })
 

@@ -16,6 +16,7 @@ export interface PasswordFieldProps {
   autocomplete: 'current-password' | 'new-password'
   hint?: string
   minLength?: number
+  maxLength?: number
   required?: boolean
   invalid?: boolean
   describedBy?: string
@@ -43,6 +44,7 @@ export const PasswordField = clientEntry(
         autocomplete,
         hint,
         minLength,
+        maxLength,
         required = true,
         invalid,
         describedBy,
@@ -59,6 +61,7 @@ export const PasswordField = clientEntry(
         name,
         autoComplete: autocomplete,
         minLength,
+        maxLength,
         required,
         enterKeyHint,
         'aria-invalid': invalid ? true : undefined,

@@ -65,6 +65,7 @@ export function LoginPage(handle: Handle<LoginPageProps>) {
             name="password"
             label="Password"
             autocomplete="current-password"
+            maxLength={1024}
             invalid={Boolean(passwordIssue)}
             describedBy={passwordIssue ? 'password-error' : undefined}
             enterKeyHint="done"

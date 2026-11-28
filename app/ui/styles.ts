@@ -172,7 +172,7 @@ export const buttonStyle = css({
 })
 
 export const quietButtonStyle = css({
-  minHeight: '44px',
+  minHeight: '48px',
   paddingBlock: '8px',
   paddingInline: '16px',
   font: 'inherit',
@@ -190,6 +190,7 @@ export const quietButtonStyle = css({
     borderColor: 'var(--text-muted)',
   },
   '&:focus-visible': { outline: '3px solid var(--focus)', outlineOffset: '2px' },
+  '@media (pointer: coarse)': { minHeight: '52px' },
 })
 
 export const linkStyle = css({

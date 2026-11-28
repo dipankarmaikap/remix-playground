@@ -32,7 +32,7 @@ Refer to ./.agents/skills/remix/SKILL.md for the Remix mental model and how to f
 - `app/data/users.ts` is the user store built on `remix/data-table` queries, relations, and transactions; `app/session/index.ts` owns the signed cookie session and validates the session secret at startup; `app/config.ts` reads startup configuration (`TRUST_PROXY`, `PUBLIC_ORIGIN`)
 - `app/middleware/database.ts` puts the SQLite connection on request context as `context.db`; `app/middleware/rate-limit.ts` throttles the auth endpoints; `app/middleware/csrf.ts` validates tokens and origins on unsafe requests
 - `app/ui/` holds shared UI components and styles (`shell.tsx`, `styles.ts`, `email-field.tsx`, `sign-out-form.tsx`)
-- `test/database.ts` creates a migrated in-memory database per test; `test/router.ts` builds a test router with isolated session storage and database; `test/utils.ts` holds shared request helpers
+- `test/database.ts` creates a migrated in-memory database per test; `test/router.ts` builds a test router with isolated session storage and database; `test/utils.ts` holds shared request helpers; `test/e2e/` holds Playwright user journeys split by flow (login, register)
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware
 - Root `public/` contains static files served unchanged from the app root
 

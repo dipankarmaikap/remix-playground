@@ -2,10 +2,10 @@ import * as assert from 'remix/assert'
 import { createTestServer } from 'remix/node-fetch-server/test'
 import { describe, it } from 'remix/test'
 
-import { routes } from './routes.ts'
-import { createTestRouter } from '../test/router.ts'
+import { routes } from '../../app/routes.ts'
+import { createTestRouter } from '../router.ts'
 
-describe('registration flow', () => {
+describe('registration journey', () => {
   it('registers an account and lands on the signed-in dashboard', async (t) => {
     let router = await createTestRouter(t)
     let page = await t.serve(await createTestServer(router.fetch))

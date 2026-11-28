@@ -1,7 +1,7 @@
-import * as assert from 'remix/assert'
-import { type TestContext, describe, it } from 'remix/test'
+import * as assert from "remix/assert";
+import { type TestContext, describe, it } from "remix/test";
 
-import { createTestRouter } from '../../../test/router.ts'
+import { createTestRouter } from "../../../test/router.ts";
 import {
   assertInvalidField,
   get,
@@ -9,121 +9,153 @@ import {
   loadForm,
   post,
   type TestRouter,
-} from '../../../test/utils.ts'
-import { routes } from '../../routes.ts'
+} from "../../../test/utils.ts";
+import { routes } from "../../routes.ts";
 
 async function setup(t: TestContext): Promise<TestRouter> {
-  let router = await createTestRouter(t)
-  t.after(() => router.rateLimiter.reset())
-  return router
+  let router = await createTestRouter(t);
+  t.after(() => router.rateLimiter.reset());
+  return router;
 }
 
-describe('register route', () => {
-  it('renders the sign-up form', async (t) => {
-    let router = await setup(t)
+describe("register route", () => {
+  it("renders the sign-up form", async (t) => {
+    let router = await setup(t);
 
-    let response = await get(router, routes.register.index.href())
-    let html = await response.text()
+    let response = await get(router, routes.register.index.href());
+    let html = await response.text();
 
-    assert.equal(response.status, 200)
-    assert.match(html, /autocomplete="name"/)
-    assert.match(html, /autocomplete="new-password"/)
-    assert.match(html, /maxlength="254"/)
-    assert.match(html, /maxlength="1024"/)
-    assert.match(html, />Create account</)
-  })
+    assert.equal(response.status, 200);
+    assert.match(html, /autocomplete="name"/);
+    assert.match(html, /autocomplete="new-password"/);
+    assert.match(html, /maxlength="254"/);
+    assert.match(html, /maxlength="1024"/);
+    assert.match(html, />Create account</);
+  });
 
-  it('returns 400 with field messages for an invalid email and a 7-character password', async (t) => {
-    let router = await setup(t)
-    let form = await loadForm(router, routes.register.index.href())
-
-    let response = await post(
-      router,
-      routes.register.action.href(),
-      { _csrf: form.token, name: 'Ada Lovelace', email: 'not-an-email', password: 'short12' },
-      form.cookie,
-    )
-    let html = await response.text()
-
-    assert.equal(response.status, 400)
-    assertInvalidField(html, 'email', 'Expected valid email')
-    assertInvalidField(html, 'password', 'Use a password with at least 8 characters')
-  })
-
-  it('returns 400 for overlong name, email and password fields', async (t) => {
-    let router = await setup(t)
-    let form = await loadForm(router, routes.register.index.href())
+  it("returns 400 with field messages for an invalid email and a 7-character password", async (t) => {
+    let router = await setup(t);
+    let form = await loadForm(router, routes.register.index.href());
 
     let response = await post(
       router,
       routes.register.action.href(),
       {
         _csrf: form.token,
-        name: 'x'.repeat(81),
-        email: `${'a'.repeat(250)}@example.com`,
-        password: 'y'.repeat(1025),
+        name: "Ada Lovelace",
+        email: "not-an-email",
+        password: "short12",
       },
       form.cookie,
-    )
-    let html = await response.text()
+    );
+    let html = await response.text();
 
-    assert.equal(response.status, 400)
-    assert.match(html, /Keep your name under 80 characters/)
-    assert.match(html, /Keep your email under 254 characters/)
-    assert.match(html, /Keep your password under 1024 characters/)
-    assert.match(html, /id="name"[^>]*aria-invalid="true"/)
-    assert.match(html, /name="email"[^>]*aria-invalid="true"/)
-    assert.match(html, /name="password"[^>]*aria-invalid="true"/)
-  })
+    assert.equal(response.status, 400);
+    assertInvalidField(html, "email", "Expected valid email");
+    assertInvalidField(
+      html,
+      "password",
+      "Use a password with at least 8 characters",
+    );
+  });
 
-  it('rejects a POST without _csrf with 403 and no session cookie', async (t) => {
-    let router = await setup(t)
-    // Send the form's session cookie so the only problem is the missing token;
-    // a CSRF rejection must not mint or authenticate a session.
-    let form = await loadForm(router, routes.register.index.href())
+  it("returns 400 for overlong name, email and password fields", async (t) => {
+    let router = await setup(t);
+    let form = await loadForm(router, routes.register.index.href());
 
     let response = await post(
       router,
       routes.register.action.href(),
       {
-        name: 'Ada Lovelace',
-        email: 'ada@example.com',
-        password: 'correct-horse-battery-staple',
+        _csrf: form.token,
+        name: "x".repeat(81),
+        email: `${"a".repeat(250)}@example.com`,
+        password: "y".repeat(1025),
       },
       form.cookie,
-    )
+    );
+    let html = await response.text();
 
-    assert.equal(response.status, 403)
-    assert.ok(!hasSessionCookie(response), 'a rejected POST must not set a session cookie')
+    assert.equal(response.status, 400);
+    assert.match(html, /Keep your name under 80 characters/);
+    assert.match(html, /Keep your email under 254 characters/);
+    assert.match(html, /Keep your password under 1024 characters/);
+    assert.match(html, /id="name"[^>]*aria-invalid="true"/);
+    assert.match(html, /name="email"[^>]*aria-invalid="true"/);
+    assert.match(html, /name="password"[^>]*aria-invalid="true"/);
+  });
 
-    let gated = await get(router, routes.dashboard.href(), form.cookie)
-    assert.equal(gated.status, 303, 'the rejected session must not be authenticated')
-  })
+  it("rejects a POST without _csrf with 403 and no session cookie", async (t) => {
+    let router = await setup(t);
+    // Send the form's session cookie so the only problem is the missing token;
+    // a CSRF rejection must not mint or authenticate a session.
+    let form = await loadForm(router, routes.register.index.href());
 
-  it('returns a generic 409 for a duplicate email', async (t) => {
-    let router = await setup(t)
-    let email = 'ada@example.com'
-
-    let first = await loadForm(router, routes.register.index.href())
-    let created = await post(
-      router,
-      routes.register.action.href(),
-      { _csrf: first.token, name: 'Ada Lovelace', email, password: 'correct-horse-battery-staple' },
-      first.cookie,
-    )
-    assert.equal(created.status, 303)
-
-    let second = await loadForm(router, routes.register.index.href())
     let response = await post(
       router,
       routes.register.action.href(),
-      { _csrf: second.token, name: 'Someone Else', email, password: 'another-good-password' },
-      second.cookie,
-    )
-    let html = await response.text()
+      {
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        password: "correct-horse-battery-staple",
+      },
+      form.cookie,
+    );
 
-    assert.equal(response.status, 409)
-    assert.match(html, /We couldn.t create your account\. Check your details and try again\./)
-    assert.ok(!html.includes('already exists'), 'duplicate copy must not confirm account existence')
-  })
-})
+    assert.equal(response.status, 403);
+    assert.ok(
+      !hasSessionCookie(response),
+      "a rejected POST must not set a session cookie",
+    );
+
+    let gated = await get(router, routes.dashboard.href(), form.cookie);
+    assert.equal(
+      gated.status,
+      303,
+      "the rejected session must not be authenticated",
+    );
+  });
+
+  it("returns a generic 409 for a duplicate email", async (t) => {
+    let router = await setup(t);
+    let email = "ada@example.com";
+
+    let first = await loadForm(router, routes.register.index.href());
+    let created = await post(
+      router,
+      routes.register.action.href(),
+      {
+        _csrf: first.token,
+        name: "Ada Lovelace",
+        email,
+        password: "correct-horse-battery-staple",
+      },
+      first.cookie,
+    );
+    assert.equal(created.status, 303);
+
+    let second = await loadForm(router, routes.register.index.href());
+    let response = await post(
+      router,
+      routes.register.action.href(),
+      {
+        _csrf: second.token,
+        name: "Someone Else",
+        email,
+        password: "another-good-password",
+      },
+      second.cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 409);
+    assert.match(
+      html,
+      /We couldn.t create your account\. Check your details and try again\./,
+    );
+    assert.ok(
+      !html.includes("already exists"),
+      "duplicate copy must not confirm account existence",
+    );
+  });
+});

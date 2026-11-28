@@ -1,18 +1,24 @@
-import type { Handle } from 'remix/component'
-import type { Issue } from 'remix/data-schema'
+import type { Handle } from "remix/component";
+import type { Issue } from "remix/data-schema";
 
-import { fieldErrorStyle, fieldStyle, focusRingStyle, inputStyle, labelStyle } from './styles.ts'
+import {
+  fieldErrorStyle,
+  fieldStyle,
+  focusRingStyle,
+  inputStyle,
+  labelStyle,
+} from "./styles.ts";
 
 export interface EmailFieldProps {
-  value?: string
-  issue?: Issue
+  value?: string;
+  issue?: Issue;
 }
 
 export function EmailField(handle: Handle<EmailFieldProps>) {
   return () => {
-    let { value, issue } = handle.props
-    let id = handle.id
-    let errorId = `${id}-error`
+    let { value, issue } = handle.props;
+    let id = handle.id;
+    let errorId = `${id}-error`;
 
     return (
       <div mix={fieldStyle}>
@@ -41,6 +47,6 @@ export function EmailField(handle: Handle<EmailFieldProps>) {
           </p>
         ) : null}
       </div>
-    )
-  }
+    );
+  };
 }

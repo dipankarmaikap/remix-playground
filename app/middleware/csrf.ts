@@ -1,7 +1,7 @@
-import { csrf } from 'remix/middleware/csrf'
-import type { Middleware } from 'remix/router'
+import { csrf } from "remix/middleware/csrf";
+import type { Middleware } from "remix/router";
 
-const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
  * Validate CSRF tokens and provenance only on unsafe requests.
@@ -11,14 +11,16 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
  * guest pages and assets cookie-free. Provenance headers are required because
  * browsers used with this app always send Origin/Referer on unsafe requests.
  */
-export function csrfForUnsafeRequests(options: { origin?: string } = {}): Middleware {
+export function csrfForUnsafeRequests(
+  options: { origin?: string } = {},
+): Middleware {
   let validate = csrf({
     allowMissingOrigin: false,
     ...(options.origin ? { origin: options.origin } : {}),
-  })
+  });
 
   return (context, next) => {
-    if (SAFE_METHODS.has(context.request.method.toUpperCase())) return next()
-    return validate(context, next)
-  }
+    if (SAFE_METHODS.has(context.request.method.toUpperCase())) return next();
+    return validate(context, next);
+  };
 }

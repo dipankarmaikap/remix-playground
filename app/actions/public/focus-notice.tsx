@@ -1,4 +1,4 @@
-import { clientEntry, ref, type Handle } from 'remix/component'
+import { clientEntry, ref, type Handle } from "remix/component";
 
 // The flash notice is rendered in the initial response after a redirect. A live
 // region that is already populated at that point is not announced reliably, so
@@ -12,10 +12,10 @@ export const FocusNotice = clientEntry(
         hidden
         aria-hidden="true"
         mix={ref((_node, signal) => {
-          if (signal.aborted) return
-          document.querySelector<HTMLElement>('[data-flash-notice]')?.focus()
+          if (signal.aborted) return;
+          document.querySelector<HTMLElement>("[data-flash-notice]")?.focus();
         })}
       />
-    )
+    );
   },
-)
+);

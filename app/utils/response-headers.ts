@@ -1,1 +1,1 @@
-export const NO_STORE = { 'Cache-Control': 'no-store' }
+export const NO_STORE = { "Cache-Control": "no-store" };

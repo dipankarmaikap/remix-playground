@@ -1,33 +1,33 @@
-import type { Database } from 'remix/data-table';
-import type { Cookie } from 'remix/cookie';
-import { auth, createSessionAuthScheme } from 'remix/middleware/auth';
-import { compression } from 'remix/middleware/compression';
-import { formData } from 'remix/middleware/form-data';
-import { logger } from 'remix/middleware/logger';
-import { render } from 'remix/middleware/render';
-import { session } from 'remix/middleware/session';
-import { staticFiles } from 'remix/middleware/static';
-import { createRouter, type RouterContext } from 'remix/router';
-import type { SessionStorage } from 'remix/session';
+import type { Database } from "remix/data-table";
+import type { Cookie } from "remix/cookie";
+import { auth, createSessionAuthScheme } from "remix/middleware/auth";
+import { compression } from "remix/middleware/compression";
+import { formData } from "remix/middleware/form-data";
+import { logger } from "remix/middleware/logger";
+import { render } from "remix/middleware/render";
+import { session } from "remix/middleware/session";
+import { staticFiles } from "remix/middleware/static";
+import { createRouter, type RouterContext } from "remix/router";
+import type { SessionStorage } from "remix/session";
 
-import controller from './actions/controller.tsx';
-import loginController from './actions/login/controller.tsx';
-import registerController from './actions/register/controller.tsx';
-import { assets } from './assets.ts';
-import { appConfig } from './config.ts';
-import { findUserById } from './data/users.ts';
-import type { User } from './data/tables.ts';
-import { csrfForUnsafeRequests } from './middleware/csrf.ts';
-import { databaseContext, loadDatabase } from './middleware/database.ts';
+import controller from "./actions/controller.tsx";
+import loginController from "./actions/login/controller.tsx";
+import registerController from "./actions/register/controller.tsx";
+import { assets } from "./assets.ts";
+import { appConfig } from "./config.ts";
+import { findUserById } from "./data/users.ts";
+import type { User } from "./data/tables.ts";
+import { csrfForUnsafeRequests } from "./middleware/csrf.ts";
+import { databaseContext, loadDatabase } from "./middleware/database.ts";
 import {
   createRateLimiter,
   type RateLimiterOptions,
-} from './middleware/rate-limit.ts';
-import { routes } from './routes.ts';
+} from "./middleware/rate-limit.ts";
+import { routes } from "./routes.ts";
 import {
   sessionCookie as defaultSessionCookie,
   sessionStorage as defaultSessionStorage,
-} from './session/index.ts';
+} from "./session/index.ts";
 
 export interface CreateAppRouterOptions {
   /** Rate-limit configuration for /login and /register. */
@@ -50,7 +50,10 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
     middleware: [
       logger(),
       compression(),
-      staticFiles('./public', { index: false, cacheControl: 'public, max-age=3600' }),
+      staticFiles("./public", {
+        index: false,
+        cacheControl: "public, max-age=3600",
+      }),
       loadDatabase(options.database),
       // Reject throttled unsafe requests before parsing a potentially large body.
       rateLimiter,
@@ -60,13 +63,18 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
         schemes: [
           createSessionAuthScheme<User, { userId: string }>({
             read(currentSession) {
-              return currentSession.get('auth') as { userId: string } | null;
+              return currentSession.get("auth") as { userId: string } | null;
             },
             async verify(value, context) {
-              return (await findUserById(context.get(databaseContext), value.userId)) ?? null;
+              return (
+                (await findUserById(
+                  context.get(databaseContext),
+                  value.userId,
+                )) ?? null
+              );
             },
             invalidate(currentSession) {
-              currentSession.unset('auth');
+              currentSession.unset("auth");
             },
           }),
         ],
@@ -89,7 +97,7 @@ export const router = createAppRouter();
 
 type AppContext = RouterContext<typeof router>;
 
-declare module 'remix' {
+declare module "remix" {
   interface RouterTypes {
     context: AppContext;
   }

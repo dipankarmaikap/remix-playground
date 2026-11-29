@@ -20,7 +20,6 @@ export const formStyle = css({
 });
 
 export const buttonStyle = css({
-  minHeight: theme.control["12"],
   paddingBlock: theme.spacing["3"],
   paddingInline: theme.spacing["5"],
   font: "inherit",

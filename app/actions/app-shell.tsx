@@ -6,6 +6,7 @@ import { routes } from "../routes.ts";
 import { focusRingStyle, media, theme } from "../ui/styles.ts";
 import { SignOutForm } from "../ui/sign-out-form.tsx";
 import { Document } from "./document.tsx";
+import { Logo } from "./ui/logo.tsx";
 
 export interface AppShellProps {
   children?: RemixNode;
@@ -45,8 +46,8 @@ const sidebarStyle = css({
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing["6"],
-  paddingBlock: theme.spacing["8"],
-  paddingInline: theme.spacing["6"],
+  paddingBlock: theme.spacing["5"],
+  paddingInline: theme.spacing["5"],
   background: theme.color.white,
   borderInlineEnd: `${theme.border.width} solid ${theme.color["gray-200"]}`,
   [media.maxSm]: {
@@ -60,16 +61,6 @@ const sidebarStyle = css({
     borderInlineEnd: 0,
     borderBlockEnd: `${theme.border.width} solid ${theme.color["gray-500"]}`,
   },
-});
-
-const brandStyle = css({
-  color: theme.color["gray-900"],
-  fontFamily: theme.font.family.base,
-  fontSize: theme.font.size.sm,
-  fontWeight: theme.font.weight.semibold,
-  lineHeight: theme.font.lineHeight.tight,
-  textDecoration: "none",
-  "&:hover": { textDecoration: "underline" },
 });
 
 const navStyle = css({
@@ -131,13 +122,6 @@ const footerStyle = css({
     flexDirection: "row",
     alignItems: "center",
   },
-});
-
-const userStyle = css({
-  margin: 0,
-  color: theme.color["gray-600"],
-  fontSize: theme.font.size.xs,
-  overflowWrap: "anywhere",
 });
 
 const contentStyle = css({
@@ -222,9 +206,7 @@ export function AppShell(handle: Handle<AppShellProps>) {
         </a>
         <div mix={layoutStyle}>
           <aside mix={sidebarStyle}>
-            <a href={routes.home.href()} mix={[brandStyle, focusRingStyle]}>
-              Remix Playground
-            </a>
+            <Logo name="Remix" />
             <nav aria-label="Primary" mix={navStyle}>
               <ul mix={navListStyle}>
                 <li>

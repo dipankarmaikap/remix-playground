@@ -28,9 +28,8 @@ export const labelStyle = css({
 
 export const inputStyle = css({
   inlineSize: "100%",
-  minHeight: theme.control["12"],
-  paddingBlock: theme.spacing["3"],
-  paddingInline: theme.spacing["3"],
+  paddingBlock: theme.spacing["2"],
+  paddingInline: theme.spacing["2"],
   font: "inherit",
   fontSize: theme.font.controlSize,
   color: theme.color["gray-900"],

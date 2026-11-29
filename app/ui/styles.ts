@@ -58,3 +58,31 @@ export const fieldErrorStyle = css({
   color: theme.color["red-600"],
   fontSize: theme.font.size.xs,
 });
+
+export const detailsStyle = css({
+  margin: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing["3"],
+});
+
+export const detailRowStyle = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing["0.5"],
+  padding: theme.spacing["3"],
+  borderRadius: theme.radius.md,
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+});
+
+export const detailTermStyle = css({
+  margin: 0,
+  fontSize: theme.font.size.xs,
+  color: theme.color["gray-600"],
+});
+
+export const detailValueStyle = css({
+  margin: 0,
+  overflowWrap: "anywhere",
+});

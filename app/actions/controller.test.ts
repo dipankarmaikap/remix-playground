@@ -199,6 +199,78 @@ describe("dashboard route", () => {
     assert.equal(response.status, 303);
     assert.equal(response.headers.get("Location"), routes.login.index.href());
   });
+
+  it("renders the sidebar with the dashboard link marked current", async (t) => {
+    let router = await setup(t);
+    let cookie = await register(router, "ada@example.com");
+
+    let response = await get(router, routes.dashboard.href(), cookie);
+    let html = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(html, /<h1[^>]*>Dashboard<\/h1>/);
+    assert.match(html, /aria-label="Primary"/);
+    assert.match(html, /aria-current="page"[^>]*>Dashboard</);
+    assert.match(html, new RegExp(`href="${routes.settings.href()}"`));
+  });
+});
+
+describe("settings route", () => {
+  it("redirects an anonymous visitor with a flash notice", async (t) => {
+    let router = await setup(t);
+
+    let gated = await get(router, routes.settings.href());
+    assert.equal(gated.status, 303);
+    assert.equal(gated.headers.get("Location"), routes.login.index.href());
+    assert.match(gated.headers.get("Cache-Control") ?? "", /no-store/);
+
+    let withNotice = await get(
+      router,
+      routes.login.index.href(),
+      readCookie(gated),
+    );
+    assert.match(
+      await withNotice.text(),
+      /role="status"[^>]*>Sign in to view your settings\.</,
+    );
+  });
+
+  it("renders the sidebar with settings current and a sign-out form", async (t) => {
+    let router = await setup(t);
+    let cookie = await register(router, "ada@example.com");
+
+    let response = await get(router, routes.settings.href(), cookie);
+    let html = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(html, /<h1[^>]*>Settings<\/h1>/);
+    assert.match(html, /aria-current="page"[^>]*>Settings</);
+    assert.match(html, new RegExp(`href="${routes.dashboard.href()}"`));
+
+    let form = await loadForm(router, routes.settings.href(), cookie);
+    assert.ok(
+      form.token,
+      "expected the sidebar sign-out form to carry a token",
+    );
+  });
+
+  it("signs out using the sidebar form on the settings page", async (t) => {
+    let router = await setup(t);
+    let authCookie = await register(router, "ada@example.com");
+    let form = await loadForm(router, routes.settings.href(), authCookie);
+
+    let response = await post(
+      router,
+      routes.logout.href(),
+      { _csrf: form.token },
+      form.cookie,
+    );
+
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("Location"), routes.home.href());
+    let gated = await get(router, routes.settings.href(), readCookie(response));
+    assert.equal(gated.status, 303);
+  });
 });
 
 describe("logout route", () => {

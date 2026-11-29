@@ -3,9 +3,15 @@ import { css } from "remix/component";
 
 import type { User } from "../../data/tables.ts";
 import { routes } from "../../routes.ts";
-import { focusRingStyle, linkStyle, theme } from "../../ui/styles.ts";
-import { SignOutForm } from "../../ui/sign-out-form.tsx";
-import { Shell } from "../shell.tsx";
+import {
+  detailRowStyle,
+  detailsStyle,
+  detailTermStyle,
+  detailValueStyle,
+  focusRingStyle,
+  linkStyle,
+} from "../../ui/styles.ts";
+import { AppShell } from "../app-shell.tsx";
 
 export interface DashboardPageProps {
   csrfToken: string;
@@ -17,60 +23,33 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
     let { csrfToken, user } = handle.props;
 
     return (
-      <Shell
+      <AppShell
         title="Dashboard — Remix Playground"
         heading="Dashboard"
         intro={`Hello, ${user.name}. This page is only visible when you're signed in.`}
+        current="dashboard"
+        csrfToken={csrfToken}
+        user={user}
       >
         <dl mix={detailsStyle}>
-          <div mix={rowStyle}>
-            <dt mix={termStyle}>Email</dt>
-            <dd mix={valueStyle}>{user.email}</dd>
+          <div mix={detailRowStyle}>
+            <dt mix={detailTermStyle}>Email</dt>
+            <dd mix={detailValueStyle}>{user.email}</dd>
           </div>
-          <div mix={rowStyle}>
-            <dt mix={termStyle}>Member since</dt>
-            <dd mix={valueStyle}>
+          <div mix={detailRowStyle}>
+            <dt mix={detailTermStyle}>Member since</dt>
+            <dd mix={detailValueStyle}>
               {new Date(user.created_at).toLocaleDateString()}
             </dd>
           </div>
         </dl>
-
-        <SignOutForm csrfToken={csrfToken} />
 
         <p mix={css({ margin: 0 })}>
           <a href={routes.home.href()} mix={[linkStyle, focusRingStyle]}>
             Back home
           </a>
         </p>
-      </Shell>
+      </AppShell>
     );
   };
 }
-
-const detailsStyle = css({
-  margin: 0,
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["3"],
-});
-
-const rowStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["0.5"],
-  padding: theme.spacing["3"],
-  borderRadius: theme.radius.md,
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-});
-
-const termStyle = css({
-  margin: 0,
-  fontSize: theme.font.size.xs,
-  color: theme.color["gray-600"],
-});
-
-const valueStyle = css({
-  margin: 0,
-  overflowWrap: "anywhere",
-});

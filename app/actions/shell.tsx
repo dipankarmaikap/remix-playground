@@ -23,7 +23,7 @@ const pageStyle = css({
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  background: theme.color["gray-200"],
+  background: theme.color["gray-100"],
   color: theme.color["gray-900"],
   fontFamily: theme.font.family.base,
   lineHeight: theme.font.lineHeight.normal,

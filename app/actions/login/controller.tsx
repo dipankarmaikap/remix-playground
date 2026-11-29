@@ -8,6 +8,7 @@ import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
 
+import { resolveIdentity } from "../../data/identity.ts";
 import { verifyCredentials as verifyUserCredentials } from "../../data/users.ts";
 import { databaseContext } from "../../middleware/database.ts";
 import { routes } from "../../routes.ts";
@@ -81,9 +82,20 @@ export default createController(routes.login, {
         );
       }
 
+      let identity = await resolveIdentity(context.db, user.id);
       let session = completeAuth(context);
-      session.set("auth", { userId: user.id });
-      return redirect(routes.dashboard.href(), {
+      session.set("auth", {
+        userId: user.id,
+        organizationId: identity?.organization.id,
+      });
+
+      let pendingInvitation = session.get("invitationToken");
+      let destination =
+        typeof pendingInvitation === "string"
+          ? routes.invitations.show.href({ token: pendingInvitation })
+          : routes.dashboard.href();
+      session.unset("invitationToken");
+      return redirect(destination, {
         status: 303,
         headers: NO_STORE,
       });

@@ -1,4 +1,5 @@
 import * as assert from "remix/assert";
+import { routes } from "../app/routes.ts";
 import type { createTestRouter } from "./router.ts";
 
 /** Origin sent on every request because csrf({ allowMissingOrigin: false }). */
@@ -89,4 +90,35 @@ export async function loadForm(
     token,
     cookie: hasSessionCookie(response) ? readCookie(response) : cookie,
   };
+}
+
+export async function signIn(
+  router: TestRouter,
+  email: string,
+  password: string,
+): Promise<string> {
+  let form = await loadForm(router, routes.login.index.href());
+  let response = await post(
+    router,
+    routes.login.action.href(),
+    { _csrf: form.token, email, password },
+    form.cookie,
+  );
+  assert.equal(response.status, 303);
+  return readCookie(response);
+}
+
+export async function registerAccount(
+  router: TestRouter,
+  input: { name: string; email: string; password: string },
+): Promise<string> {
+  let form = await loadForm(router, routes.register.index.href());
+  let response = await post(
+    router,
+    routes.register.action.href(),
+    { _csrf: form.token, ...input },
+    form.cookie,
+  );
+  assert.equal(response.status, 303);
+  return readCookie(response);
 }

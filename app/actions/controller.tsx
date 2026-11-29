@@ -1,29 +1,16 @@
-import { requireAuth } from "remix/middleware/auth";
 import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
-import { Session } from "remix/session";
 
-import type { User } from "../data/tables.ts";
+import { shellProps } from "./app-shell.tsx";
 import { assets } from "../assets.ts";
+import type { AuthIdentity } from "../data/identity.ts";
+import { requireAccount } from "../middleware/authorization.ts";
 import { routes } from "../routes.ts";
+import { NO_STORE } from "../utils/response-headers.ts";
 import { DashboardPage } from "./dashboard/page.tsx";
 import { HomePage } from "./home/page.tsx";
 import { SettingsPage } from "./settings/page.tsx";
-import { NO_STORE } from "../utils/response-headers.ts";
-
-function requireAccount(message: string) {
-  return requireAuth<User>({
-    onFailure(context) {
-      let session = context.get(Session);
-      session?.flash("notice", message);
-      return redirect(routes.login.index.href(), {
-        status: 303,
-        headers: NO_STORE,
-      });
-    },
-  });
-}
 
 export default createController(routes, {
   actions: {
@@ -48,10 +35,14 @@ export default createController(routes, {
     dashboard: {
       middleware: [requireAccount("Sign in to view your dashboard.")],
       async handler(context) {
-        let user = context.auth.identity;
+        let identity = context.auth.identity;
+        let noticeValue = context.session.get("notice");
 
         return context.render(
-          <DashboardPage csrfToken={getCsrfToken(context)} user={user} />,
+          <DashboardPage
+            {...shellProps(identity, getCsrfToken(context))}
+            notice={typeof noticeValue === "string" ? noticeValue : undefined}
+          />,
           {
             headers: NO_STORE,
           },
@@ -61,10 +52,10 @@ export default createController(routes, {
     settings: {
       middleware: [requireAccount("Sign in to view your settings.")],
       async handler(context) {
-        let user = context.auth.identity;
+        let identity = context.auth.identity;
 
         return context.render(
-          <SettingsPage csrfToken={getCsrfToken(context)} user={user} />,
+          <SettingsPage {...shellProps(identity, getCsrfToken(context))} />,
           { headers: NO_STORE },
         );
       },

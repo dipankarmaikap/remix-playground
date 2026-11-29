@@ -1,7 +1,6 @@
 import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
-import type { User } from "../../data/tables.ts";
 import { routes } from "../../routes.ts";
 import {
   detailRowStyle,
@@ -10,28 +9,49 @@ import {
   detailValueStyle,
   focusRingStyle,
   linkStyle,
+  messageStyle,
 } from "../../ui/styles.ts";
-import { AppShell } from "../app-shell.tsx";
+import { AppShell, type AppShellProps } from "../app-shell.tsx";
+import { FocusNotice } from "../public/focus-notice.tsx";
 
-export interface DashboardPageProps {
-  csrfToken: string;
-  user: User;
-}
+export type DashboardPageProps = Omit<AppShellProps, "current" | "heading"> & {
+  notice?: string;
+};
 
 export function DashboardPage(handle: Handle<DashboardPageProps>) {
   return () => {
-    let { csrfToken, user } = handle.props;
+    let { csrfToken, user, organization, notice, ...shell } = handle.props;
 
     return (
       <AppShell
+        {...shell}
+        user={user}
+        organization={organization}
         title="Dashboard — Remix Playground"
         heading="Dashboard"
         intro={`Hello, ${user.name}. This page is only visible when you're signed in.`}
         current="dashboard"
         csrfToken={csrfToken}
-        user={user}
       >
+        {notice ? (
+          <>
+            <p
+              role="status"
+              data-flash-notice
+              tabIndex={-1}
+              data-tone="notice"
+              mix={messageStyle}
+            >
+              {notice}
+            </p>
+            <FocusNotice />
+          </>
+        ) : null}
         <dl mix={detailsStyle}>
+          <div mix={detailRowStyle}>
+            <dt mix={detailTermStyle}>Organization</dt>
+            <dd mix={detailValueStyle}>{organization.name}</dd>
+          </div>
           <div mix={detailRowStyle}>
             <dt mix={detailTermStyle}>Email</dt>
             <dd mix={detailValueStyle}>{user.email}</dd>

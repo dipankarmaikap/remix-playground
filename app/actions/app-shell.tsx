@@ -1,7 +1,10 @@
 import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
-import type { User } from "../data/tables.ts";
+import type { UserOrganization } from "../data/organizations.ts";
+import { hasPermission, roleLabel } from "../data/rbac.ts";
+import type { AuthIdentity } from "../data/identity.ts";
+import type { Organization, User } from "../data/tables.ts";
 import { routes } from "../routes.ts";
 import { focusRingStyle, media, theme } from "../ui/styles.ts";
 import { SignOutForm } from "../ui/sign-out-form.tsx";
@@ -11,11 +14,27 @@ import { Logo } from "./ui/logo.tsx";
 export interface AppShellProps {
   children?: RemixNode;
   csrfToken: string;
-  current: "dashboard" | "settings";
+  current: "dashboard" | "settings" | "organizations" | "members";
   heading: string;
   intro?: string;
   title?: string;
   user: User;
+  organization: Organization;
+  role: string;
+  organizations: UserOrganization[];
+  canManageMembers: boolean;
+}
+
+/** Shared shell values derived from the request identity. */
+export function shellProps(identity: AuthIdentity, csrfToken: string) {
+  return {
+    csrfToken,
+    user: identity,
+    organization: identity.organization,
+    role: identity.role,
+    organizations: identity.organizations,
+    canManageMembers: hasPermission(identity.role, "members:read"),
+  };
 }
 
 const layoutStyle = css({
@@ -124,6 +143,56 @@ const footerStyle = css({
   },
 });
 
+const switcherStyle = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing["2"],
+  padding: theme.spacing["3"],
+  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  borderRadius: theme.radius.md,
+  [media.maxSm]: { padding: theme.spacing["2"] },
+});
+
+const switcherLabelStyle = css({
+  fontSize: theme.font.size.xs,
+  color: theme.color["gray-600"],
+});
+
+const selectStyle = css({
+  inlineSize: "100%",
+  minBlockSize: "2.75rem",
+  paddingBlock: theme.spacing["2"],
+  paddingInline: theme.spacing["3"],
+  font: "inherit",
+  fontSize: theme.font.controlSize,
+  color: theme.color["gray-900"],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  borderRadius: theme.radius.md,
+});
+
+const smallButtonStyle = css({
+  minBlockSize: "2.75rem",
+  paddingBlock: theme.spacing["2"],
+  paddingInline: theme.spacing["3"],
+  font: "inherit",
+  fontSize: theme.font.controlSize,
+  color: theme.color["gray-900"],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  borderRadius: theme.radius.md,
+  cursor: "pointer",
+  "&:hover": {
+    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+  },
+});
+
+const roleStyle = css({
+  margin: 0,
+  fontSize: theme.font.size.xs,
+  color: theme.color["gray-600"],
+});
+
 const contentStyle = css({
   gridArea: "main",
   inlineSize: "100%",
@@ -197,7 +266,18 @@ const skipLinkStyle = css({
 
 export function AppShell(handle: Handle<AppShellProps>) {
   return () => {
-    let { children, csrfToken, current, heading, intro, title } = handle.props;
+    let {
+      children,
+      csrfToken,
+      current,
+      heading,
+      intro,
+      title,
+      organization,
+      role,
+      organizations,
+      canManageMembers,
+    } = handle.props;
 
     return (
       <Document title={title}>
@@ -220,6 +300,30 @@ export function AppShell(handle: Handle<AppShellProps>) {
                 </li>
                 <li>
                   <a
+                    href={routes.organizations.index.href()}
+                    aria-current={
+                      current === "organizations" ? "page" : undefined
+                    }
+                    mix={[navLinkStyle, focusRingStyle]}
+                  >
+                    Organizations
+                  </a>
+                </li>
+                {canManageMembers ? (
+                  <li>
+                    <a
+                      href={routes.organizations.members.href({
+                        organizationId: organization.id,
+                      })}
+                      aria-current={current === "members" ? "page" : undefined}
+                      mix={[navLinkStyle, focusRingStyle]}
+                    >
+                      Members
+                    </a>
+                  </li>
+                ) : null}
+                <li>
+                  <a
                     href={routes.settings.href()}
                     aria-current={current === "settings" ? "page" : undefined}
                     mix={[navLinkStyle, focusRingStyle]}
@@ -230,6 +334,40 @@ export function AppShell(handle: Handle<AppShellProps>) {
               </ul>
             </nav>
             <div mix={footerStyle}>
+              <form
+                method="post"
+                action={routes.organizations.switch.href({
+                  organizationId: organization.id,
+                })}
+                aria-label="Switch organization"
+                mix={switcherStyle}
+              >
+                <input
+                  type="hidden"
+                  name="_csrf"
+                  value={csrfToken}
+                  autoComplete="off"
+                />
+                <label for="active-organization" mix={switcherLabelStyle}>
+                  Organization
+                </label>
+                <select
+                  id="active-organization"
+                  name="organizationId"
+                  defaultValue={organization.id}
+                  mix={[selectStyle, focusRingStyle]}
+                >
+                  {organizations.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" mix={[smallButtonStyle, focusRingStyle]}>
+                  Switch
+                </button>
+                <p mix={roleStyle}>Your role: {roleLabel(role)}</p>
+              </form>
               <SignOutForm csrfToken={csrfToken} />
             </div>
           </aside>

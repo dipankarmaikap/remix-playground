@@ -1,7 +1,6 @@
 import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
-import type { User } from "../../data/tables.ts";
 import {
   detailRowStyle,
   detailsStyle,
@@ -10,25 +9,22 @@ import {
   textStyle,
   theme,
 } from "../../ui/styles.ts";
-import { AppShell } from "../app-shell.tsx";
+import { AppShell, type AppShellProps } from "../app-shell.tsx";
 
-export interface SettingsPageProps {
-  csrfToken: string;
-  user: User;
-}
+export type SettingsPageProps = Omit<AppShellProps, "current" | "heading">;
 
 export function SettingsPage(handle: Handle<SettingsPageProps>) {
   return () => {
-    let { csrfToken, user } = handle.props;
+    let { csrfToken, user, organization } = handle.props;
 
     return (
       <AppShell
+        {...handle.props}
         title="Settings — Remix Playground"
         heading="Settings"
-        intro="Your local account details."
+        intro="Your local account and active organization."
         current="settings"
         csrfToken={csrfToken}
-        user={user}
       >
         <section mix={sectionStyle}>
           <h2 mix={sectionHeadingStyle}>Account</h2>
@@ -49,8 +45,21 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
             </div>
           </dl>
         </section>
+        <section mix={sectionStyle}>
+          <h2 mix={sectionHeadingStyle}>Active organization</h2>
+          <dl mix={detailsStyle}>
+            <div mix={detailRowStyle}>
+              <dt mix={detailTermStyle}>Name</dt>
+              <dd mix={detailValueStyle}>{organization.name}</dd>
+            </div>
+            <div mix={detailRowStyle}>
+              <dt mix={detailTermStyle}>Slug</dt>
+              <dd mix={detailValueStyle}>{organization.slug}</dd>
+            </div>
+          </dl>
+        </section>
         <p mix={textStyle}>
-          More preferences will appear here as they're added.
+          Organization settings are available from the Organizations page.
         </p>
       </AppShell>
     );

@@ -2,8 +2,9 @@
 
 [![CI](https://github.com/dipankarmaikap/remix-playground/actions/workflows/ci.yml/badge.svg)](https://github.com/dipankarmaikap/remix-playground/actions/workflows/ci.yml)
 
-A small Remix app with local email/password authentication: a public home page,
-login and register forms, a gated dashboard, and logout.
+A small Remix app with local email/password authentication and multi-tenant,
+organization-based RBAC: a public home page, login and register forms, a gated
+dashboard, organization switching, member invitations, role management, and logout.
 
 ## Routes
 
@@ -11,6 +12,18 @@ login and register forms, a gated dashboard, and logout.
 - `GET /login` / `POST /login` — sign in with email and password.
 - `GET /register` / `POST /register` — create a local account.
 - `GET /dashboard` — protected; anonymous visitors are redirected to `/login` with a one-time notice.
+- `GET /settings` — protected account and active-organization details.
+- `GET /organizations` — the user's organizations, with role and switching.
+- `GET /organizations/new` / `POST /organizations/new` — create an organization and become its owner.
+- `POST /organizations/:organizationId/switch` — change the active organization in the session.
+- `GET /organizations/:organizationId/members` — members table, invite form, and pending invitations.
+- `POST /organizations/:organizationId/members/invite` — create a tokenized invitation link.
+- `POST /organizations/:organizationId/members/:userId/role` — change a member's role.
+- `POST /organizations/:organizationId/members/:userId/remove` — remove a member.
+- `GET /organizations/:organizationId/settings` / `POST /organizations/:organizationId/settings` — rename the organization.
+- `POST /organizations/:organizationId/settings/delete` — owner-only deletion with an explicit confirmation checkbox.
+- `POST /organizations/:organizationId/invitations/:invitationId/cancel` — cancel a pending invitation.
+- `GET /invitations/:token` / `POST /invitations/:token/accept` — view and accept an invitation.
 - `POST /logout` — destroys the session and redirects home.
 - `GET /assets/*path` — serve allow-listed static assets.
 - `GET /health` — small `no-store` JSON probe for platform health checks.
@@ -19,12 +32,13 @@ login and register forms, a gated dashboard, and logout.
 
 - `app/routes.ts` defines the shared route contract used by server and browser modules for type-safe hrefs.
 - `app/router.ts` wires routes to controllers and installs the standard Remix middleware and component renderer used by actions.
-- `app/actions/controller.tsx` owns the top-level route actions (home, dashboard, logout, assets); `app/actions/login/` and `app/actions/register/` each hold a controller, page, and form schema. `app/actions/controller.test.ts` is the root controller's router smoke test.
+- `app/actions/controller.tsx` owns the top-level route actions (home, dashboard, settings, logout, assets); `app/actions/login/`, `app/actions/register/`, `app/actions/organizations/`, and `app/actions/invitations/` each hold a controller, page, and form schema. Colocated controller tests are router-level tests.
 - `app/actions/home-page.tsx`, `app/actions/dashboard-page.tsx`, `app/actions/document.tsx`, and `app/actions/shell.tsx` render the route-owned UI; `app/actions/login/page.tsx` and `app/actions/register/page.tsx` render the auth forms. `app/actions/response-headers.ts` holds the shared `no-store` header set.
 - `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive client entries: `PasswordField` (show/hide toggle), `FocusError` (focus after validation failures), and `FocusNotice` (focus the flash notice after a redirect).
 - `app/ui/` holds shared UI components and server styles (`styles.ts`, `email-field.tsx`, `sign-out-form.tsx`); `app/ui/public/styles.ts` holds the styles imported by browser entries so the `public/` path itself declares browser reachability.
-- `app/data/tables.ts` describes the `users` and `password_credentials` tables with `remix/data-table`; password hashes live in their own table, so a row loaded from `users` cannot contain one.
-- `app/db.ts` opens SQLite and loads SQL migrations and the seed; `app/middleware/database.ts` puts that connection on each request as `context.db`. `app/data/users.ts` is a data module whose functions take a `Database` argument and use typed queries, a `hasOne` relation, and a transaction for registration. `db/migrations/` and `db/seed.sql` hold the schema and seed data.
+- `app/data/tables.ts` describes the `users`, `password_credentials`, `organizations`, `memberships`, and `invitations` tables with `remix/data-table`; password hashes live in their own table, so a row loaded from `users` cannot contain one.
+- `app/db.ts` opens SQLite and loads SQL migrations and the seed; `app/middleware/database.ts` puts that connection on each request as `context.db`. Data modules under `app/data/` take a `Database` argument and use typed queries, relations, and transactions. `db/migrations/` and `db/seed.sql` hold the schema and seed data.
+- `app/data/rbac.ts` holds the fixed roles (`owner`, `admin`, `member`) and the permission matrix; `app/data/identity.ts` resolves the request identity (user plus active organization and role) from the session. `app/middleware/authorization.ts` provides `requireAccount()` and `requirePermission()` gates.
 - `app/session/index.ts` owns the signed cookie session and validates the session secret at startup; its test sits beside it as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` and validates all ports once at startup, failing before the server listens.
 - `app/middleware/rate-limit.ts` throttles the login and register endpoints.
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware. Its mapping and access rules are loaded from the `assets` section of `remix.json`, so the server and `remix assets` CLI share one configuration; the script entry is resolved per request so watch/HMR changes are never stale.
@@ -56,8 +70,8 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
   `NODE_ENV=test` the default is `:memory:` instead, so each test run uses a
   fresh in-memory database and never touches the development database file; an
   explicit `USERS_DB_PATH` still takes precedence.
-- **Schema and migrations:** `db/migrations/0001_create_users/{up,down}.sql` creates `users` (unique email) and `password_credentials` (foreign key to `users(id) on delete cascade`). `app/db.ts` applies pending migrations via `db.migrate()` during startup, before the server listens; `data_table_migrations` journals them. To evolve the schema, add a new numbered migration rather than editing an applied one.
-- **Seed:** `db/seed.sql` inserts a development-only account (`ada@example.com` / `demo-password`) using idempotent `insert or ignore` statements. Load it with `npm run db:seed` (or `remix db seed`); do not seed a production database.
+- **Schema and migrations:** `db/migrations/0001_create_users/{up,down}.sql` creates `users` (unique email) and `password_credentials` (foreign key to `users(id) on delete cascade`); `0002_create_organizations/{up,down}.sql` adds `organizations`, `memberships` (unique per user and organization, role constrained to `owner`/`admin`/`member`), and `invitations` (SHA-256 token hash, pending uniqueness per email, cascading deletes). `app/db.ts` applies pending migrations via `db.migrate()` during startup, before the server listens; `data_table_migrations` journals them. To evolve the schema, add a new numbered migration rather than editing an applied one.
+- **Seed:** `db/seed.sql` inserts a development-only account (`ada@example.com` / `demo-password`) and a demo organization owned by it, using idempotent `insert or ignore` statements. Load it with `npm run db:seed` (or `remix db seed`); do not seed a production database.
 - **Rate limiting:** `app/middleware/rate-limit.ts` throttles unsafe methods on
   `/login` and `/register`. The Node adapter binds its client address (the
   connection address, or trusted forwarded headers when `TRUST_PROXY=1`) to the
@@ -71,6 +85,43 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
   parsing and form pages), `app/actions/controller.tsx` (dashboard gating and
   logout), `app/middleware/rate-limit.ts` (auth endpoint throttling), and
   `app/middleware/csrf.ts` (token and origin checks on unsafe requests).
+
+## Organizations and RBAC
+
+Every account gets a personal organization with the `owner` role at registration.
+A user can belong to several organizations; the session stores the active
+organization's id alongside the user id, and every request resolves the current
+user, active organization, and role from the database. If the stored id is stale
+or the membership was revoked, resolution falls back to the user's first
+membership. Role changes and removals therefore take effect immediately, and no
+trusted role data lives in the browser cookie.
+
+Roles are fixed and checked through one permission matrix in `app/data/rbac.ts`:
+
+| Permission            | Owner | Admin | Member |
+| --------------------- | :---: | :---: | :----: |
+| `organization:read`   |   ✓   |   ✓   |   ✓    |
+| `organization:update` |   ✓   |   ✓   |        |
+| `organization:delete` |   ✓   |       |        |
+| `members:read`        |   ✓   |   ✓   |   ✓    |
+| `members:invite`      |   ✓   |   ✓   |        |
+| `members:update`      |   ✓   |   ✓   |        |
+| `members:remove`      |   ✓   |   ✓   |        |
+
+Owners can manage any role; admins can manage admins and members but cannot
+assign `owner`, and nobody can remove or demote the last owner. The session ID is
+rotated with `completeAuth()` on organization creation, switching, and
+invitation acceptance so a privilege change cannot be replayed with an old
+session id.
+
+Invitations are created by owners/admins for an email address and a non-owner
+role. Only the SHA-256 hash of the random token is stored; the raw token appears
+once in the generated link on the members page. Visiting the link while signed
+out remembers it in the session, and login/register return to it afterwards.
+Acceptance requires being signed in with the invited email address. Invitations
+expire after seven days and are superseded when a new invitation is issued to
+the same email in the same organization. No email is sent by the app — share the
+link yourself.
 
 ## Production and deployment considerations
 

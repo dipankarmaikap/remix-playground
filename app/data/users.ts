@@ -8,7 +8,10 @@ import { promisify } from "node:util";
 import type { Database } from "remix/data-table";
 import { sql } from "remix/data-table";
 
+import { slugify } from "./organizations.ts";
 import {
+  memberships,
+  organizations,
   passwordCredentials,
   userPassword,
   users,
@@ -64,10 +67,11 @@ export async function createUser(
   };
   let passwordHash = await hashPassword(input.password);
 
-  // The two tables must move together: a user without credentials could never
-  // sign in, and credentials without a user would be orphaned. ON CONFLICT DO
-  // NOTHING keeps duplicate emails a normal result while the unique constraint
-  // in the migration remains the final authority.
+  // User, credentials, personal organization and owner membership move
+  // together: a user without any organization has no tenancy context, and an
+  // organization without an owner would be unmanageable. ON CONFLICT DO NOTHING
+  // keeps duplicate emails a normal result while the unique constraint in the
+  // migration remains the final authority.
   let created = await db.transaction(async (tx) => {
     let inserted = await tx.exec(sql`
       insert into users (id, name, email, created_at)
@@ -79,6 +83,23 @@ export async function createUser(
     await tx.create(passwordCredentials, {
       user_id: user.id,
       password_hash: passwordHash,
+    });
+
+    let workspaceName = `${user.name}'s workspace`;
+    let organizationId = randomUUID();
+    await tx.create(organizations, {
+      id: organizationId,
+      name: workspaceName,
+      slug: `${slugify(workspaceName)}-${randomBytes(4).toString("hex")}`,
+      created_by: user.id,
+      created_at: user.created_at,
+    });
+    await tx.create(memberships, {
+      id: randomUUID(),
+      user_id: user.id,
+      organization_id: organizationId,
+      role: "owner",
+      created_at: user.created_at,
     });
     return true;
   });
@@ -115,4 +136,14 @@ export async function findUserById(
   id: string,
 ): Promise<User | undefined> {
   return (await db.find(users, id)) ?? undefined;
+}
+
+export async function findUserByEmail(
+  db: Database,
+  email: string,
+): Promise<User | undefined> {
+  return (
+    (await db.findOne(users, { where: { email: normalizeEmail(email) } })) ??
+    undefined
+  );
 }

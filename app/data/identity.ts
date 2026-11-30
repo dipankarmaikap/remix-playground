@@ -1,6 +1,7 @@
 import type { Database } from "remix/data-table";
 
 import {
+  ensurePersonalOrganization,
   findOrganizationsForUser,
   type UserOrganization,
 } from "./organizations.ts";
@@ -28,6 +29,10 @@ export async function resolveIdentity(
   if (!user) return null;
 
   let organizations = await findOrganizationsForUser(db, userId);
+  if (organizations.length === 0) {
+    await ensurePersonalOrganization(db, user);
+    organizations = await findOrganizationsForUser(db, userId);
+  }
   if (organizations.length === 0) return null;
 
   let active =

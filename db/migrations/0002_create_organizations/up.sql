@@ -2,7 +2,7 @@ create table organizations (
   id text primary key not null,
   name text not null check (length(trim(name)) > 0),
   slug text not null unique check (length(trim(slug)) > 0),
-  created_by text not null references users(id) on delete cascade,
+  created_by text references users(id) on delete set null,
   created_at text not null
 );
 

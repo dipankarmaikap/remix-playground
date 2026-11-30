@@ -13,7 +13,7 @@ export const routes = route({
     index: get("/organizations"),
     newIndex: get("/organizations/new"),
     newAction: post("/organizations/new"),
-    switch: post("/organizations/:organizationId/switch"),
+    switch: post("/organizations/switch"),
     members: get("/organizations/:organizationId/members"),
     invite: post("/organizations/:organizationId/members/invite"),
     memberRole: post("/organizations/:organizationId/members/:userId/role"),

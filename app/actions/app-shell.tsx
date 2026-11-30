@@ -336,9 +336,7 @@ export function AppShell(handle: Handle<AppShellProps>) {
             <div mix={footerStyle}>
               <form
                 method="post"
-                action={routes.organizations.switch.href({
-                  organizationId: organization.id,
-                })}
+                action={routes.organizations.switch.href()}
                 aria-label="Switch organization"
                 mix={switcherStyle}
               >

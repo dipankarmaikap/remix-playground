@@ -17,6 +17,10 @@ import { routes } from "../../routes.ts";
 import { NO_STORE } from "../../utils/response-headers.ts";
 import { InvitationPage } from "./page.tsx";
 
+function invitationHeaders() {
+  return { ...NO_STORE, "Referrer-Policy": "no-referrer" };
+}
+
 function invalid<
   C extends {
     render: (node: RemixNode, init?: ResponseInit) => Response;
@@ -24,7 +28,7 @@ function invalid<
 >(context: C) {
   return context.render(<InvitationPage state="invalid" />, {
     status: 404,
-    headers: NO_STORE,
+    headers: invitationHeaders(),
   });
 }
 
@@ -62,7 +66,7 @@ export default createController(routes.invitations, {
             }
             acceptAction={routes.invitations.accept.href({ token })}
           />,
-          { headers: NO_STORE },
+          { headers: invitationHeaders() },
         );
       }
 
@@ -70,7 +74,7 @@ export default createController(routes.invitations, {
       context.session.set("invitationToken", token);
       return context.render(
         <InvitationPage {...details} state="signed-out" />,
-        { headers: NO_STORE },
+        { headers: invitationHeaders() },
       );
     },
 
@@ -85,10 +89,14 @@ export default createController(routes.invitations, {
           return invalid(context);
         }
 
-        let joined = await acceptInvitation(context.db, {
+        let result = await acceptInvitation(context.db, {
           invitation,
           userId: identity.id,
         });
+        if (result === "invalid") {
+          return invalid(context);
+        }
+
         let session = completeAuth(context);
         session.set("auth", {
           userId: identity.id,
@@ -97,7 +105,9 @@ export default createController(routes.invitations, {
         session.unset("invitationToken");
         session.flash(
           "notice",
-          joined ? "You joined the organization." : "You're already a member.",
+          result === "joined"
+            ? "You joined the organization."
+            : "You're already a member.",
         );
         return redirect(routes.dashboard.href(), {
           status: 303,

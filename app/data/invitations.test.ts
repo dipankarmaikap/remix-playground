@@ -55,7 +55,10 @@ describe("invitations", () => {
     );
     assert.equal((await listPendingInvitations(db, organizationId)).length, 1);
 
-    assert.ok(await acceptInvitation(db, { invitation, userId: invitee.id }));
+    assert.equal(
+      await acceptInvitation(db, { invitation, userId: invitee.id }),
+      "joined",
+    );
     assert.equal(
       (await findMembership(db, invitee.id, organizationId))?.role,
       "member",
@@ -115,5 +118,52 @@ describe("invitations", () => {
     });
 
     assert.equal(await findPendingInvitationByToken(db, token), undefined);
+  });
+
+  it("returns already-member for a second accept and clears pending state", async (t) => {
+    let db = await createTestDatabase(t);
+    let { owner, organizationId } = await ownerAndOrganization(db);
+    let invitee = await createUser(db, {
+      name: "Invitee",
+      email: "invitee@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    assert.ok(invitee);
+
+    let { invitation } = await createInvitation(db, {
+      organizationId,
+      email: invitee.email,
+      role: "member",
+      invitedBy: owner.id,
+    });
+
+    assert.equal(
+      await acceptInvitation(db, { invitation, userId: invitee.id }),
+      "joined",
+    );
+    assert.equal(
+      await acceptInvitation(db, { invitation, userId: invitee.id }),
+      "already-member",
+    );
+    assert.equal((await listPendingInvitations(db, organizationId)).length, 0);
+  });
+
+  it("excludes expired invitations from pending lists", async (t) => {
+    let db = await createTestDatabase(t);
+    let { owner, organizationId } = await ownerAndOrganization(db);
+
+    await db.create(invitations, {
+      id: randomUUID(),
+      organization_id: organizationId,
+      email: "stale@example.com",
+      role: "member",
+      token_hash: hashInvitationToken("stale-token"),
+      invited_by: owner.id,
+      expires_at: new Date(Date.now() - 1000).toISOString(),
+      accepted_at: null,
+      created_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+
+    assert.equal((await listPendingInvitations(db, organizationId)).length, 0);
   });
 });

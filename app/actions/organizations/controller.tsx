@@ -11,6 +11,7 @@ import { Session } from "remix/session";
 import type { AuthIdentity } from "../../data/identity.ts";
 import {
   cancelInvitation,
+  cancelPendingInvitationsForEmail,
   createInvitation,
   listPendingInvitations,
 } from "../../data/invitations.ts";
@@ -35,9 +36,12 @@ import {
 } from "../../data/rbac.ts";
 import {
   requireAccount,
+  requireActiveOrganization,
   requirePermission,
 } from "../../middleware/authorization.ts";
+import { findUserById } from "../../data/users.ts";
 
+import { appConfig } from "../../config.ts";
 import { routes } from "../../routes.ts";
 import { readText } from "../../utils/form-data/read-text.ts";
 import { NO_STORE } from "../../utils/response-headers.ts";
@@ -101,6 +105,7 @@ async function renderMembers<C extends RenderContext>(
       formError={options.formError}
       canInvite={hasPermission(identity.role, "members:invite")}
       canManage={hasPermission(identity.role, "members:update")}
+      canAssignOwner={identity.role === "owner"}
     />,
     { status: options.status, headers: NO_STORE },
   );
@@ -199,12 +204,20 @@ export default createController(routes.organizations, {
     members: {
       middleware: [
         requirePermission("members:read", "You can't view members."),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
+        let inviteUrl = context.session.get("inviteUrl");
+        if (typeof inviteUrl === "string") {
+          context.session.unset("inviteUrl");
+        }
         return renderMembers(
           context,
           context.auth.identity,
           getCsrfToken(context),
+          {
+            inviteUrl: typeof inviteUrl === "string" ? inviteUrl : undefined,
+          },
         );
       },
     },
@@ -212,6 +225,7 @@ export default createController(routes.organizations, {
     invite: {
       middleware: [
         requirePermission("members:invite", "You can't invite members."),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
         let identity = context.auth.identity;
@@ -240,17 +254,23 @@ export default createController(routes.organizations, {
         });
         let inviteUrl = new URL(
           routes.invitations.show.href({ token }),
-          context.url.origin,
+          appConfig.publicOrigin ?? context.url.origin,
         ).href;
-        return renderMembers(context, identity, getCsrfToken(context), {
-          inviteUrl,
-        });
+        context.session.set("inviteUrl", inviteUrl);
+        context.session.flash("notice", "Invitation created.");
+        return redirect(
+          routes.organizations.members.href({
+            organizationId: identity.organization.id,
+          }),
+          { status: 303, headers: NO_STORE },
+        );
       },
     },
 
     memberRole: {
       middleware: [
         requirePermission("members:update", "You can't change roles."),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
         let identity = context.auth.identity;
@@ -294,11 +314,18 @@ export default createController(routes.organizations, {
           );
         }
 
-        await updateMemberRole(context.db, {
+        let updated = await updateMemberRole(context.db, {
           userId,
           organizationId,
           role: parsed.value.role,
         });
+        if (!updated) {
+          return failWithNotice(
+            context.session,
+            identity.organization.id,
+            "An organization needs at least one owner.",
+          );
+        }
         context.session.flash("notice", "Member role updated.");
         return redirect(routes.organizations.members.href({ organizationId }), {
           status: 303,
@@ -310,6 +337,7 @@ export default createController(routes.organizations, {
     memberRemove: {
       middleware: [
         requirePermission("members:remove", "You can't remove members."),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
         let identity = context.auth.identity;
@@ -342,7 +370,24 @@ export default createController(routes.organizations, {
           );
         }
 
-        await removeMember(context.db, { userId, organizationId });
+        let removed = await removeMember(context.db, {
+          userId,
+          organizationId,
+        });
+        if (!removed) {
+          return failWithNotice(
+            context.session,
+            identity.organization.id,
+            "An organization needs at least one owner.",
+          );
+        }
+        let targetUser = await findUserById(context.db, userId);
+        if (targetUser) {
+          await cancelPendingInvitationsForEmail(context.db, {
+            organizationId,
+            email: targetUser.email,
+          });
+        }
         context.session.flash("notice", "Member removed.");
         return redirect(routes.organizations.members.href({ organizationId }), {
           status: 303,
@@ -357,6 +402,7 @@ export default createController(routes.organizations, {
           "organization:update",
           "You can't edit organization settings.",
         ),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
         let identity = context.auth.identity;
@@ -377,6 +423,7 @@ export default createController(routes.organizations, {
           "organization:update",
           "You can't edit organization settings.",
         ),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
         let identity = context.auth.identity;
@@ -389,6 +436,8 @@ export default createController(routes.organizations, {
               {...shellProps(identity, getCsrfToken(context))}
               values={{ name: readText(context.formData, "name") }}
               issues={parsed.issues}
+              notice={readNotice(context.session)}
+              canDelete={hasPermission(identity.role, "organization:delete")}
             />,
             { status: 400, headers: NO_STORE },
           );
@@ -413,6 +462,7 @@ export default createController(routes.organizations, {
           "organization:delete",
           "Only owners can delete organizations.",
         ),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
         let identity = context.auth.identity;
@@ -446,6 +496,7 @@ export default createController(routes.organizations, {
     invitationCancel: {
       middleware: [
         requirePermission("members:invite", "You can't manage invitations."),
+        requireActiveOrganization("That organization isn't active."),
       ],
       async handler(context) {
         let identity = context.auth.identity;

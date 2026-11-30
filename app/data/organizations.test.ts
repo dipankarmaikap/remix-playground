@@ -1,4 +1,5 @@
 import * as assert from "remix/assert";
+import { sql } from "remix/data-table";
 import { describe, it } from "remix/test";
 
 import { createTestDatabase } from "../../test/database.ts";
@@ -6,6 +7,7 @@ import { resolveIdentity } from "./identity.ts";
 import {
   createOrganizationWithOwner,
   deleteOrganization,
+  findOrganizationById,
   findOrganizationsForUser,
   updateOrganizationName,
 } from "./organizations.ts";
@@ -82,5 +84,25 @@ describe("organizations and identity", () => {
       ),
       false,
     );
+  });
+
+  it("keeps organizations when the creator user is deleted", async (t) => {
+    let db = await createTestDatabase(t);
+    let user = await createUser(db, {
+      name: "Creator",
+      email: "creator@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    assert.ok(user);
+    let organization = await createOrganizationWithOwner(db, {
+      name: "Shared Org",
+      ownerId: user.id,
+    });
+
+    await db.exec(sql`delete from users where id = ${user.id}`);
+
+    let remaining = await findOrganizationById(db, organization.id);
+    assert.ok(remaining);
+    assert.equal(remaining.created_by, null);
   });
 });

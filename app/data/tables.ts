@@ -36,7 +36,7 @@ export const organizations = table({
     id: c.text(),
     name: c.text().notNull(),
     slug: c.text().notNull().unique(),
-    created_by: c.text().notNull(),
+    created_by: c.text().nullable(),
     created_at: c.text().notNull(),
   },
 });

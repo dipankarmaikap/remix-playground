@@ -58,6 +58,14 @@ export async function updateMemberRole(
     update memberships
     set role = ${input.role}
     where user_id = ${input.userId} and organization_id = ${input.organizationId}
+      and (
+        role <> 'owner'
+        or ${input.role} = 'owner'
+        or (
+          select count(*) from memberships
+          where organization_id = ${input.organizationId} and role = 'owner'
+        ) > 1
+      )
   `);
   return (result.affectedRows ?? 0) > 0;
 }
@@ -69,6 +77,13 @@ export async function removeMember(
   let result = await db.exec(sql`
     delete from memberships
     where user_id = ${input.userId} and organization_id = ${input.organizationId}
+      and (
+        role <> 'owner'
+        or (
+          select count(*) from memberships
+          where organization_id = ${input.organizationId} and role = 'owner'
+        ) > 1
+      )
   `);
   return (result.affectedRows ?? 0) > 0;
 }

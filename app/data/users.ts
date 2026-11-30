@@ -8,10 +8,8 @@ import { promisify } from "node:util";
 import type { Database } from "remix/data-table";
 import { sql } from "remix/data-table";
 
-import { slugify } from "./organizations.ts";
+import { insertPersonalOrganization } from "./organizations.ts";
 import {
-  memberships,
-  organizations,
   passwordCredentials,
   userPassword,
   users,
@@ -85,22 +83,11 @@ export async function createUser(
       password_hash: passwordHash,
     });
 
-    let workspaceName = `${user.name}'s workspace`;
-    let organizationId = randomUUID();
-    await tx.create(organizations, {
-      id: organizationId,
-      name: workspaceName,
-      slug: `${slugify(workspaceName)}-${randomBytes(4).toString("hex")}`,
-      created_by: user.id,
-      created_at: user.created_at,
-    });
-    await tx.create(memberships, {
-      id: randomUUID(),
-      user_id: user.id,
-      organization_id: organizationId,
-      role: "owner",
-      created_at: user.created_at,
-    });
+    await insertPersonalOrganization(
+      tx,
+      { id: user.id, name: user.name },
+      user.created_at,
+    );
     return true;
   });
 

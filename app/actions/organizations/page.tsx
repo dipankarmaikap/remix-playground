@@ -3,7 +3,7 @@ import { css } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import type { MemberRow } from "../../data/memberships.ts";
-import { roleLabel } from "../../data/rbac.ts";
+import { canManageRole, roleLabel } from "../../data/rbac.ts";
 import type { Invitation } from "../../data/tables.ts";
 import { routes } from "../../routes.ts";
 import {
@@ -42,6 +42,7 @@ export type MembersPageProps = PageProps & {
   formError?: string;
   canInvite: boolean;
   canManage: boolean;
+  canAssignOwner: boolean;
 };
 export type OrganizationSettingsPageProps = PageProps & {
   values?: { name: string };
@@ -299,15 +300,19 @@ export function OrganizationsPage(handle: Handle<OrganizationsPageProps>) {
               </span>
               <form
                 method="post"
-                action={routes.organizations.switch.href({
-                  organizationId: organization.id,
-                })}
+                action={routes.organizations.switch.href()}
                 mix={inlineFormStyle}
               >
                 <input
                   type="hidden"
                   name="_csrf"
                   value={props.csrfToken}
+                  autoComplete="off"
+                />
+                <input
+                  type="hidden"
+                  name="organizationId"
+                  value={organization.id}
                   autoComplete="off"
                 />
                 <button type="submit" mix={[smallButtonStyle, focusRingStyle]}>
@@ -440,78 +445,85 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                 </tr>
               </thead>
               <tbody>
-                {props.members.map((member) => (
-                  <tr key={member.id}>
-                    <th scope="row">{member.name}</th>
-                    <td>{member.email}</td>
-                    <td>{roleLabel(member.role)}</td>
-                    <td>
-                      {props.canManage ? (
-                        <div mix={inlineFormStyle}>
-                          <form
-                            method="post"
-                            action={routes.organizations.memberRole.href({
-                              organizationId: props.organization.id,
-                              userId: member.id,
-                            })}
-                            mix={inlineFormStyle}
-                          >
-                            <input
-                              type="hidden"
-                              name="_csrf"
-                              value={props.csrfToken}
-                              autoComplete="off"
-                            />
-                            <label
-                              for={`role-${member.id}`}
-                              mix={fieldErrorStyle}
+                {props.members.map((member) => {
+                  let canManageMember =
+                    props.canManage && canManageRole(props.role, member.role);
+
+                  return (
+                    <tr key={member.id}>
+                      <th scope="row">{member.name}</th>
+                      <td>{member.email}</td>
+                      <td>{roleLabel(member.role)}</td>
+                      <td>
+                        {canManageMember ? (
+                          <div mix={inlineFormStyle}>
+                            <form
+                              method="post"
+                              action={routes.organizations.memberRole.href({
+                                organizationId: props.organization.id,
+                                userId: member.id,
+                              })}
+                              mix={inlineFormStyle}
                             >
-                              Role
-                            </label>
-                            <select
-                              id={`role-${member.id}`}
-                              name="role"
-                              defaultValue={member.role}
-                              mix={[selectStyle, focusRingStyle]}
+                              <input
+                                type="hidden"
+                                name="_csrf"
+                                value={props.csrfToken}
+                                autoComplete="off"
+                              />
+                              <label
+                                for={`role-${member.id}`}
+                                mix={fieldErrorStyle}
+                              >
+                                Role
+                              </label>
+                              <select
+                                id={`role-${member.id}`}
+                                name="role"
+                                defaultValue={member.role}
+                                mix={[selectStyle, focusRingStyle]}
+                              >
+                                {props.canAssignOwner ? (
+                                  <option value="owner">Owner</option>
+                                ) : null}
+                                <option value="admin">Admin</option>
+                                <option value="member">Member</option>
+                              </select>
+                              <button
+                                type="submit"
+                                mix={[smallButtonStyle, focusRingStyle]}
+                              >
+                                Save
+                              </button>
+                            </form>
+                            <form
+                              method="post"
+                              action={routes.organizations.memberRemove.href({
+                                organizationId: props.organization.id,
+                                userId: member.id,
+                              })}
                             >
-                              <option value="owner">Owner</option>
-                              <option value="admin">Admin</option>
-                              <option value="member">Member</option>
-                            </select>
-                            <button
-                              type="submit"
-                              mix={[smallButtonStyle, focusRingStyle]}
-                            >
-                              Save
-                            </button>
-                          </form>
-                          <form
-                            method="post"
-                            action={routes.organizations.memberRemove.href({
-                              organizationId: props.organization.id,
-                              userId: member.id,
-                            })}
-                          >
-                            <input
-                              type="hidden"
-                              name="_csrf"
-                              value={props.csrfToken}
-                              autoComplete="off"
-                            />
-                            <button
-                              type="submit"
-                              mix={[dangerButtonStyle, focusRingStyle]}
-                            >
-                              Remove
-                            </button>
-                          </form>
-                        </div>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                              <input
+                                type="hidden"
+                                name="_csrf"
+                                value={props.csrfToken}
+                                autoComplete="off"
+                              />
+                              <button
+                                type="submit"
+                                mix={[dangerButtonStyle, focusRingStyle]}
+                              >
+                                Remove
+                              </button>
+                            </form>
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -8,6 +8,8 @@ import { invitations, type Invitation } from "./tables.ts";
 
 export const INVITATION_TTL_DAYS = 7;
 
+export type AcceptInvitationResult = "joined" | "already-member" | "invalid";
+
 /** The raw token only ever appears in a URL; the database stores its digest. */
 export function hashInvitationToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -30,12 +32,13 @@ export async function createInvitation(
     invitedBy: string;
   },
 ): Promise<{ invitation: Invitation; token: string }> {
+  let email = input.email.trim().toLowerCase();
   let token = randomBytes(32).toString("hex");
   let createdAt = new Date();
   let invitation: Invitation = {
     id: randomUUID(),
     organization_id: input.organizationId,
-    email: input.email,
+    email,
     role: input.role,
     token_hash: hashInvitationToken(token),
     invited_by: input.invitedBy,
@@ -52,7 +55,7 @@ export async function createInvitation(
     await tx.exec(sql`
       delete from invitations
       where organization_id = ${input.organizationId}
-        and email = ${input.email}
+        and email = ${email}
         and accepted_at is null
     `);
     await tx.create(invitations, invitation);
@@ -75,7 +78,8 @@ export async function findPendingInvitationByToken(
     `,
   );
   let invitation = matches[0];
-  if (!invitation || Date.parse(invitation.expires_at) <= Date.now()) {
+  let expiresAt = Date.parse(invitation?.expires_at ?? "");
+  if (!invitation || Number.isNaN(expiresAt) || expiresAt <= Date.now()) {
     return undefined;
   }
   return invitation;
@@ -91,7 +95,9 @@ export async function listPendingInvitations(
       select id, organization_id, email, role, token_hash, invited_by,
              expires_at, accepted_at, created_at
       from invitations
-      where organization_id = ${organizationId} and accepted_at is null
+      where organization_id = ${organizationId}
+        and accepted_at is null
+        and expires_at > ${new Date().toISOString()}
       order by created_at desc
     `,
   );
@@ -100,23 +106,33 @@ export async function listPendingInvitations(
 export async function acceptInvitation(
   db: Database,
   input: { invitation: Invitation; userId: string },
-): Promise<boolean> {
+): Promise<AcceptInvitationResult> {
   let acceptedAt = new Date().toISOString();
 
   return db.transaction(async (tx) => {
+    let claimed = await tx.exec(sql`
+      update invitations
+      set accepted_at = ${acceptedAt}
+      where id = ${input.invitation.id}
+        and accepted_at is null
+        and expires_at > ${acceptedAt}
+    `);
+    if ((claimed.affectedRows ?? 0) === 0) {
+      let membership = await tx.exec(sql`
+        select 1 from memberships
+        where user_id = ${input.userId}
+          and organization_id = ${input.invitation.organization_id}
+        limit 1
+      `);
+      return (membership.rows ?? []).length > 0 ? "already-member" : "invalid";
+    }
+
     let added = await addMember(tx, {
       userId: input.userId,
       organizationId: input.invitation.organization_id,
       role: input.invitation.role as Role,
     });
-    if (!added) return false;
-
-    let result = await tx.exec(sql`
-      update invitations
-      set accepted_at = ${acceptedAt}
-      where id = ${input.invitation.id} and accepted_at is null
-    `);
-    return (result.affectedRows ?? 0) > 0;
+    return added ? "joined" : "already-member";
   });
 }
 
@@ -131,4 +147,16 @@ export async function cancelInvitation(
       and accepted_at is null
   `);
   return (result.affectedRows ?? 0) > 0;
+}
+
+export async function cancelPendingInvitationsForEmail(
+  db: Database,
+  input: { organizationId: string; email: string },
+): Promise<void> {
+  await db.exec(sql`
+    delete from invitations
+    where organization_id = ${input.organizationId}
+      and email = ${input.email}
+      and accepted_at is null
+  `);
 }

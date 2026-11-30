@@ -15,7 +15,7 @@ dashboard, organization switching, member invitations, role management, and logo
 - `GET /settings` — protected account and active-organization details.
 - `GET /organizations` — the user's organizations, with role and switching.
 - `GET /organizations/new` / `POST /organizations/new` — create an organization and become its owner.
-- `POST /organizations/:organizationId/switch` — change the active organization in the session.
+- `POST /organizations/switch` — change the active organization in the session.
 - `GET /organizations/:organizationId/members` — members table, invite form, and pending invitations.
 - `POST /organizations/:organizationId/members/invite` — create a tokenized invitation link.
 - `POST /organizations/:organizationId/members/:userId/role` — change a member's role.

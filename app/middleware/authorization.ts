@@ -49,3 +49,26 @@ export function requirePermission(
     return next();
   };
 }
+
+export function requireActiveOrganization(message: string): Middleware<{
+  key: typeof Auth;
+  value: GoodAuth<AuthIdentity>;
+  property: "auth";
+}> {
+  return (context, next) => {
+    let organizationId = (context.params as { organizationId?: string })
+      .organizationId;
+    if (organizationId) {
+      let auth = context.get(Auth) as GoodAuth<AuthIdentity>;
+      if (organizationId !== auth.identity.organization.id) {
+        let session = context.get(Session);
+        session?.flash("notice", message);
+        return redirect(routes.dashboard.href(), {
+          status: 303,
+          headers: NO_STORE,
+        });
+      }
+    }
+    return next();
+  };
+}

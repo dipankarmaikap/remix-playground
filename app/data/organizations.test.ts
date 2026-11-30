@@ -27,7 +27,6 @@ describe("organizations and identity", () => {
     assert.equal(organizations.length, 1);
     assert.equal(organizations[0].name, "Ada Lovelace's workspace");
     assert.equal(organizations[0].role, "owner");
-    assert.match(organizations[0].slug, /^ada-lovelace-s-workspace-/);
   });
 
   it("resolves the active organization with a fallback to the first membership", async (t) => {

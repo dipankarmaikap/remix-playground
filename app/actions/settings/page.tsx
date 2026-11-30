@@ -52,10 +52,6 @@ export function SettingsPage(handle: Handle<SettingsPageProps>) {
               <dt mix={detailTermStyle}>Name</dt>
               <dd mix={detailValueStyle}>{organization.name}</dd>
             </div>
-            <div mix={detailRowStyle}>
-              <dt mix={detailTermStyle}>Slug</dt>
-              <dd mix={detailValueStyle}>{organization.slug}</dd>
-            </div>
           </dl>
         </section>
         <p mix={textStyle}>

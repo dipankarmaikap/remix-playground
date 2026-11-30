@@ -11,11 +11,10 @@ values (
 );
 
 -- A demo organization with Ada as its owner.
-insert or ignore into organizations (id, name, slug, created_by, created_at)
+insert or ignore into organizations (id, name, created_by, created_at)
 values (
   '00000000-0000-4000-8000-000000000010',
   'Analytical Engines',
-  'analytical-engines-demo',
   '00000000-0000-4000-8000-000000000001',
   '2026-01-01T00:00:00.000Z'
 );

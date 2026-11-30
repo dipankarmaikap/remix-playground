@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { Database } from "remix/data-table";
 import { sql } from "remix/data-table";
 
@@ -10,21 +10,6 @@ export interface UserOrganization extends Organization {
   role: Role;
 }
 
-export function slugify(value: string): string {
-  let slug = value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-  return slug || "workspace";
-}
-
-// A short random suffix keeps slugs unique without a retry round trip.
-function uniqueSlug(name: string): string {
-  return `${slugify(name)}-${randomBytes(4).toString("hex")}`;
-}
-
 export async function insertPersonalOrganization(
   tx: Database,
   user: { id: string; name: string },
@@ -33,7 +18,6 @@ export async function insertPersonalOrganization(
   let organization: Organization = {
     id: randomUUID(),
     name: `${user.name}'s workspace`,
-    slug: uniqueSlug(`${user.name}'s workspace`),
     created_by: user.id,
     created_at: createdAt,
   };
@@ -71,7 +55,6 @@ export async function createOrganizationWithOwner(
   let organization: Organization = {
     id: randomUUID(),
     name: input.name,
-    slug: uniqueSlug(input.name),
     created_by: input.ownerId,
     created_at: createdAt,
   };
@@ -95,7 +78,7 @@ export async function findOrganizationsForUser(
   userId: string,
 ): Promise<UserOrganization[]> {
   let result = await db.exec(sql`
-    select o.id, o.name, o.slug, o.created_by, o.created_at, m.role
+    select o.id, o.name, o.created_by, o.created_at, m.role
     from memberships as m
     inner join organizations as o on o.id = m.organization_id
     where m.user_id = ${userId}

@@ -25,9 +25,14 @@ describe("organization journey", () => {
     // 2. The owner invites a new member and gets a shareable link.
     await page
       .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
+    await page
+      .getByRole("navigation", { name: "Settings" })
       .getByRole("link", { name: "Members" })
       .click();
-    await page.getByRole("heading", { name: "Members" }).waitFor();
+    await page.getByRole("heading", { name: "People" }).waitFor();
     await page.getByLabel("Email").fill("grace@example.com");
     await page.getByLabel("Member", { exact: true }).check();
     await page.getByRole("button", { name: "Create invitation" }).click();
@@ -76,6 +81,11 @@ describe("organization journey", () => {
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
     await page
       .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
+    await page
+      .getByRole("navigation", { name: "Settings" })
       .getByRole("link", { name: "Members" })
       .click();
     await page.getByRole("row", { name: /Grace Hopper/ }).waitFor();

@@ -64,7 +64,22 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
           </div>
         </dl>
 
-        <p mix={css({ margin: 0 })}>
+        <p
+          mix={css({
+            margin: 0,
+            display: "flex",
+            gap: "1rem",
+            flexWrap: "wrap",
+          })}
+        >
+          <a
+            href={routes.app.settings.profile.href({
+              organizationId: organization.id,
+            })}
+            mix={[linkStyle, focusRingStyle]}
+          >
+            Profile settings
+          </a>
           <a href={routes.home.href()} mix={[linkStyle, focusRingStyle]}>
             Back home
           </a>

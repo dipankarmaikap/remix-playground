@@ -2,7 +2,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { UserOrganization } from "../data/organizations.ts";
-import { hasPermission, roleLabel } from "../data/rbac.ts";
+import { roleLabel } from "../data/rbac.ts";
 import type { AuthIdentity } from "../data/identity.ts";
 import type { Organization, User } from "../data/tables.ts";
 import { routes } from "../routes.ts";
@@ -14,7 +14,7 @@ import { Logo } from "./ui/logo.tsx";
 export interface AppShellProps {
   children?: RemixNode;
   csrfToken: string;
-  current: "dashboard" | "settings" | "organizations" | "members";
+  current: "dashboard" | "settings" | "organizations";
   heading: string;
   intro?: string;
   title?: string;
@@ -22,7 +22,6 @@ export interface AppShellProps {
   organization: Organization;
   role: string;
   organizations: UserOrganization[];
-  canManageMembers: boolean;
 }
 
 /** Shared shell values derived from the request identity. */
@@ -33,7 +32,6 @@ export function shellProps(identity: AuthIdentity, csrfToken: string) {
     organization: identity.organization,
     role: identity.role,
     organizations: identity.organizations,
-    canManageMembers: hasPermission(identity.role, "members:read"),
   };
 }
 
@@ -276,7 +274,6 @@ export function AppShell(handle: Handle<AppShellProps>) {
       organization,
       role,
       organizations,
-      canManageMembers,
     } = handle.props;
 
     return (
@@ -291,7 +288,9 @@ export function AppShell(handle: Handle<AppShellProps>) {
               <ul mix={navListStyle}>
                 <li>
                   <a
-                    href={routes.dashboard.href()}
+                    href={routes.app.dashboard.href({
+                      organizationId: organization.id,
+                    })}
                     aria-current={current === "dashboard" ? "page" : undefined}
                     mix={[navLinkStyle, focusRingStyle]}
                   >
@@ -300,7 +299,18 @@ export function AppShell(handle: Handle<AppShellProps>) {
                 </li>
                 <li>
                   <a
-                    href={routes.organizations.index.href()}
+                    href={routes.app.settings.profile.href({
+                      organizationId: organization.id,
+                    })}
+                    aria-current={current === "settings" ? "page" : undefined}
+                    mix={[navLinkStyle, focusRingStyle]}
+                  >
+                    Settings
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={routes.app.organizations.index.href()}
                     aria-current={
                       current === "organizations" ? "page" : undefined
                     }
@@ -309,34 +319,12 @@ export function AppShell(handle: Handle<AppShellProps>) {
                     Organizations
                   </a>
                 </li>
-                {canManageMembers ? (
-                  <li>
-                    <a
-                      href={routes.organizations.members.href({
-                        organizationId: organization.id,
-                      })}
-                      aria-current={current === "members" ? "page" : undefined}
-                      mix={[navLinkStyle, focusRingStyle]}
-                    >
-                      Members
-                    </a>
-                  </li>
-                ) : null}
-                <li>
-                  <a
-                    href={routes.settings.href()}
-                    aria-current={current === "settings" ? "page" : undefined}
-                    mix={[navLinkStyle, focusRingStyle]}
-                  >
-                    Settings
-                  </a>
-                </li>
               </ul>
             </nav>
             <div mix={footerStyle}>
               <form
                 method="post"
-                action={routes.organizations.switch.href()}
+                action={routes.app.organizations.switch.href()}
                 aria-label="Switch organization"
                 mix={switcherStyle}
               >

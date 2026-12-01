@@ -11,7 +11,8 @@ import {
   readCookie,
   type TestRouter,
 } from "../../../test/utils.ts";
-import { createUser } from "../../data/users.ts";
+import { findOrganizationsForUser } from "../../data/organizations.ts";
+import { createUser, findUserByEmail } from "../../data/users.ts";
 import { routes } from "../../routes.ts";
 
 async function setup(t: TestContext): Promise<TestRouter> {
@@ -24,7 +25,7 @@ async function signIn(
   router: TestRouter,
   email: string,
   password: string,
-): Promise<string> {
+): Promise<{ cookie: string; organizationId: string }> {
   let form = await loadForm(router, routes.login.index.href());
   let response = await post(
     router,
@@ -33,9 +34,16 @@ async function signIn(
     form.cookie,
   );
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get("Location"), routes.dashboard.href());
+  let user = await findUserByEmail(router.database, email);
+  assert.ok(user);
+  let organizations = await findOrganizationsForUser(router.database, user.id);
+  let organizationId = organizations[0].id;
+  assert.equal(
+    response.headers.get("Location"),
+    routes.app.dashboard.href({ organizationId }),
+  );
   assert.match(response.headers.get("Cache-Control") ?? "", /no-store/);
-  return readCookie(response);
+  return { cookie: readCookie(response), organizationId };
 }
 
 describe("login route", () => {
@@ -193,8 +201,16 @@ describe("login route", () => {
       password: "correct-horse-battery-staple",
     });
 
-    let cookie = await signIn(router, email, "correct-horse-battery-staple");
-    let dashboard = await get(router, routes.dashboard.href(), cookie);
+    let { cookie, organizationId } = await signIn(
+      router,
+      email,
+      "correct-horse-battery-staple",
+    );
+    let dashboard = await get(
+      router,
+      routes.app.dashboard.href({ organizationId }),
+      cookie,
+    );
     let html = await dashboard.text();
 
     assert.equal(dashboard.status, 200);
@@ -209,7 +225,7 @@ describe("login route", () => {
       email: "ada@example.com",
       password: "correct-horse-battery-staple",
     });
-    let cookie = await signIn(
+    let { cookie } = await signIn(
       router,
       "ada@example.com",
       "correct-horse-battery-staple",

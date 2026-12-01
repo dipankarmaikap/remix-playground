@@ -17,7 +17,7 @@ describe("registration journey", () => {
     await page.getByRole("button", { name: "Create account" }).click();
 
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-    assert.equal(new URL(page.url()).pathname, routes.dashboard.href());
+    assert.match(new URL(page.url()).pathname, /^\/app\/[^/]+\/dashboard$/);
     await page.getByRole("main").getByText("ada@example.com").waitFor();
   });
 });

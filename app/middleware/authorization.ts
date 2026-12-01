@@ -41,16 +41,19 @@ export function requirePermission(
     if (!hasPermission(identity.role, permission)) {
       let session = context.get(Session);
       session?.flash("notice", message);
-      return redirect(routes.dashboard.href(), {
-        status: 303,
-        headers: NO_STORE,
-      });
+      return redirect(
+        routes.app.dashboard.href({ organizationId: identity.organization.id }),
+        {
+          status: 303,
+          headers: NO_STORE,
+        },
+      );
     }
     return next();
   };
 }
 
-export function requireActiveOrganization(message: string): Middleware<{
+export function requireOrganization(message: string): Middleware<{
   key: typeof Auth;
   value: GoodAuth<AuthIdentity>;
   property: "auth";
@@ -58,17 +61,41 @@ export function requireActiveOrganization(message: string): Middleware<{
   return (context, next) => {
     let organizationId = (context.params as { organizationId?: string })
       .organizationId;
-    if (organizationId) {
-      let auth = context.get(Auth) as GoodAuth<AuthIdentity>;
-      if (organizationId !== auth.identity.organization.id) {
-        let session = context.get(Session);
-        session?.flash("notice", message);
-        return redirect(routes.dashboard.href(), {
-          status: 303,
-          headers: NO_STORE,
-        });
-      }
+    if (!organizationId) return next();
+
+    let auth = context.get(Auth) as GoodAuth<AuthIdentity>;
+    let identity = auth.identity;
+    let organization = identity.organizations.find(
+      (item) => item.id === organizationId,
+    );
+
+    if (!organization) {
+      let session = context.get(Session);
+      session?.flash("notice", message);
+      return redirect(
+        routes.app.dashboard.href({ organizationId: identity.organization.id }),
+        { status: 303, headers: NO_STORE },
+      );
     }
+
+    if (organizationId !== identity.organization.id) {
+      let { role: _role, ...activeOrganization } = organization;
+      let nextIdentity: AuthIdentity = {
+        ...identity,
+        organization: activeOrganization,
+        role: organization.role,
+      };
+      context.set(
+        Auth,
+        { ...auth, identity: nextIdentity },
+        { property: "auth" },
+      );
+      context.get(Session)?.set("auth", {
+        userId: identity.id,
+        organizationId,
+      });
+    }
+
     return next();
   };
 }

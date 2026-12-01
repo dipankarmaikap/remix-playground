@@ -109,10 +109,15 @@ export default createController(routes.invitations, {
             ? "You joined the organization."
             : "You're already a member.",
         );
-        return redirect(routes.dashboard.href(), {
-          status: 303,
-          headers: NO_STORE,
-        });
+        return redirect(
+          routes.app.dashboard.href({
+            organizationId: invitation.organization_id,
+          }),
+          {
+            status: 303,
+            headers: NO_STORE,
+          },
+        );
       },
     },
   },

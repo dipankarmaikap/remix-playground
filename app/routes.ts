@@ -5,25 +5,35 @@ export const routes = route({
   home: "/",
   login: form("/login"),
   register: form("/register"),
-  dashboard: get("/dashboard"),
-  settings: get("/settings"),
   logout: post("/logout"),
   health: get("/health"),
-  organizations: {
-    index: get("/organizations"),
-    newIndex: get("/organizations/new"),
-    newAction: post("/organizations/new"),
-    switch: post("/organizations/switch"),
-    members: get("/organizations/:organizationId/members"),
-    invite: post("/organizations/:organizationId/members/invite"),
-    memberRole: post("/organizations/:organizationId/members/:userId/role"),
-    memberRemove: post("/organizations/:organizationId/members/:userId/remove"),
-    settingsIndex: get("/organizations/:organizationId/settings"),
-    settingsAction: post("/organizations/:organizationId/settings"),
-    delete: post("/organizations/:organizationId/settings/delete"),
-    invitationCancel: post(
-      "/organizations/:organizationId/invitations/:invitationId/cancel",
-    ),
+  app: {
+    index: get("/app"),
+    dashboard: get("/app/:organizationId/dashboard"),
+    settings: {
+      profile: get("/app/:organizationId/settings/profile"),
+      profileAction: post("/app/:organizationId/settings/profile"),
+      organization: get("/app/:organizationId/settings/organization"),
+      organizationAction: post("/app/:organizationId/settings/organization"),
+      organizationDelete: post(
+        "/app/:organizationId/settings/organization/delete",
+      ),
+      members: get("/app/:organizationId/settings/members"),
+      invite: post("/app/:organizationId/settings/members/invite"),
+      memberRole: post("/app/:organizationId/settings/members/:userId/role"),
+      memberRemove: post(
+        "/app/:organizationId/settings/members/:userId/remove",
+      ),
+      invitationCancel: post(
+        "/app/:organizationId/settings/members/invitations/:invitationId/cancel",
+      ),
+    },
+    organizations: {
+      index: get("/app/organizations"),
+      newIndex: get("/app/organizations/new"),
+      newAction: post("/app/organizations/new"),
+      switch: post("/app/organizations/switch"),
+    },
   },
   invitations: {
     show: get("/invitations/:token"),

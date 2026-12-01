@@ -48,7 +48,7 @@ async function membersForm(
 ) {
   return loadForm(
     router,
-    routes.organizations.members.href({ organizationId }),
+    routes.app.settings.members.href({ organizationId }),
     cookie,
   );
 }
@@ -56,7 +56,7 @@ async function membersForm(
 describe("organization routes", () => {
   it("redirects signed-out visitors to sign in", async (t) => {
     let router = await setup(t);
-    let response = await get(router, routes.organizations.index.href());
+    let response = await get(router, routes.app.organizations.index.href());
 
     assert.equal(response.status, 303);
     assert.equal(response.headers.get("Location"), routes.login.index.href());
@@ -66,7 +66,11 @@ describe("organization routes", () => {
     let router = await setup(t);
     let { cookie } = await signUp(router, "owner@example.com");
 
-    let response = await get(router, routes.organizations.index.href(), cookie);
+    let response = await get(
+      router,
+      routes.app.organizations.index.href(),
+      cookie,
+    );
     let html = await response.text();
 
     assert.equal(response.status, 200);
@@ -81,27 +85,22 @@ describe("organization routes", () => {
     let { cookie } = await signUp(router, "owner@example.com");
     let form = await loadForm(
       router,
-      routes.organizations.newIndex.href(),
+      routes.app.organizations.newIndex.href(),
       cookie,
     );
 
     let response = await post(
       router,
-      routes.organizations.newAction.href(),
+      routes.app.organizations.newAction.href(),
       { _csrf: form.token, name: "Compiler Lab" },
       cookie,
     );
     assert.equal(response.status, 303);
-    assert.equal(
-      response.headers.get("Location"),
-      routes.organizations.index.href(),
-    );
+    let location = response.headers.get("Location");
+    assert.ok(location);
+    assert.match(location, /^\/app\/[^/]+\/dashboard$/);
 
-    let dashboard = await get(
-      router,
-      routes.dashboard.href(),
-      readCookie(response),
-    );
+    let dashboard = await get(router, location, readCookie(response));
     assert.match(await dashboard.text(), /Compiler Lab/);
   });
 
@@ -117,39 +116,48 @@ describe("organization routes", () => {
     });
     let form = await loadForm(
       router,
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
       cookie,
     );
 
     let response = await post(
       router,
-      routes.organizations.switch.href(),
+      routes.app.organizations.switch.href(),
       { _csrf: form.token, organizationId: second.id },
       cookie,
     );
     let switchedCookie = readCookie(response);
     assert.equal(response.status, 303);
-    assert.equal(response.headers.get("Location"), routes.dashboard.href());
+    assert.equal(
+      response.headers.get("Location"),
+      routes.app.dashboard.href({ organizationId: second.id }),
+    );
     assert.match(
-      await (await get(router, routes.dashboard.href(), switchedCookie)).text(),
+      await (
+        await get(
+          router,
+          routes.app.dashboard.href({ organizationId: second.id }),
+          switchedCookie,
+        )
+      ).text(),
       /Second Org/,
     );
 
     let switchForm = await loadForm(
       router,
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
       switchedCookie,
     );
     let rejected = await post(
       router,
-      routes.organizations.switch.href(),
+      routes.app.organizations.switch.href(),
       { _csrf: switchForm.token, organizationId: "not-a-member" },
       switchedCookie,
     );
     assert.equal(rejected.status, 303);
     assert.equal(
       rejected.headers.get("Location"),
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
     );
     assert.ok(organizationId !== second.id);
   });
@@ -161,7 +169,7 @@ describe("organization routes", () => {
 
     let response = await post(
       router,
-      routes.organizations.invite.href({ organizationId }),
+      routes.app.settings.invite.href({ organizationId }),
       { _csrf: form.token, email: "invitee@example.com", role: "member" },
       cookie,
     );
@@ -169,12 +177,12 @@ describe("organization routes", () => {
     assert.equal(response.status, 303);
     assert.equal(
       response.headers.get("Location"),
-      routes.organizations.members.href({ organizationId }),
+      routes.app.settings.members.href({ organizationId }),
     );
 
     let members = await get(
       router,
-      routes.organizations.members.href({ organizationId }),
+      routes.app.settings.members.href({ organizationId }),
       readCookie(response),
     );
     let html = await members.text();
@@ -204,16 +212,14 @@ describe("organization routes", () => {
       }),
     );
 
-    // The member's active org is their own workspace; switch to the owner's
-    // organization so their "member" role applies to this request.
     let switchForm = await loadForm(
       router,
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
       member.cookie,
     );
     let switched = await post(
       router,
-      routes.organizations.switch.href(),
+      routes.app.organizations.switch.href(),
       { _csrf: switchForm.token, organizationId },
       member.cookie,
     );
@@ -221,15 +227,22 @@ describe("organization routes", () => {
     let inviteForm = await membersForm(router, organizationId, memberCookie);
     let denied = await post(
       router,
-      routes.organizations.invite.href({ organizationId }),
+      routes.app.settings.invite.href({ organizationId }),
       { _csrf: inviteForm.token, email: "other@example.com", role: "member" },
       memberCookie,
     );
     assert.equal(denied.status, 303);
-    assert.equal(denied.headers.get("Location"), routes.dashboard.href());
+    assert.equal(
+      denied.headers.get("Location"),
+      routes.app.dashboard.href({ organizationId }),
+    );
     assert.match(
       await (
-        await get(router, routes.dashboard.href(), readCookie(denied))
+        await get(
+          router,
+          routes.app.dashboard.href({ organizationId }),
+          readCookie(denied),
+        )
       ).text(),
       /You can't invite members\./,
     );
@@ -241,7 +254,10 @@ describe("organization routes", () => {
     let roleForm = await membersForm(router, organizationId, cookie);
     let lastOwner = await post(
       router,
-      routes.organizations.memberRole.href({ organizationId, userId: ownerId }),
+      routes.app.settings.memberRole.href({
+        organizationId,
+        userId: ownerId,
+      }),
       { _csrf: roleForm.token, role: "member" },
       cookie,
     );
@@ -266,12 +282,12 @@ describe("organization routes", () => {
 
     let switchForm = await loadForm(
       router,
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
       admin.cookie,
     );
     let switched = await post(
       router,
-      routes.organizations.switch.href(),
+      routes.app.organizations.switch.href(),
       { _csrf: switchForm.token, organizationId },
       admin.cookie,
     );
@@ -279,7 +295,7 @@ describe("organization routes", () => {
     let roleForm = await membersForm(router, organizationId, adminCookie);
     let response = await post(
       router,
-      routes.organizations.memberRole.href({
+      routes.app.settings.memberRole.href({
         organizationId,
         userId: admin.userId,
       }),
@@ -297,11 +313,10 @@ describe("organization routes", () => {
 
   it("does not render owner-row management controls for an admin", async (t) => {
     let router = await setup(t);
-    let {
-      cookie: _cookie,
-      organizationId,
-      userId: ownerId,
-    } = await signUp(router, "owner@example.com");
+    let { organizationId, userId: ownerId } = await signUp(
+      router,
+      "owner@example.com",
+    );
     let admin = await signUp(router, "admin@example.com", "Admin");
     assert.ok(
       await addMember(router.database, {
@@ -313,12 +328,12 @@ describe("organization routes", () => {
 
     let switchForm = await loadForm(
       router,
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
       admin.cookie,
     );
     let switched = await post(
       router,
-      routes.organizations.switch.href(),
+      routes.app.organizations.switch.href(),
       { _csrf: switchForm.token, organizationId },
       admin.cookie,
     );
@@ -326,7 +341,7 @@ describe("organization routes", () => {
 
     let response = await get(
       router,
-      routes.organizations.members.href({ organizationId }),
+      routes.app.settings.members.href({ organizationId }),
       adminCookie,
     );
     let html = await response.text();
@@ -345,19 +360,19 @@ describe("organization routes", () => {
     });
     let switchForm = await loadForm(
       router,
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
       cookie,
     );
     let switched = await post(
       router,
-      routes.organizations.switch.href(),
+      routes.app.organizations.switch.href(),
       { _csrf: switchForm.token, organizationId: disposable.id },
       cookie,
     );
     let activeCookie = readCookie(switched);
     let form = await loadForm(
       router,
-      routes.organizations.settingsIndex.href({
+      routes.app.settings.organization.href({
         organizationId: disposable.id,
       }),
       activeCookie,
@@ -365,7 +380,9 @@ describe("organization routes", () => {
 
     let response = await post(
       router,
-      routes.organizations.delete.href({ organizationId: disposable.id }),
+      routes.app.settings.organizationDelete.href({
+        organizationId: disposable.id,
+      }),
       { _csrf: form.token, confirm: "yes" },
       activeCookie,
     );
@@ -376,9 +393,15 @@ describe("organization routes", () => {
       ),
       false,
     );
+    let organizations = await findOrganizationsForUser(router.database, userId);
+    let fallbackOrgId = organizations[0].id;
     assert.match(
       await (
-        await get(router, routes.dashboard.href(), readCookie(response))
+        await get(
+          router,
+          routes.app.dashboard.href({ organizationId: fallbackOrgId }),
+          readCookie(response),
+        )
       ).text(),
       /Owner's workspace/,
     );
@@ -389,33 +412,37 @@ describe("organization routes", () => {
     let { cookie, organizationId } = await signUp(router, "solo@example.com");
     let form = await loadForm(
       router,
-      routes.organizations.settingsIndex.href({ organizationId }),
+      routes.app.settings.organization.href({ organizationId }),
       cookie,
     );
 
     let response = await post(
       router,
-      routes.organizations.delete.href({ organizationId }),
+      routes.app.settings.organizationDelete.href({ organizationId }),
       { _csrf: form.token, confirm: "yes" },
       cookie,
     );
     assert.equal(response.status, 303);
 
     let sessionCookie = readCookie(response);
-    let dashboard = await get(router, routes.dashboard.href(), sessionCookie);
+    let appIndex = await get(router, routes.app.index.href(), sessionCookie);
+    assert.equal(appIndex.status, 303);
+    let dashboardLocation = appIndex.headers.get("Location");
+    assert.ok(dashboardLocation);
+    let dashboard = await get(router, dashboardLocation, sessionCookie);
     assert.equal(dashboard.status, 200);
     assert.match(await dashboard.text(), /workspace/);
 
     let organizations = await get(
       router,
-      routes.organizations.index.href(),
+      routes.app.organizations.index.href(),
       sessionCookie,
     );
     assert.equal(organizations.status, 200);
     assert.doesNotMatch(organizations.headers.get("Location") ?? "", /\/login/);
   });
 
-  it("does not let org-scoped routes operate on a non-active organization", async (t) => {
+  it("activates an org the user belongs to when visiting its URL", async (t) => {
     let router = await setup(t);
     let {
       cookie,
@@ -427,45 +454,49 @@ describe("organization routes", () => {
       ownerId: userId,
     });
 
-    let settingsForm = await loadForm(
+    let response = await get(
       router,
-      routes.organizations.settingsIndex.href({ organizationId: orgA }),
+      routes.app.dashboard.href({ organizationId: orgB.id }),
       cookie,
     );
-    let rename = await post(
+    assert.equal(response.status, 200);
+    assert.match(await response.text(), /Org B/);
+
+    // /app should now resolve to org B
+    let appIndex = await get(router, routes.app.index.href(), cookie);
+    assert.equal(appIndex.status, 303);
+    assert.equal(
+      appIndex.headers.get("Location"),
+      routes.app.dashboard.href({ organizationId: orgB.id }),
+    );
+    assert.ok(orgA !== orgB.id);
+  });
+
+  it("redirects non-member org URLs to active org dashboard with a notice", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId: activeOrgId } = await signUp(
       router,
-      routes.organizations.settingsAction.href({ organizationId: orgB.id }),
-      { _csrf: settingsForm.token, name: "Renamed B" },
+      "owner@example.com",
+    );
+    let other = await signUp(router, "other@example.com", "Other");
+
+    let response = await get(
+      router,
+      routes.app.dashboard.href({ organizationId: other.organizationId }),
       cookie,
     );
-    assert.equal(rename.status, 303);
-    assert.equal(rename.headers.get("Location"), routes.dashboard.href());
+    assert.equal(response.status, 303);
+    assert.equal(
+      response.headers.get("Location"),
+      routes.app.dashboard.href({ organizationId: activeOrgId }),
+    );
+
     let dashboard = await get(
       router,
-      routes.dashboard.href(),
-      readCookie(rename),
+      routes.app.dashboard.href({ organizationId: activeOrgId }),
+      readCookie(response),
     );
     assert.match(await dashboard.text(), /That organization isn't active\./);
-
-    let deleteForm = await loadForm(
-      router,
-      routes.organizations.settingsIndex.href({ organizationId: orgA }),
-      cookie,
-    );
-    let deleted = await post(
-      router,
-      routes.organizations.delete.href({ organizationId: orgB.id }),
-      { _csrf: deleteForm.token, confirm: "yes" },
-      cookie,
-    );
-    assert.equal(deleted.status, 303);
-    assert.equal(deleted.headers.get("Location"), routes.dashboard.href());
-
-    let organizations = await findOrganizationsForUser(router.database, userId);
-    assert.ok(
-      organizations.some((org) => org.id === orgB.id && org.name === "Org B"),
-    );
-    assert.ok(organizations.some((org) => org.id === orgA));
   });
 
   it("updates organization settings", async (t) => {
@@ -473,21 +504,25 @@ describe("organization routes", () => {
     let { cookie, organizationId } = await signUp(router, "owner@example.com");
     let form = await loadForm(
       router,
-      routes.organizations.settingsIndex.href({ organizationId }),
+      routes.app.settings.organization.href({ organizationId }),
       cookie,
     );
 
     let response = await post(
       router,
-      routes.organizations.settingsAction.href({ organizationId }),
+      routes.app.settings.organizationAction.href({ organizationId }),
       { _csrf: form.token, name: "Renamed Org" },
       cookie,
     );
     assert.equal(response.status, 303);
+    assert.equal(
+      response.headers.get("Location"),
+      routes.app.settings.organization.href({ organizationId }),
+    );
     let settings = await get(
       router,
-      routes.organizations.settingsIndex.href({ organizationId }),
-      cookie,
+      routes.app.settings.organization.href({ organizationId }),
+      readCookie(response),
     );
     assert.match(await settings.text(), /Renamed Org/);
   });

@@ -134,3 +134,11 @@ export async function findUserByEmail(
     undefined
   );
 }
+
+export async function updateUserName(
+  db: Database,
+  id: string,
+  name: string,
+): Promise<User | undefined> {
+  return (await db.update(users, id, { name })) ?? undefined;
+}

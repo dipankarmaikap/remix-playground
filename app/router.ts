@@ -11,10 +11,12 @@ import { createRouter, type RouterContext } from "remix/router";
 import type { SessionStorage } from "remix/session";
 
 import controller from "./actions/controller.tsx";
+import appController from "./actions/app/controller.tsx";
 import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
 import organizationsController from "./actions/organizations/controller.tsx";
 import registerController from "./actions/register/controller.tsx";
+import settingsController from "./actions/settings/controller.tsx";
 import { assets } from "./assets.ts";
 import { appConfig } from "./config.ts";
 import { resolveIdentity, type AuthIdentity } from "./data/identity.ts";
@@ -92,9 +94,11 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   });
 
   router.map(routes, controller);
+  router.map(routes.app, appController);
+  router.map(routes.app.settings, settingsController);
+  router.map(routes.app.organizations, organizationsController);
   router.map(routes.login, loginController);
   router.map(routes.register, registerController);
-  router.map(routes.organizations, organizationsController);
   router.map(routes.invitations, invitationsController);
 
   return Object.assign(router, { rateLimiter });

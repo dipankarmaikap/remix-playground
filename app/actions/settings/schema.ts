@@ -3,16 +3,11 @@ import * as f from "remix/data-schema/form-data";
 
 import { isInvitableRole, isRole } from "../../data/rbac.ts";
 import { emailField } from "../../utils/schema/email.ts";
+import { nameField } from "../../utils/schema/name.ts";
 
-const nameField = f.field(
-  s
-    .string()
-    .transform((value) => value.trim())
-    .refine((value) => value.length > 0, "Enter a name")
-    .refine((value) => value.length <= 80, "Keep the name under 80 characters"),
-);
+export const profileForm = f.object({ name: nameField() });
 
-export const organizationForm = f.object({ name: nameField });
+export const organizationForm = f.object({ name: nameField() });
 
 export const invitationForm = f.object({
   email: emailField(),

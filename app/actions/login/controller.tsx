@@ -93,7 +93,11 @@ export default createController(routes.login, {
       let destination =
         typeof pendingInvitation === "string"
           ? routes.invitations.show.href({ token: pendingInvitation })
-          : routes.dashboard.href();
+          : identity
+            ? routes.app.dashboard.href({
+                organizationId: identity.organization.id,
+              })
+            : routes.app.index.href();
       session.unset("invitationToken");
       return redirect(destination, {
         status: 303,

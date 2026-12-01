@@ -22,6 +22,12 @@ describe("dashboard navigation", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
 
+    let match = new URL(page.url()).pathname.match(
+      /^\/app\/([^/]+)\/dashboard$/,
+    );
+    assert.ok(match, "expected an org-scoped dashboard URL");
+    let organizationId = match[1];
+
     let sidebar = page.getByRole("navigation", { name: "Primary" });
     assert.equal(
       await sidebar
@@ -32,7 +38,10 @@ describe("dashboard navigation", () => {
 
     await sidebar.getByRole("link", { name: "Settings" }).click();
     await page.getByRole("heading", { name: "Settings" }).waitFor();
-    assert.equal(new URL(page.url()).pathname, routes.settings.href());
+    assert.equal(
+      new URL(page.url()).pathname,
+      routes.app.settings.profile.href({ organizationId }),
+    );
     assert.equal(
       await sidebar
         .getByRole("link", { name: "Settings" })
@@ -42,7 +51,10 @@ describe("dashboard navigation", () => {
 
     await sidebar.getByRole("link", { name: "Dashboard" }).click();
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-    assert.equal(new URL(page.url()).pathname, routes.dashboard.href());
+    assert.equal(
+      new URL(page.url()).pathname,
+      routes.app.dashboard.href({ organizationId }),
+    );
 
     await page.getByRole("button", { name: "Sign out" }).click();
     await page.getByRole("heading", { name: "Remix Playground" }).waitFor();

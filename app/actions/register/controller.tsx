@@ -66,7 +66,7 @@ export default createController(routes.register, {
         typeof pendingInvitation === "string"
           ? routes.invitations.show.href({ token: pendingInvitation })
           : identity
-            ? routes.app.dashboard.href({
+            ? routes.app.dashboard.index.href({
                 organizationId: identity.organization.id,
               })
             : routes.app.index.href();

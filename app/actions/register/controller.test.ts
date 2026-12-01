@@ -61,7 +61,7 @@ describe("register route", () => {
     );
     assert.equal(
       response.headers.get("Location"),
-      routes.app.dashboard.href({ organizationId: organizations[0].id }),
+      routes.app.dashboard.index.href({ organizationId: organizations[0].id }),
     );
   });
 

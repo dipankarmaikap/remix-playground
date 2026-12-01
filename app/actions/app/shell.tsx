@@ -1,15 +1,15 @@
 import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
-import type { UserOrganization } from "../data/organizations.ts";
-import { roleLabel } from "../data/rbac.ts";
-import type { AuthIdentity } from "../data/identity.ts";
-import type { Organization, User } from "../data/tables.ts";
-import { routes } from "../routes.ts";
-import { focusRingStyle, media, theme } from "../ui/styles.ts";
-import { SignOutForm } from "../ui/sign-out-form.tsx";
-import { Document } from "./document.tsx";
-import { Logo } from "./ui/logo.tsx";
+import type { UserOrganization } from "../../data/organizations.ts";
+import { roleLabel } from "../../data/rbac.ts";
+import type { AuthIdentity } from "../../data/identity.ts";
+import type { Organization, User } from "../../data/tables.ts";
+import { routes } from "../../routes.ts";
+import { focusRingStyle, media, theme } from "../../ui/styles.ts";
+import { SignOutForm } from "../../ui/sign-out-form.tsx";
+import { Document } from "../document.tsx";
+import { Logo } from "../../ui/logo.tsx";
 
 export interface AppShellProps {
   children?: RemixNode;
@@ -288,7 +288,7 @@ export function AppShell(handle: Handle<AppShellProps>) {
               <ul mix={navListStyle}>
                 <li>
                   <a
-                    href={routes.app.dashboard.href({
+                    href={routes.app.dashboard.index.href({
                       organizationId: organization.id,
                     })}
                     aria-current={current === "dashboard" ? "page" : undefined}
@@ -299,7 +299,7 @@ export function AppShell(handle: Handle<AppShellProps>) {
                 </li>
                 <li>
                   <a
-                    href={routes.app.settings.profile.href({
+                    href={routes.app.settings.profile.index.href({
                       organizationId: organization.id,
                     })}
                     aria-current={current === "settings" ? "page" : undefined}

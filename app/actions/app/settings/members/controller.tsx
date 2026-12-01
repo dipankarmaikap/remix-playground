@@ -1,4 +1,3 @@
-import { completeAuth } from "remix/auth";
 import type { RemixNode } from "remix/component";
 import type { Database } from "remix/data-table";
 import * as s from "remix/data-schema";
@@ -6,55 +5,42 @@ import type { Issue } from "remix/data-schema";
 import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
-import { Session } from "remix/session";
+import type { Session } from "remix/session";
 
-import type { AuthIdentity } from "../../data/identity.ts";
-import { resolveIdentity } from "../../data/identity.ts";
+import { appConfig } from "../../../../config.ts";
+import type { AuthIdentity } from "../../../../data/identity.ts";
 import {
   cancelInvitation,
   cancelPendingInvitationsForEmail,
   createInvitation,
   listPendingInvitations,
-} from "../../data/invitations.ts";
+} from "../../../../data/invitations.ts";
 import {
   countOwners,
   findMembership,
   listMembers,
   removeMember,
   updateMemberRole,
-} from "../../data/memberships.ts";
-import {
-  deleteOrganization,
-  updateOrganizationName,
-} from "../../data/organizations.ts";
+} from "../../../../data/memberships.ts";
 import {
   canManageRole,
   hasPermission,
   isInvitableRole,
   isRole,
-} from "../../data/rbac.ts";
-import { findUserById, updateUserName } from "../../data/users.ts";
+} from "../../../../data/rbac.ts";
+import { findUserById } from "../../../../data/users.ts";
 import {
   requireAccount,
   requireOrganization,
   requirePermission,
-} from "../../middleware/authorization.ts";
-import { appConfig } from "../../config.ts";
-import { routes } from "../../routes.ts";
-import { readText } from "../../utils/form-data/read-text.ts";
-import { NO_STORE } from "../../utils/response-headers.ts";
-import { shellProps } from "../app-shell.tsx";
-import {
-  MembersPage,
-  OrganizationSettingsPage,
-  ProfileSettingsPage,
-} from "./page.tsx";
-import {
-  invitationForm,
-  memberRoleForm,
-  organizationForm,
-  profileForm,
-} from "./schema.ts";
+} from "../../../../middleware/authorization.ts";
+import { routes } from "../../../../routes.ts";
+import { readText } from "../../../../utils/form-data/read-text.ts";
+import { NO_STORE } from "../../../../utils/response-headers.ts";
+import { readNotice } from "../../../read-notice.ts";
+import { shellProps } from "../../shell.tsx";
+import { MembersPage } from "./page.tsx";
+import { invitationForm, memberRoleForm } from "./schema.ts";
 
 interface RenderContext {
   db: Database;
@@ -62,13 +48,8 @@ interface RenderContext {
   render: (node: RemixNode, init?: ResponseInit) => Response;
 }
 
-function readNotice(session: Session): string | undefined {
-  let value = session.get("notice");
-  return typeof value === "string" ? value : undefined;
-}
-
 function membersHref(organizationId: string) {
-  return routes.app.settings.members.href({ organizationId });
+  return routes.app.settings.members.index.href({ organizationId });
 }
 
 function failWithNotice(
@@ -117,50 +98,13 @@ async function renderMembers<C extends RenderContext>(
   );
 }
 
-export default createController(routes.app.settings, {
+export default createController(routes.app.settings.members, {
   middleware: [
     requireAccount("Sign in to view your settings."),
     requireOrganization("That organization isn't active."),
   ],
   actions: {
-    profile(context) {
-      let identity = context.auth.identity;
-      return context.render(
-        <ProfileSettingsPage
-          {...shellProps(identity, getCsrfToken(context))}
-          notice={readNotice(context.session)}
-        />,
-        { headers: NO_STORE },
-      );
-    },
-
-    async profileAction(context) {
-      let identity = context.auth.identity;
-      let parsed = s.parseSafe(profileForm, context.formData);
-
-      if (!parsed.success) {
-        return context.render(
-          <ProfileSettingsPage
-            {...shellProps(identity, getCsrfToken(context))}
-            values={{ name: readText(context.formData, "name") }}
-            issues={parsed.issues}
-            notice={readNotice(context.session)}
-          />,
-          { status: 400, headers: NO_STORE },
-        );
-      }
-
-      await updateUserName(context.db, identity.id, parsed.value.name);
-      context.session.flash("notice", "Profile saved.");
-      return redirect(
-        routes.app.settings.profile.href({
-          organizationId: identity.organization.id,
-        }),
-        { status: 303, headers: NO_STORE },
-      );
-    },
-
-    members: {
+    index: {
       middleware: [
         requirePermission("members:read", "You can't view members."),
       ],
@@ -341,101 +285,6 @@ export default createController(routes.app.settings, {
         }
         context.session.flash("notice", "Member removed.");
         return redirect(membersHref(organizationId), {
-          status: 303,
-          headers: NO_STORE,
-        });
-      },
-    },
-
-    organization: {
-      middleware: [
-        requirePermission(
-          "organization:update",
-          "You can't edit organization settings.",
-        ),
-      ],
-      async handler(context) {
-        let identity = context.auth.identity;
-        return context.render(
-          <OrganizationSettingsPage
-            {...shellProps(identity, getCsrfToken(context))}
-            notice={readNotice(context.session)}
-            canDelete={hasPermission(identity.role, "organization:delete")}
-          />,
-          { headers: NO_STORE },
-        );
-      },
-    },
-
-    organizationAction: {
-      middleware: [
-        requirePermission(
-          "organization:update",
-          "You can't edit organization settings.",
-        ),
-      ],
-      async handler(context) {
-        let identity = context.auth.identity;
-        let organizationId = identity.organization.id;
-        let parsed = s.parseSafe(organizationForm, context.formData);
-
-        if (!parsed.success) {
-          return context.render(
-            <OrganizationSettingsPage
-              {...shellProps(identity, getCsrfToken(context))}
-              values={{ name: readText(context.formData, "name") }}
-              issues={parsed.issues}
-              notice={readNotice(context.session)}
-              canDelete={hasPermission(identity.role, "organization:delete")}
-            />,
-            { status: 400, headers: NO_STORE },
-          );
-        }
-
-        await updateOrganizationName(
-          context.db,
-          organizationId,
-          parsed.value.name,
-        );
-        context.session.flash("notice", "Organization settings saved.");
-        return redirect(
-          routes.app.settings.organization.href({ organizationId }),
-          { status: 303, headers: NO_STORE },
-        );
-      },
-    },
-
-    organizationDelete: {
-      middleware: [
-        requirePermission(
-          "organization:delete",
-          "Only owners can delete organizations.",
-        ),
-      ],
-      async handler(context) {
-        let identity = context.auth.identity;
-        let organizationId = identity.organization.id;
-        if (readText(context.formData, "confirm") !== "yes") {
-          context.session.flash("notice", "Confirm the deletion first.");
-          return redirect(
-            routes.app.settings.organization.href({ organizationId }),
-            { status: 303, headers: NO_STORE },
-          );
-        }
-
-        await deleteOrganization(context.db, organizationId);
-        let nextIdentity = await resolveIdentity(context.db, identity.id);
-        let session = completeAuth(context);
-        if (nextIdentity) {
-          session.set("auth", {
-            userId: identity.id,
-            organizationId: nextIdentity.organization.id,
-          });
-        } else {
-          session.unset("auth");
-        }
-        session.flash("notice", "Organization deleted.");
-        return redirect(routes.app.organizations.index.href(), {
           status: 303,
           headers: NO_STORE,
         });

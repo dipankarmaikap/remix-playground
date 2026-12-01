@@ -42,7 +42,9 @@ export function requirePermission(
       let session = context.get(Session);
       session?.flash("notice", message);
       return redirect(
-        routes.app.dashboard.href({ organizationId: identity.organization.id }),
+        routes.app.dashboard.index.href({
+          organizationId: identity.organization.id,
+        }),
         {
           status: 303,
           headers: NO_STORE,
@@ -73,7 +75,9 @@ export function requireOrganization(message: string): Middleware<{
       let session = context.get(Session);
       session?.flash("notice", message);
       return redirect(
-        routes.app.dashboard.href({ organizationId: identity.organization.id }),
+        routes.app.dashboard.index.href({
+          organizationId: identity.organization.id,
+        }),
         { status: 303, headers: NO_STORE },
       );
     }

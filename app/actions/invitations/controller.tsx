@@ -110,7 +110,7 @@ export default createController(routes.invitations, {
             : "You're already a member.",
         );
         return redirect(
-          routes.app.dashboard.href({
+          routes.app.dashboard.index.href({
             organizationId: invitation.organization_id,
           }),
           {

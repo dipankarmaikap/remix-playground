@@ -1,5 +1,5 @@
 import { css, type Handle } from "remix/component";
-import { theme } from "../../ui/public/theme.ts";
+import { theme } from "./public/theme.ts";
 
 const brandStyle = css({
   color: theme.color["gray-900"],

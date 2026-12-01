@@ -6,7 +6,7 @@ Local email/password auth app scaffolded with `remix new`. The notes below cover
 
 - Load the `remix` skill for the Remix mental model and for finding guides/API READMEs through `node_modules/remix/INDEX.md`. Load `modern-web-guidance` first for anything involving HTML, CSS, or client-side JS — web APIs and best practices change fast.
 - `npm run hmr` gives live server and browser updates; `npm run dev` only restarts the server. Run `npm run test:install` once on a fresh checkout before `npm test`, which drives Chromium. Keep typechecking separate with `npm run typecheck`.
-- Top-level route actions live in `app/actions/controller.tsx`; nested route maps get their own `app/actions/<route-key>/controller.tsx` (see `login/` and `register/`, which also colocate their form pages and schemas).
+- Top-level route actions live in `app/actions/controller.tsx`; nested route maps get their own `<route-key>/controller.tsx` (see `login/` and `register/`, which also colocate their form pages and schemas). The authenticated area under `app/actions/app/` mirrors the `routes.app` tree, so `dashboard/`, `organizations/`, and `settings/{profile,organization,members}/` each own their controller and page.
 - Colocated `public/` directories mark browser-reachable source — keep secrets and trusted server logic out of them.
 - `app/data/tables.ts` keeps password hashes out of the public user row; preserve that boundary.
 - Tests share `test/router.ts` (isolated in-memory SQLite and session storage) and `test/utils.ts` (request helpers). Playwright user journeys live in `test/e2e/`, one file per flow.

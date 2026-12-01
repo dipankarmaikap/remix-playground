@@ -1,7 +1,7 @@
 import * as assert from "remix/assert";
 import { describe, it, type TestContext } from "remix/test";
 
-import { createTestRouter } from "../../../test/router.ts";
+import { createTestRouter } from "../../../../test/router.ts";
 import {
   get,
   loadForm,
@@ -9,11 +9,11 @@ import {
   readCookie,
   registerAccount,
   type TestRouter,
-} from "../../../test/utils.ts";
-import { addMember } from "../../data/memberships.ts";
-import { findOrganizationsForUser } from "../../data/organizations.ts";
-import { findUserByEmail } from "../../data/users.ts";
-import { routes } from "../../routes.ts";
+} from "../../../../test/utils.ts";
+import { addMember } from "../../../data/memberships.ts";
+import { findOrganizationsForUser } from "../../../data/organizations.ts";
+import { findUserByEmail } from "../../../data/users.ts";
+import { routes } from "../../../routes.ts";
 
 async function setup(t: TestContext): Promise<TestRouter> {
   let router = await createTestRouter(t);
@@ -43,25 +43,25 @@ describe("settings routes", () => {
     let { cookie, organizationId } = await signUp(router, "ada@example.com");
     let form = await loadForm(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       cookie,
     );
 
     let response = await post(
       router,
-      routes.app.settings.profileAction.href({ organizationId }),
+      routes.app.settings.profile.action.href({ organizationId }),
       { _csrf: form.token, name: "Ada Byron" },
       cookie,
     );
     assert.equal(response.status, 303);
     assert.equal(
       response.headers.get("Location"),
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
     );
 
     let page = await get(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       readCookie(response),
     );
     let html = await page.text();
@@ -97,7 +97,7 @@ describe("settings routes", () => {
 
     let response = await get(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       memberCookie,
     );
     let html = await response.text();
@@ -109,13 +109,13 @@ describe("settings routes", () => {
 
     let orgSettings = await get(
       router,
-      routes.app.settings.organization.href({ organizationId }),
+      routes.app.settings.organization.index.href({ organizationId }),
       memberCookie,
     );
     assert.equal(orgSettings.status, 303);
     assert.equal(
       orgSettings.headers.get("Location"),
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
     );
   });
 
@@ -125,7 +125,7 @@ describe("settings routes", () => {
 
     let ownerPage = await get(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       cookie,
     );
     assert.match(await ownerPage.text(), />Organization<\/a>/);
@@ -151,7 +151,7 @@ describe("settings routes", () => {
     );
     let adminPage = await get(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       readCookie(switched),
     );
     assert.match(await adminPage.text(), />Organization<\/a>/);

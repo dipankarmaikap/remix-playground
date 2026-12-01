@@ -12,11 +12,15 @@ import type { SessionStorage } from "remix/session";
 
 import controller from "./actions/controller.tsx";
 import appController from "./actions/app/controller.tsx";
+import dashboardController from "./actions/app/dashboard/controller.tsx";
+import organizationsController from "./actions/app/organizations/controller.tsx";
+import newOrganizationController from "./actions/app/organizations/new/controller.tsx";
+import membersController from "./actions/app/settings/members/controller.tsx";
+import organizationSettingsController from "./actions/app/settings/organization/controller.tsx";
+import profileController from "./actions/app/settings/profile/controller.tsx";
 import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
-import organizationsController from "./actions/organizations/controller.tsx";
 import registerController from "./actions/register/controller.tsx";
-import settingsController from "./actions/settings/controller.tsx";
 import { assets } from "./assets.ts";
 import { appConfig } from "./config.ts";
 import { resolveIdentity, type AuthIdentity } from "./data/identity.ts";
@@ -95,8 +99,12 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
 
   router.map(routes, controller);
   router.map(routes.app, appController);
-  router.map(routes.app.settings, settingsController);
+  router.map(routes.app.dashboard, dashboardController);
   router.map(routes.app.organizations, organizationsController);
+  router.map(routes.app.organizations.new, newOrganizationController);
+  router.map(routes.app.settings.profile, profileController);
+  router.map(routes.app.settings.organization, organizationSettingsController);
+  router.map(routes.app.settings.members, membersController);
   router.map(routes.login, loginController);
   router.map(routes.register, registerController);
   router.map(routes.invitations, invitationsController);

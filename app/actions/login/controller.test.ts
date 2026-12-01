@@ -40,7 +40,7 @@ async function signIn(
   let organizationId = organizations[0].id;
   assert.equal(
     response.headers.get("Location"),
-    routes.app.dashboard.href({ organizationId }),
+    routes.app.dashboard.index.href({ organizationId }),
   );
   assert.match(response.headers.get("Cache-Control") ?? "", /no-store/);
   return { cookie: readCookie(response), organizationId };
@@ -208,7 +208,7 @@ describe("login route", () => {
     );
     let dashboard = await get(
       router,
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
       cookie,
     );
     let html = await dashboard.text();

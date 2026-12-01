@@ -123,7 +123,7 @@ describe("invitation routes", () => {
     assert.equal(response.status, 303);
     assert.equal(
       response.headers.get("Location"),
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
     );
 
     let invitee = await findUserByEmail(router.database, "invitee@example.com");
@@ -134,7 +134,7 @@ describe("invitation routes", () => {
     );
     let dashboard = await get(
       router,
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
       readCookie(response),
     );
     assert.match(await dashboard.text(), /Owner's workspace/);

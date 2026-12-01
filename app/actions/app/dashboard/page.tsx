@@ -1,7 +1,7 @@
 import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
-import { routes } from "../../routes.ts";
+import { routes } from "../../../routes.ts";
 import {
   detailRowStyle,
   detailsStyle,
@@ -9,10 +9,9 @@ import {
   detailValueStyle,
   focusRingStyle,
   linkStyle,
-  messageStyle,
-} from "../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../app-shell.tsx";
-import { FocusNotice } from "../public/focus-notice.tsx";
+} from "../../../ui/styles.ts";
+import { AppShell, type AppShellProps } from "../shell.tsx";
+import { Notice } from "../../../ui/notice.tsx";
 
 export type DashboardPageProps = Omit<AppShellProps, "current" | "heading"> & {
   notice?: string;
@@ -33,20 +32,7 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
         current="dashboard"
         csrfToken={csrfToken}
       >
-        {notice ? (
-          <>
-            <p
-              role="status"
-              data-flash-notice
-              tabIndex={-1}
-              data-tone="notice"
-              mix={messageStyle}
-            >
-              {notice}
-            </p>
-            <FocusNotice />
-          </>
-        ) : null}
+        <Notice notice={notice} />
         <dl mix={detailsStyle}>
           <div mix={detailRowStyle}>
             <dt mix={detailTermStyle}>Organization</dt>
@@ -73,7 +59,7 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
           })}
         >
           <a
-            href={routes.app.settings.profile.href({
+            href={routes.app.settings.profile.index.href({
               organizationId: organization.id,
             })}
             mix={[linkStyle, focusRingStyle]}

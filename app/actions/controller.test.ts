@@ -39,7 +39,7 @@ async function register(
   let organizations = await findOrganizationsForUser(router.database, user.id);
   assert.equal(
     response.headers.get("Location"),
-    routes.app.dashboard.href({ organizationId: organizations[0].id }),
+    routes.app.dashboard.index.href({ organizationId: organizations[0].id }),
   );
   assert.match(response.headers.get("Cache-Control") ?? "", /no-store/);
   return { cookie: readCookie(response), organizationId: organizations[0].id };
@@ -202,7 +202,7 @@ describe("dashboard route", () => {
 
     let response = await get(
       router,
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
       cookie,
     );
     assert.equal(response.status, 303);
@@ -215,7 +215,7 @@ describe("dashboard route", () => {
 
     let response = await get(
       router,
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
       cookie,
     );
     let html = await response.text();
@@ -227,7 +227,7 @@ describe("dashboard route", () => {
     assert.match(
       html,
       new RegExp(
-        `href="${routes.app.settings.profile.href({ organizationId })}"`,
+        `href="${routes.app.settings.profile.index.href({ organizationId })}"`,
       ),
     );
   });
@@ -240,7 +240,7 @@ describe("settings route", () => {
 
     let gated = await get(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
     );
     assert.equal(gated.status, 303);
     assert.equal(gated.headers.get("Location"), routes.login.index.href());
@@ -263,7 +263,7 @@ describe("settings route", () => {
 
     let response = await get(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       cookie,
     );
     let html = await response.text();
@@ -274,12 +274,14 @@ describe("settings route", () => {
     assert.match(html, /aria-current="page"[^>]*>Profile</);
     assert.match(
       html,
-      new RegExp(`href="${routes.app.dashboard.href({ organizationId })}"`),
+      new RegExp(
+        `href="${routes.app.dashboard.index.href({ organizationId })}"`,
+      ),
     );
 
     let form = await loadForm(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       cookie,
     );
     assert.ok(form.token, "expected a CSRF token");
@@ -290,7 +292,7 @@ describe("settings route", () => {
     let { cookie, organizationId } = await register(router, "ada@example.com");
     let form = await loadForm(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       cookie,
     );
 
@@ -305,7 +307,7 @@ describe("settings route", () => {
     assert.equal(response.headers.get("Location"), routes.home.href());
     let gated = await get(
       router,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
       readCookie(response),
     );
     assert.equal(gated.status, 303);
@@ -318,7 +320,7 @@ describe("logout route", () => {
     let { cookie, organizationId } = await register(router, "ada@example.com");
     let dashboardForm = await loadForm(
       router,
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
       cookie,
     );
 
@@ -341,7 +343,7 @@ describe("logout route", () => {
 
     let gated = await get(
       router,
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
       readCookie(response),
     );
     assert.equal(gated.status, 303);

@@ -40,7 +40,7 @@ describe("dashboard navigation", () => {
     await page.getByRole("heading", { name: "Settings" }).waitFor();
     assert.equal(
       new URL(page.url()).pathname,
-      routes.app.settings.profile.href({ organizationId }),
+      routes.app.settings.profile.index.href({ organizationId }),
     );
     assert.equal(
       await sidebar
@@ -53,7 +53,7 @@ describe("dashboard navigation", () => {
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
     assert.equal(
       new URL(page.url()).pathname,
-      routes.app.dashboard.href({ organizationId }),
+      routes.app.dashboard.index.href({ organizationId }),
     );
 
     await page.getByRole("button", { name: "Sign out" }).click();

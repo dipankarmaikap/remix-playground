@@ -8,8 +8,11 @@ import {
   hasSessionCookie,
   loadForm,
   post,
+  readCookie,
   type TestRouter,
 } from "../../../test/utils.ts";
+import { findOrganizationsForUser } from "../../data/organizations.ts";
+import { findUserByEmail } from "../../data/users.ts";
 import { routes } from "../../routes.ts";
 
 async function setup(t: TestContext): Promise<TestRouter> {
@@ -31,6 +34,35 @@ describe("register route", () => {
     assert.match(html, /maxlength="254"/);
     assert.match(html, /maxlength="1024"/);
     assert.match(html, />Create account</);
+  });
+
+  it("registers and lands on the org dashboard", async (t) => {
+    let router = await setup(t);
+    let form = await loadForm(router, routes.register.index.href());
+
+    let response = await post(
+      router,
+      routes.register.action.href(),
+      {
+        _csrf: form.token,
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        password: "correct-horse-battery-staple",
+      },
+      form.cookie,
+    );
+
+    assert.equal(response.status, 303);
+    let user = await findUserByEmail(router.database, "ada@example.com");
+    assert.ok(user);
+    let organizations = await findOrganizationsForUser(
+      router.database,
+      user.id,
+    );
+    assert.equal(
+      response.headers.get("Location"),
+      routes.app.dashboard.index.href({ organizationId: organizations[0].id }),
+    );
   });
 
   it("returns 400 with field messages for an invalid email and a 7-character password", async (t) => {
@@ -87,8 +119,6 @@ describe("register route", () => {
 
   it("rejects a POST without _csrf with 403 and no session cookie", async (t) => {
     let router = await setup(t);
-    // Send the form's session cookie so the only problem is the missing token;
-    // a CSRF rejection must not mint or authenticate a session.
     let form = await loadForm(router, routes.register.index.href());
 
     let response = await post(
@@ -108,7 +138,7 @@ describe("register route", () => {
       "a rejected POST must not set a session cookie",
     );
 
-    let gated = await get(router, routes.dashboard.href(), form.cookie);
+    let gated = await get(router, routes.app.index.href(), form.cookie);
     assert.equal(
       gated.status,
       303,
@@ -116,7 +146,7 @@ describe("register route", () => {
     );
   });
 
-  it("returns a generic 409 for a duplicate email", async (t) => {
+  it("returns a generic 400 for a duplicate email", async (t) => {
     let router = await setup(t);
     let email = "ada@example.com";
 
@@ -148,7 +178,7 @@ describe("register route", () => {
     );
     let html = await response.text();
 
-    assert.equal(response.status, 409);
+    assert.equal(response.status, 400);
     assert.match(
       html,
       /We couldn.t create your account\. Check your details and try again\./,

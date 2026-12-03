@@ -1,5 +1,5 @@
-import type { Database } from "remix/data-table";
 import type { Cookie } from "remix/cookie";
+import type { Database } from "remix/data-table";
 import { auth, createSessionAuthScheme } from "remix/middleware/auth";
 import { compression } from "remix/middleware/compression";
 import { formData } from "remix/middleware/form-data";
@@ -11,12 +11,19 @@ import { createRouter, type RouterContext } from "remix/router";
 import type { SessionStorage } from "remix/session";
 
 import controller from "./actions/controller.tsx";
+import appController from "./actions/app/controller.tsx";
+import dashboardController from "./actions/app/dashboard/controller.tsx";
+import organizationsController from "./actions/app/organizations/controller.tsx";
+import newOrganizationController from "./actions/app/organizations/new/controller.tsx";
+import membersController from "./actions/app/settings/members/controller.tsx";
+import organizationSettingsController from "./actions/app/settings/organization/controller.tsx";
+import profileController from "./actions/app/settings/profile/controller.tsx";
+import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
 import registerController from "./actions/register/controller.tsx";
 import { assets } from "./assets.ts";
 import { appConfig } from "./config.ts";
-import { findUserById } from "./data/users.ts";
-import type { User } from "./data/tables.ts";
+import { resolveIdentity, type AuthIdentity } from "./data/identity.ts";
 import { csrfForUnsafeRequests } from "./middleware/csrf.ts";
 import { databaseContext, loadDatabase } from "./middleware/database.ts";
 import {
@@ -28,6 +35,12 @@ import {
   sessionCookie as defaultSessionCookie,
   sessionStorage as defaultSessionStorage,
 } from "./session/index.ts";
+import { redactInvitationTokens } from "./utils/logging.ts";
+
+interface SessionAuth {
+  userId: string;
+  organizationId?: string;
+}
 
 export interface CreateAppRouterOptions {
   /** Rate-limit configuration for /login and /register. */
@@ -48,7 +61,13 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
 
   let router = createRouter({
     middleware: [
-      logger(),
+      logger({
+        // Invitation links are bearer tokens; strip them before they reach
+        // stdout or a proxy's access log.
+        log(message) {
+          console.log(redactInvitationTokens(message));
+        },
+      }),
       compression(),
       staticFiles("./public", {
         index: false,
@@ -61,16 +80,15 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
       session(sessionCookie, sessionStorage),
       auth({
         schemes: [
-          createSessionAuthScheme<User, { userId: string }>({
+          createSessionAuthScheme<AuthIdentity, SessionAuth>({
             read(currentSession) {
-              return currentSession.get("auth") as { userId: string } | null;
+              return currentSession.get("auth") as SessionAuth | null;
             },
             async verify(value, context) {
-              return (
-                (await findUserById(
-                  context.get(databaseContext),
-                  value.userId,
-                )) ?? null
+              return resolveIdentity(
+                context.get(databaseContext),
+                value.userId,
+                value.organizationId,
               );
             },
             invalidate(currentSession) {
@@ -87,15 +105,23 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   });
 
   router.map(routes, controller);
+  router.map(routes.app, appController);
+  router.map(routes.app.dashboard, dashboardController);
+  router.map(routes.app.organizations, organizationsController);
+  router.map(routes.app.organizations.new, newOrganizationController);
+  router.map(routes.app.settings.profile, profileController);
+  router.map(routes.app.settings.organization, organizationSettingsController);
+  router.map(routes.app.settings.members, membersController);
   router.map(routes.login, loginController);
   router.map(routes.register, registerController);
+  router.map(routes.invitations, invitationsController);
 
   return Object.assign(router, { rateLimiter });
 }
 
 export const router = createAppRouter();
 
-type AppContext = RouterContext<typeof router>;
+export type AppContext = RouterContext<typeof router>;
 
 declare module "remix" {
   interface RouterTypes {

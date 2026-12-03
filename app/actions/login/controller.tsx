@@ -8,6 +8,8 @@ import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
 
+import { resolveIdentity } from "../../data/identity.ts";
+import { ensurePersonalOrganization } from "../../data/organizations.ts";
 import { verifyCredentials as verifyUserCredentials } from "../../data/users.ts";
 import { databaseContext } from "../../middleware/database.ts";
 import { routes } from "../../routes.ts";
@@ -81,9 +83,30 @@ export default createController(routes.login, {
         );
       }
 
+      let identity = await resolveIdentity(context.db, user.id);
+      if (!identity) {
+        // A legacy account created before personal organizations existed can
+        // repair itself during the login POST instead of on every GET.
+        await ensurePersonalOrganization(context.db, user);
+        identity = await resolveIdentity(context.db, user.id);
+      }
       let session = completeAuth(context);
-      session.set("auth", { userId: user.id });
-      return redirect(routes.dashboard.href(), {
+      session.set("auth", {
+        userId: user.id,
+        organizationId: identity?.organization.id,
+      });
+
+      let pendingInvitation = session.get("invitationToken");
+      let destination =
+        typeof pendingInvitation === "string"
+          ? routes.invitations.show.href({ token: pendingInvitation })
+          : identity
+            ? routes.app.dashboard.index.href({
+                organizationId: identity.organization.id,
+              })
+            : routes.app.index.href();
+      session.unset("invitationToken");
+      return redirect(destination, {
         status: 303,
         headers: NO_STORE,
       });

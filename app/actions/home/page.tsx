@@ -42,7 +42,7 @@ export function HomePage(handle: Handle<HomePageProps>) {
           {user ? (
             <>
               <a
-                href={routes.dashboard.href()}
+                href={routes.app.index.href()}
                 mix={[linkStyle, focusRingStyle]}
               >
                 Dashboard

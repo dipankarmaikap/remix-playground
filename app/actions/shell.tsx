@@ -23,7 +23,7 @@ const pageStyle = css({
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  background: theme.color["gray-200"],
+  background: theme.color["gray-100"],
   color: theme.color["gray-900"],
   fontFamily: theme.font.family.base,
   lineHeight: theme.font.lineHeight.normal,
@@ -43,8 +43,8 @@ const cardStyle = css({
   borderRadius: theme.radius.lg,
   // The card boundary is perceivable, not purely decorative: use the same
   // 3:1 control token so the border stays clearly visible.
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  background: theme.color["gray-100"],
+  border: `${theme.border.width} solid ${theme.color["gray-200"]}`,
+  background: theme.color.white,
   [media.maxSm]: {
     paddingBlock: theme.spacing["6"],
     paddingInline: theme.spacing["5"],

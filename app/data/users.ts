@@ -6,8 +6,8 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import type { Database } from "remix/data-table";
-import { sql } from "remix/data-table";
 
+import { insertPersonalOrganization } from "./organizations.ts";
 import {
   passwordCredentials,
   userPassword,
@@ -28,7 +28,7 @@ const scrypt = promisify(scryptCallback) as (
 const DUMMY_PASSWORD_HASH =
   "00000000000000000000000000000000:9a866a2a3782460000f15e0a792196c83e317d02bf77fffe1db3098e9661fd99a7f4697f33a5f6f9cd07109a77108b52e9626aa7d63dc695619d2b0b90d3f372";
 
-function normalizeEmail(email: string): string {
+export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
@@ -64,22 +64,29 @@ export async function createUser(
   };
   let passwordHash = await hashPassword(input.password);
 
-  // The two tables must move together: a user without credentials could never
-  // sign in, and credentials without a user would be orphaned. ON CONFLICT DO
-  // NOTHING keeps duplicate emails a normal result while the unique constraint
-  // in the migration remains the final authority.
+  // User, credentials, personal organization and owner membership move
+  // together: a user without any organization has no tenancy context, and an
+  // organization without an owner would be unmanageable. The upsert targets the
+  // email unique index with an empty update, which the builder compiles to
+  // `on conflict do nothing`: a duplicate email stays a normal result while the
+  // unique constraint in the migration remains the final authority.
   let created = await db.transaction(async (tx) => {
-    let inserted = await tx.exec(sql`
-      insert into users (id, name, email, created_at)
-      values (${user.id}, ${user.name}, ${user.email}, ${user.created_at})
-      on conflict(email) do nothing
-    `);
+    let inserted = await tx.query(users).upsert(user, {
+      conflictTarget: ["email"],
+      update: {},
+    });
     if (inserted.affectedRows === 0) return false;
 
     await tx.create(passwordCredentials, {
       user_id: user.id,
       password_hash: passwordHash,
     });
+
+    await insertPersonalOrganization(
+      tx,
+      { id: user.id, name: user.name },
+      user.created_at,
+    );
     return true;
   });
 
@@ -115,4 +122,22 @@ export async function findUserById(
   id: string,
 ): Promise<User | undefined> {
   return (await db.find(users, id)) ?? undefined;
+}
+
+export async function findUserByEmail(
+  db: Database,
+  email: string,
+): Promise<User | undefined> {
+  return (
+    (await db.findOne(users, { where: { email: normalizeEmail(email) } })) ??
+    undefined
+  );
+}
+
+export async function updateUserName(
+  db: Database,
+  id: string,
+  name: string,
+): Promise<User | undefined> {
+  return (await db.update(users, id, { name })) ?? undefined;
 }

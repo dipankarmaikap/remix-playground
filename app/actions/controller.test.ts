@@ -10,7 +10,9 @@ import {
   readCookie,
   type TestRouter,
 } from "../../test/utils.ts";
+import { findOrganizationsForUser } from "../data/organizations.ts";
 import { users } from "../data/tables.ts";
+import { findUserByEmail } from "../data/users.ts";
 import { routes } from "../routes.ts";
 
 async function setup(t: TestContext): Promise<TestRouter> {
@@ -32,9 +34,15 @@ async function register(
     form.cookie,
   );
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get("Location"), routes.dashboard.href());
+  let user = await findUserByEmail(router.database, email);
+  assert.ok(user);
+  let organizations = await findOrganizationsForUser(router.database, user.id);
+  assert.equal(
+    response.headers.get("Location"),
+    routes.app.dashboard.index.href({ organizationId: organizations[0].id }),
+  );
   assert.match(response.headers.get("Cache-Control") ?? "", /no-store/);
-  return readCookie(response);
+  return { cookie: readCookie(response), organizationId: organizations[0].id };
 }
 
 describe("csrf origin", () => {
@@ -160,7 +168,7 @@ describe("dashboard route", () => {
   it("redirects an anonymous visitor and shows the flash notice exactly once", async (t) => {
     let router = await setup(t);
 
-    let gated = await get(router, routes.dashboard.href());
+    let gated = await get(router, routes.app.index.href());
     assert.equal(gated.status, 303);
     assert.equal(gated.headers.get("Location"), routes.login.index.href());
     assert.match(gated.headers.get("Cache-Control") ?? "", /no-store/);
@@ -184,31 +192,136 @@ describe("dashboard route", () => {
 
   it("redirects when the session references a deleted user", async (t) => {
     let router = await setup(t);
-    let cookie = await register(router, "ada@example.com");
+    let { cookie, organizationId } = await register(router, "ada@example.com");
 
-    // Delete the user but keep the signed session cookie: the auth scheme can
-    // no longer verify its userId, so requireAuth's onFailure must fire. The
-    // credentials row is removed with it by the foreign key's ON DELETE CASCADE.
     let user = await router.database.findOne(users, {
       where: { email: "ada@example.com" },
     });
     assert.ok(user);
     await router.database.delete(users, user.id);
 
-    let response = await get(router, routes.dashboard.href(), cookie);
+    let response = await get(
+      router,
+      routes.app.dashboard.index.href({ organizationId }),
+      cookie,
+    );
     assert.equal(response.status, 303);
     assert.equal(response.headers.get("Location"), routes.login.index.href());
+  });
+
+  it("renders the sidebar with the dashboard link marked current", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId } = await register(router, "ada@example.com");
+
+    let response = await get(
+      router,
+      routes.app.dashboard.index.href({ organizationId }),
+      cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(html, /<h1[^>]*>Dashboard<\/h1>/);
+    assert.match(html, /aria-label="Primary"/);
+    assert.match(html, /aria-current="page"[^>]*>Dashboard</);
+    assert.match(
+      html,
+      new RegExp(
+        `href="${routes.app.settings.profile.index.href({ organizationId })}"`,
+      ),
+    );
+  });
+});
+
+describe("settings route", () => {
+  it("redirects an anonymous visitor with a flash notice", async (t) => {
+    let router = await setup(t);
+    let { organizationId } = await register(router, "owner@example.com");
+
+    let gated = await get(
+      router,
+      routes.app.settings.profile.index.href({ organizationId }),
+    );
+    assert.equal(gated.status, 303);
+    assert.equal(gated.headers.get("Location"), routes.login.index.href());
+    assert.match(gated.headers.get("Cache-Control") ?? "", /no-store/);
+
+    let withNotice = await get(
+      router,
+      routes.login.index.href(),
+      readCookie(gated),
+    );
+    assert.match(
+      await withNotice.text(),
+      /role="status"[^>]*>Sign in to view your settings\.</,
+    );
+  });
+
+  it("renders settings with profile current and a sign-out form", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId } = await register(router, "ada@example.com");
+
+    let response = await get(
+      router,
+      routes.app.settings.profile.index.href({ organizationId }),
+      cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(html, /<h1[^>]*>Settings<\/h1>/);
+    assert.match(html, /aria-label="Settings"/);
+    assert.match(html, /aria-current="page"[^>]*>Profile</);
+    assert.match(
+      html,
+      new RegExp(
+        `href="${routes.app.dashboard.index.href({ organizationId })}"`,
+      ),
+    );
+
+    let form = await loadForm(
+      router,
+      routes.app.settings.profile.index.href({ organizationId }),
+      cookie,
+    );
+    assert.ok(form.token, "expected a CSRF token");
+  });
+
+  it("signs out using the sidebar form on the settings page", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId } = await register(router, "ada@example.com");
+    let form = await loadForm(
+      router,
+      routes.app.settings.profile.index.href({ organizationId }),
+      cookie,
+    );
+
+    let response = await post(
+      router,
+      routes.logout.href(),
+      { _csrf: form.token },
+      form.cookie,
+    );
+
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("Location"), routes.home.href());
+    let gated = await get(
+      router,
+      routes.app.settings.profile.index.href({ organizationId }),
+      readCookie(response),
+    );
+    assert.equal(gated.status, 303);
   });
 });
 
 describe("logout route", () => {
   it("clears the session cookie on sign out", async (t) => {
     let router = await setup(t);
-    let authCookie = await register(router, "ada@example.com");
+    let { cookie, organizationId } = await register(router, "ada@example.com");
     let dashboardForm = await loadForm(
       router,
-      routes.dashboard.href(),
-      authCookie,
+      routes.app.dashboard.index.href({ organizationId }),
+      cookie,
     );
 
     let response = await post(
@@ -230,7 +343,7 @@ describe("logout route", () => {
 
     let gated = await get(
       router,
-      routes.dashboard.href(),
+      routes.app.dashboard.index.href({ organizationId }),
       readCookie(response),
     );
     assert.equal(gated.status, 303);
@@ -238,9 +351,9 @@ describe("logout route", () => {
 
   it("rejects sign out without a CSRF token", async (t) => {
     let router = await setup(t);
-    let authCookie = await register(router, "ada@example.com");
+    let { cookie } = await register(router, "ada@example.com");
 
-    let response = await post(router, routes.logout.href(), {}, authCookie);
+    let response = await post(router, routes.logout.href(), {}, cookie);
 
     assert.equal(response.status, 403);
     assert.ok(

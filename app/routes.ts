@@ -5,7 +5,40 @@ export const routes = route({
   home: "/",
   login: form("/login"),
   register: form("/register"),
-  dashboard: get("/dashboard"),
   logout: post("/logout"),
   health: get("/health"),
+  app: {
+    index: get("/app"),
+    dashboard: {
+      index: get("/app/:organizationId/dashboard"),
+    },
+    organizations: {
+      index: get("/app/organizations"),
+      new: form("/app/organizations/new"),
+      switch: post("/app/organizations/switch"),
+    },
+    settings: {
+      profile: form("/app/:organizationId/settings/profile"),
+      organization: {
+        index: get("/app/:organizationId/settings/organization"),
+        action: post("/app/:organizationId/settings/organization"),
+        destroy: post("/app/:organizationId/settings/organization/delete"),
+      },
+      members: {
+        index: get("/app/:organizationId/settings/members"),
+        invite: post("/app/:organizationId/settings/members/invite"),
+        memberRole: post("/app/:organizationId/settings/members/:userId/role"),
+        memberRemove: post(
+          "/app/:organizationId/settings/members/:userId/remove",
+        ),
+        invitationCancel: post(
+          "/app/:organizationId/settings/members/invitations/:invitationId/cancel",
+        ),
+      },
+    },
+  },
+  invitations: {
+    show: get("/invitations/:token"),
+    accept: post("/invitations/:token/accept"),
+  },
 });

@@ -44,11 +44,15 @@ export function resolveSessionSecret(
 let secret = resolveSessionSecret();
 
 // A TLS-terminating proxy can leave the request URL as http://, so derive Secure
-// from the configured public origin when one is set. Production still opts in
-// even without PUBLIC_ORIGIN; otherwise let the middleware infer it per request.
-let secure = appConfig.publicOrigin
-  ? appConfig.publicOrigin.startsWith("https:")
-  : process.env.NODE_ENV === "production" || undefined;
+// from the configured public origin when one is set. Production always forces
+// Secure (and readAppConfig rejects a plain-HTTP PUBLIC_ORIGIN there); otherwise
+// let the middleware infer it per request.
+let secure =
+  process.env.NODE_ENV === "production"
+    ? true
+    : appConfig.publicOrigin
+      ? appConfig.publicOrigin.startsWith("https:")
+      : undefined;
 
 export const sessionCookie = createCookie("__session", {
   secrets: [secret],

@@ -87,6 +87,7 @@ export const palette = {
   spacing: {
     "0.5": "0.125rem",
     "1.5": "0.375rem",
+    "2": "0.5rem",
     "3": "0.75rem",
     "5": "1.25rem",
     "6": "1.5rem",

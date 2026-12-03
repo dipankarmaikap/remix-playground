@@ -46,8 +46,8 @@ describe("login journey", () => {
     await page.getByRole("button", { name: "Sign in" }).click();
 
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-    assert.equal(new URL(page.url()).pathname, routes.dashboard.href());
-    await page.getByText("ada@example.com").waitFor();
+    assert.match(new URL(page.url()).pathname, /^\/app\/[^/]+\/dashboard$/);
+    await page.getByRole("main").getByText("ada@example.com").waitFor();
   });
 
   it("shows a generic error for a wrong password and keeps the dashboard protected", async (t) => {
@@ -71,7 +71,7 @@ describe("login journey", () => {
     );
     assert.equal(new URL(page.url()).pathname, routes.login.index.href());
 
-    await page.goto(routes.dashboard.href());
+    await page.goto(routes.app.index.href());
     await page.getByRole("heading", { name: "Sign in" }).waitFor();
     assert.equal(new URL(page.url()).pathname, routes.login.index.href());
     await page.getByText("Sign in to view your dashboard.").waitFor();

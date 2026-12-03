@@ -1,0 +1,97 @@
+import * as assert from "remix/assert";
+import { createTestServer } from "remix/node-fetch-server/test";
+import { describe, it } from "remix/test";
+
+import { routes } from "../../app/routes.ts";
+import { createTestRouter } from "../router.ts";
+
+describe("organization journey", () => {
+  it("creates a workspace, invites a member, and switches organizations", async (t) => {
+    let router = await createTestRouter(t);
+    let page = await t.serve(await createTestServer(router.fetch));
+
+    // 1. Registration creates a personal organization owned by the user.
+    await page.goto(routes.register.index.href());
+    await page.getByLabel("Name").fill("Ada Lovelace");
+    await page.getByLabel("Email").fill("ada@example.com");
+    await page.getByLabel("Password").fill("correct-horse-battery-staple");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    assert.match(
+      await page.getByRole("main").innerText(),
+      /Ada Lovelace's workspace/,
+    );
+
+    // 2. The owner invites a new member and gets a shareable link.
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
+    await page
+      .getByRole("navigation", { name: "Settings" })
+      .getByRole("link", { name: "Members" })
+      .click();
+    await page.getByRole("heading", { name: "People" }).waitFor();
+    await page.getByLabel("Email").fill("grace@example.com");
+    await page.getByLabel("Member", { exact: true }).check();
+    await page.getByRole("button", { name: "Create invitation" }).click();
+    await page.getByRole("heading", { name: "Invitation link" }).waitFor();
+    let inviteLink = await page
+      .getByRole("link", { name: /\/invitations\// })
+      .getAttribute("href");
+    assert.ok(inviteLink, "expected the generated invitation link");
+
+    // 3. The invitee signs up from the link, then accepts from the same URL.
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.goto(inviteLink);
+    await page.getByRole("heading", { name: "You're invited" }).waitFor();
+    await page.getByRole("link", { name: "Create account" }).click();
+    await page.getByLabel("Name").fill("Grace Hopper");
+    await page.getByLabel("Email").fill("grace@example.com");
+    await page.getByLabel("Password").fill("correct-horse-battery-staple");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await page.getByRole("heading", { name: "Join an organization" }).waitFor();
+    await page.getByRole("button", { name: "Accept invitation" }).click();
+    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    assert.match(
+      await page.getByRole("main").innerText(),
+      /Ada Lovelace's workspace/,
+    );
+
+    // 4. The invitee can switch to their own personal organization.
+    await page.getByRole("link", { name: "Organizations" }).click();
+    await page.getByRole("heading", { name: "Organizations" }).waitFor();
+    await page.getByLabel("Organization", { exact: true }).selectOption({
+      label: "Grace Hopper's workspace",
+    });
+    await page.getByRole("button", { name: "Switch", exact: true }).click();
+    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    assert.match(
+      await page.getByRole("main").innerText(),
+      /Grace Hopper's workspace/,
+    );
+
+    // 5. The owner still sees the accepted member in the original workspace.
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.goto(routes.login.index.href());
+    await page.getByLabel("Email").fill("ada@example.com");
+    await page.getByLabel("Password").fill("correct-horse-battery-staple");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "Settings" })
+      .click();
+    await page.getByRole("heading", { name: "Settings" }).waitFor();
+    await page
+      .getByRole("navigation", { name: "Settings" })
+      .getByRole("link", { name: "Members" })
+      .click();
+    await page.getByRole("row", { name: /Grace Hopper/ }).waitFor();
+    assert.match(
+      await page.getByRole("row", { name: /Grace Hopper/ }).innerText(),
+      /grace@example.com/,
+    );
+  });
+});

@@ -9,7 +9,7 @@
     "test": "cross-env NODE_ENV=test remix test",
     "test:install": "playwright install --with-deps chromium",
     "db:migrate": "remix db migrate",
-    "db:seed": "remix db seed",
+    "db:seed": "node --env-file-if-exists=.env --import remix/node-tsx scripts/seed.ts",
     "db:status": "remix db status",
     "typecheck": "tsc --noEmit"
   },

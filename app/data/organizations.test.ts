@@ -1,5 +1,4 @@
 import * as assert from "remix/assert";
-import { sql } from "remix/data-table";
 import { describe, it } from "remix/test";
 
 import { createTestDatabase } from "../../test/database.ts";
@@ -11,6 +10,7 @@ import {
   findOrganizationsForUser,
   updateOrganizationName,
 } from "./organizations.ts";
+import { users } from "./tables.ts";
 import { createUser } from "./users.ts";
 
 describe("organizations and identity", () => {
@@ -98,7 +98,7 @@ describe("organizations and identity", () => {
       ownerId: user.id,
     });
 
-    await db.exec(sql`delete from users where id = ${user.id}`);
+    await db.delete(users, user.id);
 
     let remaining = await findOrganizationById(db, organization.id);
     assert.ok(remaining);

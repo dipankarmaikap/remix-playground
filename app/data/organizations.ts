@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "remix/data-table";
-import { sql } from "remix/data-table";
+import { eq } from "remix/data-table";
 
 import type { Role } from "./rbac.ts";
 import { memberships, organizations, type Organization } from "./tables.ts";
@@ -39,10 +39,10 @@ export async function ensurePersonalOrganization(
   user: { id: string; name: string },
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    let result = await tx.exec(sql`
-      select 1 from memberships where user_id = ${user.id} limit 1
-    `);
-    if ((result.rows ?? []).length > 0) return;
+    let membership = await tx.findOne(memberships, {
+      where: { user_id: user.id },
+    });
+    if (membership) return;
     await insertPersonalOrganization(tx, user);
   });
 }
@@ -77,14 +77,19 @@ export async function findOrganizationsForUser(
   db: Database,
   userId: string,
 ): Promise<UserOrganization[]> {
-  let result = await db.exec(sql`
-    select o.id, o.name, o.created_by, o.created_at, m.role
-    from memberships as m
-    inner join organizations as o on o.id = m.organization_id
-    where m.user_id = ${userId}
-    order by m.created_at asc
-  `);
-  return (result.rows ?? []) as unknown as UserOrganization[];
+  return db
+    .query(memberships)
+    .join(organizations, eq(memberships.organization_id, organizations.id))
+    .where({ user_id: userId })
+    .select({
+      id: organizations.id,
+      name: organizations.name,
+      created_by: organizations.created_by,
+      created_at: organizations.created_at,
+      role: memberships.role,
+    })
+    .orderBy(memberships.created_at, "asc")
+    .all();
 }
 
 export async function findOrganizationById(

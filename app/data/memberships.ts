@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Database } from "remix/data-table";
-import { sql } from "remix/data-table";
+import { eq, sql } from "remix/data-table";
 
 import type { Role } from "./rbac.ts";
-import { memberships, type Membership } from "./tables.ts";
+import { memberships, users, type Membership } from "./tables.ts";
 
 export interface MemberRow {
   id: string;
@@ -29,27 +29,48 @@ export async function listMembers(
   db: Database,
   organizationId: string,
 ): Promise<MemberRow[]> {
-  let result = await db.exec(sql`
-    select u.id, u.name, u.email, m.role, m.created_at as joined_at
-    from memberships as m
-    inner join users as u on u.id = m.user_id
-    where m.organization_id = ${organizationId}
-    order by m.created_at asc
-  `);
-  return (result.rows ?? []) as unknown as MemberRow[];
+  return db
+    .query(memberships)
+    .join(users, eq(memberships.user_id, users.id))
+    .where({ organization_id: organizationId })
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+      role: memberships.role,
+      joined_at: memberships.created_at,
+    })
+    .orderBy(memberships.created_at, "asc")
+    .all();
 }
 
 export async function addMember(
   db: Database,
   input: { userId: string; organizationId: string; role: Role },
 ): Promise<boolean> {
-  let result = await db.exec(sql`
-    insert or ignore into memberships (id, user_id, organization_id, role, created_at)
-    values (${randomUUID()}, ${input.userId}, ${input.organizationId}, ${input.role}, ${new Date().toISOString()})
-  `);
-  return (result.affectedRows ?? 0) > 0;
+  // An empty update with a conflict target compiles to `on conflict do nothing`,
+  // so an existing membership is reported as false instead of raising.
+  let result = await db.query(memberships).upsert(
+    {
+      id: randomUUID(),
+      user_id: input.userId,
+      organization_id: input.organizationId,
+      role: input.role,
+      created_at: new Date().toISOString(),
+    },
+    {
+      conflictTarget: ["user_id", "organization_id"],
+      update: {},
+    },
+  );
+  return result.affectedRows > 0;
 }
 
+// The last-owner guard has to compare the target row against an aggregate in
+// the same statement. The query builder has no subquery predicates, and table
+// hooks (`validate`/`beforeWrite`/`beforeDelete`) are synchronous and only see
+// the incoming values/predicates, not other rows. Keep this as one conditional
+// statement so a concurrent demotion cannot leave an organization ownerless.
 export async function updateMemberRole(
   db: Database,
   input: { userId: string; organizationId: string; role: Role },
@@ -70,6 +91,7 @@ export async function updateMemberRole(
   return (result.affectedRows ?? 0) > 0;
 }
 
+// Same atomic last-owner guard as updateMemberRole; see the note there.
 export async function removeMember(
   db: Database,
   input: { userId: string; organizationId: string },
@@ -92,12 +114,7 @@ export async function countOwners(
   db: Database,
   organizationId: string,
 ): Promise<number> {
-  let result = await db.exec(sql`
-    select count(*) as total
-    from memberships
-    where organization_id = ${organizationId} and role = 'owner'
-  `);
-  return Number(
-    (result.rows?.[0] as { total?: number } | undefined)?.total ?? 0,
-  );
+  return db.count(memberships, {
+    where: { organization_id: organizationId, role: "owner" },
+  });
 }

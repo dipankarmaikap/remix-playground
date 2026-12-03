@@ -6,7 +6,6 @@ import {
 } from "node:crypto";
 import { promisify } from "node:util";
 import type { Database } from "remix/data-table";
-import { sql } from "remix/data-table";
 
 import { insertPersonalOrganization } from "./organizations.ts";
 import {
@@ -67,15 +66,15 @@ export async function createUser(
 
   // User, credentials, personal organization and owner membership move
   // together: a user without any organization has no tenancy context, and an
-  // organization without an owner would be unmanageable. ON CONFLICT DO NOTHING
-  // keeps duplicate emails a normal result while the unique constraint in the
-  // migration remains the final authority.
+  // organization without an owner would be unmanageable. The upsert targets the
+  // email unique index with an empty update, which the builder compiles to
+  // `on conflict do nothing`: a duplicate email stays a normal result while the
+  // unique constraint in the migration remains the final authority.
   let created = await db.transaction(async (tx) => {
-    let inserted = await tx.exec(sql`
-      insert into users (id, name, email, created_at)
-      values (${user.id}, ${user.name}, ${user.email}, ${user.created_at})
-      on conflict(email) do nothing
-    `);
+    let inserted = await tx.query(users).upsert(user, {
+      conflictTarget: ["email"],
+      update: {},
+    });
     if (inserted.affectedRows === 0) return false;
 
     await tx.create(passwordCredentials, {

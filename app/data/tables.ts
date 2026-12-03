@@ -1,11 +1,7 @@
-import {
-  belongsTo,
-  column as c,
-  hasMany,
-  hasOne,
-  table,
-} from "remix/data-table";
+import { column as c, hasOne, table } from "remix/data-table";
 import type { TableRow } from "remix/data-table";
+
+import { invitableRoles, roles } from "./rbac.ts";
 
 // These definitions mirror db/migrations/*/up.sql. They describe stored rows
 // for typed queries; the SQL migrations create the actual tables.
@@ -46,7 +42,7 @@ export const memberships = table({
     id: c.text(),
     user_id: c.text().notNull(),
     organization_id: c.text().notNull(),
-    role: c.text().notNull(),
+    role: c.enum(roles).notNull(),
     created_at: c.text().notNull(),
   },
 });
@@ -59,7 +55,7 @@ export const invitations = table({
     id: c.text(),
     organization_id: c.text().notNull(),
     email: c.text().notNull(),
-    role: c.text().notNull(),
+    role: c.enum(invitableRoles).notNull(),
     token_hash: c.text().notNull().unique(),
     invited_by: c.text().notNull(),
     expires_at: c.text().notNull(),
@@ -70,18 +66,6 @@ export const invitations = table({
 
 export const userPassword = hasOne(users, passwordCredentials, {
   foreignKey: "user_id",
-});
-
-export const userMemberships = hasMany(users, memberships, {
-  foreignKey: "user_id",
-});
-
-export const organizationMembers = hasMany(organizations, memberships, {
-  foreignKey: "organization_id",
-});
-
-export const membershipOrganization = belongsTo(memberships, organizations, {
-  foreignKey: "organization_id",
 });
 
 export type User = TableRow<typeof users>;

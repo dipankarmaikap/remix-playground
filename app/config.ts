@@ -70,6 +70,11 @@ export function readAppConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       );
     }
     publicOrigin = parsed.origin;
+    if (env.NODE_ENV === "production" && parsed.protocol !== "https:") {
+      throw new Error(
+        "PUBLIC_ORIGIN must use https in production so the Secure session cookie is sent",
+      );
+    }
   }
 
   let port = readPort(env.PORT, "PORT", 44100);

@@ -30,6 +30,31 @@ describe("readAppConfig", () => {
     );
   });
 
+  it("requires HTTPS for PUBLIC_ORIGIN in production", () => {
+    assert.throws(
+      () =>
+        readAppConfig({
+          NODE_ENV: "production",
+          PUBLIC_ORIGIN: "http://example.com",
+        }),
+      /https in production/,
+    );
+    assert.equal(
+      readAppConfig({
+        NODE_ENV: "production",
+        PUBLIC_ORIGIN: "https://example.com",
+      }).publicOrigin,
+      "https://example.com",
+    );
+    assert.equal(
+      readAppConfig({
+        NODE_ENV: "development",
+        PUBLIC_ORIGIN: "http://localhost:44100",
+      }).publicOrigin,
+      "http://localhost:44100",
+    );
+  });
+
   it("defaults and derives the app, HMR event, and HMR app ports", () => {
     let config = readAppConfig({});
     assert.equal(config.port, 44100);

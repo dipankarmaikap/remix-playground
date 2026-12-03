@@ -49,8 +49,15 @@ export default createController(routes.app.settings.profile, {
         );
       }
 
-      await updateUserName(context.db, identity.id, parsed.value.name);
-      context.session.flash("notice", "Profile saved.");
+      let updated = await updateUserName(
+        context.db,
+        identity.id,
+        parsed.value.name,
+      );
+      context.session.flash(
+        "notice",
+        updated ? "Profile saved." : "We couldn't save your profile.",
+      );
       return redirect(
         routes.app.settings.profile.index.href({
           organizationId: identity.organization.id,

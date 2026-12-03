@@ -310,11 +310,16 @@ export default createController(routes.app.settings.members, {
       async handler(context) {
         let identity = context.auth.identity;
         let organizationId = identity.organization.id;
-        await cancelInvitation(context.db, {
+        let cancelled = await cancelInvitation(context.db, {
           organizationId,
           invitationId: context.params.invitationId,
         });
-        context.session.flash("notice", "Invitation cancelled.");
+        context.session.flash(
+          "notice",
+          cancelled
+            ? "Invitation cancelled."
+            : "That invitation is no longer pending.",
+        );
         return redirect(membersHref(organizationId), {
           status: 303,
           headers: NO_STORE,

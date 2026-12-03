@@ -4,6 +4,7 @@ import { createController } from "remix/router";
 import {
   requireAccount,
   requireOrganization,
+  requirePermission,
 } from "../../../middleware/authorization.ts";
 import { routes } from "../../../routes.ts";
 import { NO_STORE } from "../../../utils/response-headers.ts";
@@ -15,6 +16,7 @@ export default createController(routes.app.dashboard, {
   middleware: [
     requireAccount("Sign in to view your dashboard."),
     requireOrganization("That organization isn't active."),
+    requirePermission("organization:read", "You can't view this organization."),
   ],
   actions: {
     index(context) {

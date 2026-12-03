@@ -7,6 +7,7 @@ import { createController } from "remix/router";
 import { resolveIdentity } from "../../../../data/identity.ts";
 import {
   deleteOrganization,
+  ensurePersonalOrganization,
   updateOrganizationName,
 } from "../../../../data/organizations.ts";
 import { hasPermission } from "../../../../data/rbac.ts";
@@ -105,7 +106,21 @@ export default createController(routes.app.settings.organization, {
           );
         }
 
-        await deleteOrganization(context.db, organizationId);
+        let deleted = await deleteOrganization(context.db, organizationId);
+        if (!deleted) {
+          context.session.flash(
+            "notice",
+            "That organization no longer exists.",
+          );
+          return redirect(routes.app.organizations.index.href(), {
+            status: 303,
+            headers: NO_STORE,
+          });
+        }
+
+        // Deleting the last organization must leave a usable account, so repair
+        // the personal organization here rather than on a later GET.
+        await ensurePersonalOrganization(context.db, identity);
         let nextIdentity = await resolveIdentity(context.db, identity.id);
         let session = completeAuth(context);
         if (nextIdentity) {

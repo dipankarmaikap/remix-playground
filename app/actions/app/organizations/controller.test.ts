@@ -354,6 +354,51 @@ describe("organization routes", () => {
     );
   });
 
+  it("does not let an admin remove an owner", async (t) => {
+    let router = await setup(t);
+    let { organizationId, userId: ownerId } = await signUp(
+      router,
+      "owner@example.com",
+    );
+    let admin = await signUp(router, "admin@example.com", "Admin");
+    assert.ok(
+      await addMember(router.database, {
+        userId: admin.userId,
+        organizationId,
+        role: "admin",
+      }),
+    );
+
+    let switchForm = await loadForm(
+      router,
+      routes.app.organizations.index.href(),
+      admin.cookie,
+    );
+    let switched = await post(
+      router,
+      routes.app.organizations.switch.href(),
+      { _csrf: switchForm.token, organizationId },
+      admin.cookie,
+    );
+    let adminCookie = readCookie(switched);
+    let form = await membersForm(router, organizationId, adminCookie);
+    let response = await post(
+      router,
+      routes.app.settings.members.memberRemove.href({
+        organizationId,
+        userId: ownerId,
+      }),
+      { _csrf: form.token },
+      adminCookie,
+    );
+
+    assert.equal(response.status, 303);
+    assert.equal(
+      (await findMembership(router.database, ownerId, organizationId))?.role,
+      "owner",
+    );
+  });
+
   it("does not render owner-row management controls for an admin", async (t) => {
     let router = await setup(t);
     let { organizationId, userId: ownerId } = await signUp(
@@ -485,7 +530,7 @@ describe("organization routes", () => {
     assert.doesNotMatch(organizations.headers.get("Location") ?? "", /\/login/);
   });
 
-  it("activates an org the user belongs to when visiting its URL", async (t) => {
+  it("uses the URL organization for one request without persisting it", async (t) => {
     let router = await setup(t);
     let {
       cookie,
@@ -505,12 +550,13 @@ describe("organization routes", () => {
     assert.equal(response.status, 200);
     assert.match(await response.text(), /Org B/);
 
-    // /app should now resolve to org B
+    // A GET selects the URL's organization for that request only; the active
+    // organization changes through POST /app/organizations/switch.
     let appIndex = await get(router, routes.app.index.href(), cookie);
     assert.equal(appIndex.status, 303);
     assert.equal(
       appIndex.headers.get("Location"),
-      routes.app.dashboard.index.href({ organizationId: orgB.id }),
+      routes.app.dashboard.index.href({ organizationId: orgA }),
     );
     assert.ok(orgA !== orgB.id);
   });

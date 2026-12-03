@@ -83,6 +83,9 @@ export function requireOrganization(message: string): Middleware<{
     }
 
     if (organizationId !== identity.organization.id) {
+      // Select the URL's organization for this request only. GETs must not
+      // persist state; the active organization changes through
+      // `POST /app/organizations/switch` (and other explicit POST actions).
       let { role: _role, ...activeOrganization } = organization;
       let nextIdentity: AuthIdentity = {
         ...identity,
@@ -94,10 +97,6 @@ export function requireOrganization(message: string): Middleware<{
         { ...auth, identity: nextIdentity },
         { property: "auth" },
       );
-      context.get(Session)?.set("auth", {
-        userId: identity.id,
-        organizationId,
-      });
     }
 
     return next();

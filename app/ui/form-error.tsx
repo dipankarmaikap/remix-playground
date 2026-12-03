@@ -1,6 +1,5 @@
 import type { Handle } from "remix/component";
 
-import { FocusError } from "../actions/public/focus-error.tsx";
 import { messageStyle } from "./styles.ts";
 
 export interface FormErrorProps {

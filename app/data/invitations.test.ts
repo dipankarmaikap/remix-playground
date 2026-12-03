@@ -289,4 +289,24 @@ describe("invitations", () => {
       "the stored invitation role is applied, not a caller-supplied one",
     );
   });
+
+  it("normalizes invitation email on direct table writes", async (t) => {
+    let db = await createTestDatabase(t);
+    let { owner, organizationId } = await ownerAndOrganization(db);
+    let id = randomUUID();
+
+    await db.create(invitations, {
+      id,
+      organization_id: organizationId,
+      email: "  MiXeD@Example.COM  ",
+      role: "member",
+      token_hash: hashInvitationToken("mixed-case"),
+      invited_by: owner.id,
+      expires_at: new Date(Date.now() + 60_000).toISOString(),
+      accepted_at: null,
+      created_at: new Date().toISOString(),
+    });
+
+    assert.equal((await db.find(invitations, id))?.email, "mixed@example.com");
+  });
 });

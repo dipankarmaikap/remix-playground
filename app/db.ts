@@ -34,7 +34,22 @@ export async function migrateDatabase(db: SqliteDatabase): Promise<void> {
   await db.migrate(await loadMigrations(migrationsDirectory));
 }
 
+/**
+ * The seed inserts an account with a published password, so it must never run
+ * against production data. Kept as a function so the guard is testable and can
+ * sit in front of every caller, not just the npm script.
+ */
+export function assertSeedAllowed(env: NodeJS.ProcessEnv = process.env): void {
+  if (env.NODE_ENV === "production") {
+    throw new Error(
+      "Refusing to seed in production: db/seed.sql creates a demo account with a known password. " +
+        "Run the seed only in development or test.",
+    );
+  }
+}
+
 export async function seedDatabase(db: SqliteDatabase): Promise<void> {
+  assertSeedAllowed();
   let seed = await loadSeed(seedFile);
   await seed(db);
 }

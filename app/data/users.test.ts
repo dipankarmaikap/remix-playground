@@ -2,6 +2,7 @@ import * as assert from "remix/assert";
 import { describe, it } from "remix/test";
 
 import { createTestDatabase } from "../../test/database.ts";
+import { users } from "./tables.ts";
 import { createUser, findUserById, verifyCredentials } from "./users.ts";
 
 describe("user store", () => {
@@ -79,5 +80,28 @@ describe("user store", () => {
     ]);
     assert.ok(!("passwordHash" in byId));
     assert.equal(await findUserById(db, "not-a-user-id"), undefined);
+  });
+
+  it("normalizes email on direct table writes through beforeWrite", async (t) => {
+    let db = await createTestDatabase(t);
+
+    await db.create(users, {
+      id: "hook-user",
+      name: "Hook",
+      email: "  MiXeD@Example.COM  ",
+      created_at: new Date().toISOString(),
+    });
+    assert.equal(
+      (await findUserById(db, "hook-user"))?.email,
+      "mixed@example.com",
+    );
+
+    await db.update(users, "hook-user", {
+      email: " UPDATED@Example.COM ",
+    });
+    assert.equal(
+      (await findUserById(db, "hook-user"))?.email,
+      "updated@example.com",
+    );
   });
 });

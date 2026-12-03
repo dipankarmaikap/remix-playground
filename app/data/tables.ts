@@ -3,6 +3,18 @@ import type { TableRow } from "remix/data-table";
 
 import { invitableRoles, roles } from "./rbac.ts";
 
+// `beforeWrite` normalizes emails for every `remix/data-table` write, not just
+// the app helpers that remember to call `normalizeEmail`. Raw SQL (seed files,
+// the atomic membership updates) bypasses hooks, so the case-insensitive unique
+// indexes in migration 0003 remain the final authority. Predicates are not
+// normalized by hooks; the finder helpers still normalize their arguments.
+function normalizeEmailWrite<Row extends { email: string }>(
+  value: Partial<Row>,
+): Partial<Row> {
+  if (typeof value.email !== "string") return value;
+  return { ...value, email: value.email.trim().toLowerCase() };
+}
+
 // These definitions mirror db/migrations/*/up.sql. They describe stored rows
 // for typed queries; the SQL migrations create the actual tables.
 export const users = table({
@@ -12,6 +24,9 @@ export const users = table({
     name: c.text().notNull(),
     email: c.text().notNull().unique(),
     created_at: c.text().notNull(),
+  },
+  beforeWrite({ value }) {
+    return { value: normalizeEmailWrite(value) };
   },
 });
 
@@ -61,6 +76,9 @@ export const invitations = table({
     expires_at: c.text().notNull(),
     accepted_at: c.text().nullable(),
     created_at: c.text().notNull(),
+  },
+  beforeWrite({ value }) {
+    return { value: normalizeEmailWrite(value) };
   },
 });
 

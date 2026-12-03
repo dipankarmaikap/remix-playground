@@ -10,9 +10,10 @@ import {
   registerAccount,
   type TestRouter,
 } from "../../../test/utils.ts";
-import { createInvitation } from "../../data/invitations.ts";
+import { createInvitation, cancelInvitation } from "../../data/invitations.ts";
 import { findMembership } from "../../data/memberships.ts";
 import { findOrganizationsForUser } from "../../data/organizations.ts";
+import { invitations } from "../../data/tables.ts";
 import { findUserByEmail } from "../../data/users.ts";
 import { routes } from "../../routes.ts";
 
@@ -169,5 +170,58 @@ describe("invitation routes", () => {
       otherCookie,
     );
     assert.equal(response.status, 404);
+  });
+
+  it("returns 404 for an expired invitation link", async (t) => {
+    let router = await setup(t);
+    let { token, invitation } = await invite(router);
+
+    await router.database.update(invitations, invitation.id, {
+      expires_at: new Date(Date.now() - 1000).toISOString(),
+    });
+
+    let response = await get(router, routes.invitations.show.href({ token }));
+    assert.equal(response.status, 404);
+  });
+
+  it("returns 404 for a canceled invitation link", async (t) => {
+    let router = await setup(t);
+    let { token, organizationId, invitation } = await invite(router);
+
+    assert.ok(
+      await cancelInvitation(router.database, {
+        organizationId,
+        invitationId: invitation.id,
+      }),
+    );
+
+    let response = await get(router, routes.invitations.show.href({ token }));
+    assert.equal(response.status, 404);
+  });
+
+  it("returns 404 for a superseded invitation link", async (t) => {
+    let router = await setup(t);
+    let {
+      token: firstToken,
+      organizationId,
+      invitation,
+    } = await invite(router);
+    let { token: secondToken } = await createInvitation(router.database, {
+      organizationId,
+      email: invitation.email,
+      role: "member",
+      invitedBy: invitation.invited_by,
+    });
+
+    assert.equal(
+      (await get(router, routes.invitations.show.href({ token: firstToken })))
+        .status,
+      404,
+    );
+    assert.equal(
+      (await get(router, routes.invitations.show.href({ token: secondToken })))
+        .status,
+      200,
+    );
   });
 });

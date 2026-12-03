@@ -24,7 +24,7 @@ import {
 } from "../../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
-import { InviteDrawer } from "./public/invite-drawer.tsx";
+import { InviteDrawer } from "./invite-drawer.tsx";
 import { MemberActions } from "./public/member-actions.tsx";
 
 type PageProps = Omit<AppShellProps, "current" | "heading"> & {

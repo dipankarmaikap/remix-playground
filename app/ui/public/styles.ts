@@ -15,6 +15,36 @@ export const focusRingStyle = css({
   },
 });
 
+export const buttonStyle = css({
+  paddingBlock: theme.spacing["3"],
+  paddingInline: theme.spacing["5"],
+  font: "inherit",
+  fontWeight: theme.font.weight.semibold,
+  fontSize: theme.font.controlSize,
+  color: theme.color.white,
+  background: theme.color["blue-600"],
+  border: 0,
+  borderRadius: theme.radius.md,
+  cursor: "pointer",
+  "&:hover": { filter: "brightness(1.08)" },
+});
+
+export const smallButtonStyle = css({
+  minBlockSize: "2.75rem",
+  paddingBlock: theme.spacing["2"],
+  paddingInline: theme.spacing["3"],
+  font: "inherit",
+  fontSize: theme.font.controlSize,
+  color: theme.color["gray-900"],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  borderRadius: theme.radius.md,
+  cursor: "pointer",
+  "&:hover": {
+    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+  },
+});
+
 export const fieldStyle = css({
   display: "flex",
   flexDirection: "column",

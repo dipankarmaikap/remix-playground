@@ -102,7 +102,7 @@ describe("organization journey", () => {
     await page.waitForLoadState("networkidle");
     let memberRow = page.getByRole("row", { name: /Grace Hopper/ });
     await memberRow.getByRole("button", { name: /Manage / }).click();
-    await memberRow.getByRole("button", { name: "Edit role" }).click();
+    await memberRow.getByRole("menuitem", { name: "Edit role" }).click();
     let editDrawer = page.getByRole("dialog", { name: "Edit role" });
     await editDrawer.getByLabel("Role", { exact: true }).selectOption("admin");
     await editDrawer.getByRole("button", { name: "Save role" }).click();

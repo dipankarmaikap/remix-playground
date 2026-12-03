@@ -5,10 +5,12 @@ import { theme } from "./public/theme.ts";
 // Styles used by browser entries live under public/. Re-exported here so
 // server-rendered pages can share them without importing a browser entry.
 export {
+  buttonStyle,
   fieldStyle,
   focusRingStyle,
   inputStyle,
   labelStyle,
+  smallButtonStyle,
   textStyle,
 } from "./public/styles.ts";
 export { media, theme } from "./public/theme.ts";
@@ -17,20 +19,6 @@ export const formStyle = css({
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing["5"],
-});
-
-export const buttonStyle = css({
-  paddingBlock: theme.spacing["3"],
-  paddingInline: theme.spacing["5"],
-  font: "inherit",
-  fontWeight: theme.font.weight.semibold,
-  fontSize: theme.font.controlSize,
-  color: theme.color.white,
-  background: theme.color["blue-600"],
-  border: 0,
-  borderRadius: theme.radius.md,
-  cursor: "pointer",
-  "&:hover": { filter: "brightness(1.08)" },
 });
 
 export const linkStyle = css({
@@ -123,22 +111,6 @@ export const inlineFormStyle = css({
   flexWrap: "wrap",
   alignItems: "center",
   gap: theme.spacing["2"],
-});
-
-export const smallButtonStyle = css({
-  minBlockSize: "2.75rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  cursor: "pointer",
-  "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
-  },
 });
 
 export const dangerButtonStyle = css({

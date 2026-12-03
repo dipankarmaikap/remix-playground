@@ -4,7 +4,8 @@ import { and, gt, isNull } from "remix/data-table";
 
 import { addMember } from "./memberships.ts";
 import type { InvitableRole } from "./rbac.ts";
-import { invitations, memberships, type Invitation } from "./tables.ts";
+import { invitations, memberships, users, type Invitation } from "./tables.ts";
+import { normalizeEmail } from "./users.ts";
 
 export const INVITATION_TTL_DAYS = 7;
 
@@ -24,7 +25,7 @@ export async function createInvitation(
     invitedBy: string;
   },
 ): Promise<{ invitation: Invitation; token: string }> {
-  let email = input.email.trim().toLowerCase();
+  let email = normalizeEmail(input.email);
   let token = randomBytes(32).toString("hex");
   let createdAt = new Date();
   let invitation: Invitation = {
@@ -86,36 +87,56 @@ export async function listPendingInvitations(
 
 export async function acceptInvitation(
   db: Database,
-  input: { invitation: Invitation; userId: string },
+  input: { invitationId: string; userId: string },
 ): Promise<AcceptInvitationResult> {
   let acceptedAt = new Date().toISOString();
 
   return db.transaction(async (tx) => {
+    // Reload the stored row inside the transaction. The caller only supplies
+    // the id; organization, role, email and expiry are always authoritative
+    // from the database so a stale or forged invitation object cannot grant a
+    // different organization or a stronger role.
+    let invitation = await tx.findOne(invitations, {
+      where: { id: input.invitationId },
+    });
+    if (!invitation) return "invalid";
+
+    let membership = await tx.findOne(memberships, {
+      where: {
+        user_id: input.userId,
+        organization_id: invitation.organization_id,
+      },
+    });
+
+    // An accept that already happened is idempotent for the bound member.
+    if (invitation.accepted_at !== null) {
+      return membership ? "already-member" : "invalid";
+    }
+    if (invitation.expires_at <= acceptedAt) return "invalid";
+
+    let user = await tx.findOne(users, { where: { id: input.userId } });
+    if (!user || normalizeEmail(user.email) !== invitation.email) {
+      return "invalid";
+    }
+
+    // Compare-and-set keeps a concurrent accept from joining twice.
     let claimed = await tx.updateMany(
       invitations,
       { accepted_at: acceptedAt },
       {
         where: and(
-          { id: input.invitation.id },
+          { id: invitation.id },
           isNull(invitations.accepted_at),
           gt(invitations.expires_at, acceptedAt),
         ),
       },
     );
-    if (claimed.affectedRows === 0) {
-      let membership = await tx.findOne(memberships, {
-        where: {
-          user_id: input.userId,
-          organization_id: input.invitation.organization_id,
-        },
-      });
-      return membership ? "already-member" : "invalid";
-    }
+    if (claimed.affectedRows === 0) return "invalid";
 
     let added = await addMember(tx, {
-      userId: input.userId,
-      organizationId: input.invitation.organization_id,
-      role: input.invitation.role,
+      userId: user.id,
+      organizationId: invitation.organization_id,
+      role: invitation.role,
     });
     return added ? "joined" : "already-member";
   });

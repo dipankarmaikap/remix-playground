@@ -48,6 +48,7 @@ export type MembersPageProps = PageProps & {
   inviteUrl?: string;
   issues?: readonly Issue[];
   formError?: string;
+  values?: { email: string; role: string };
   canInvite: boolean;
   canManage: boolean;
   canAssignOwner: boolean;
@@ -123,6 +124,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
   return () => {
     let props = handle.props;
     let emailIssue = props.issues?.find((issue) => issue.path?.[0] === "email");
+    let roleIssue = props.issues?.find((issue) => issue.path?.[0] === "role");
 
     return (
       <AppShell
@@ -278,8 +280,12 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                 autoComplete="off"
               />
               <FormError formError={props.formError} />
-              <EmailField issue={emailIssue} />
-              <fieldset mix={fieldsetStyle}>
+              <EmailField issue={emailIssue} value={props.values?.email} />
+              <fieldset
+                mix={fieldsetStyle}
+                aria-invalid={roleIssue ? true : undefined}
+                aria-describedby={roleIssue ? "invite-role-error" : undefined}
+              >
                 <legend mix={legendStyle}>Role</legend>
                 <label for="invite-role-admin" mix={radioLabelStyle}>
                   <input
@@ -287,7 +293,9 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                     type="radio"
                     name="role"
                     value="admin"
-                    defaultChecked
+                    defaultChecked={
+                      !props.values?.role || props.values.role === "admin"
+                    }
                     mix={radioStyle}
                   />
                   Admin
@@ -298,10 +306,16 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                     type="radio"
                     name="role"
                     value="member"
+                    defaultChecked={props.values?.role === "member"}
                     mix={radioStyle}
                   />
                   Member
                 </label>
+                {roleIssue ? (
+                  <p id="invite-role-error" mix={fieldErrorStyle}>
+                    {roleIssue.message}
+                  </p>
+                ) : null}
               </fieldset>
               {props.issues?.length ? <FocusError /> : null}
               <button type="submit" mix={[buttonStyle, focusRingStyle]}>

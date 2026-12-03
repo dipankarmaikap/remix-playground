@@ -71,14 +71,31 @@ export async function addMember(
 // hooks (`validate`/`beforeWrite`/`beforeDelete`) are synchronous and only see
 // the incoming values/predicates, not other rows. Keep this as one conditional
 // statement so a concurrent demotion cannot leave an organization ownerless.
+//
+// The same statement also enforces `canManageRole` (owners manage everyone;
+// admins may not touch owners or grant owner) so a caller outside the members
+// controller cannot bypass the role matrix.
 export async function updateMemberRole(
   db: Database,
-  input: { userId: string; organizationId: string; role: Role },
+  input: {
+    userId: string;
+    organizationId: string;
+    role: Role;
+    actorRole: Role;
+  },
 ): Promise<boolean> {
   let result = await db.exec(sql`
     update memberships
     set role = ${input.role}
     where user_id = ${input.userId} and organization_id = ${input.organizationId}
+      and (
+        ${input.actorRole} = 'owner'
+        or (
+          ${input.actorRole} = 'admin'
+          and role <> 'owner'
+          and ${input.role} <> 'owner'
+        )
+      )
       and (
         role <> 'owner'
         or ${input.role} = 'owner'
@@ -91,14 +108,19 @@ export async function updateMemberRole(
   return (result.affectedRows ?? 0) > 0;
 }
 
-// Same atomic last-owner guard as updateMemberRole; see the note there.
+// Same atomic last-owner and `canManageRole` guards as updateMemberRole; see
+// the note there.
 export async function removeMember(
   db: Database,
-  input: { userId: string; organizationId: string },
+  input: { userId: string; organizationId: string; actorRole: Role },
 ): Promise<boolean> {
   let result = await db.exec(sql`
     delete from memberships
     where user_id = ${input.userId} and organization_id = ${input.organizationId}
+      and (
+        ${input.actorRole} = 'owner'
+        or (${input.actorRole} = 'admin' and role <> 'owner')
+      )
       and (
         role <> 'owner'
         or (

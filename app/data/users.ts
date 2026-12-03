@@ -28,7 +28,7 @@ const scrypt = promisify(scryptCallback) as (
 const DUMMY_PASSWORD_HASH =
   "00000000000000000000000000000000:9a866a2a3782460000f15e0a792196c83e317d02bf77fffe1db3098e9661fd99a7f4697f33a5f6f9cd07109a77108b52e9626aa7d63dc695619d2b0b90d3f372";
 
-function normalizeEmail(email: string): string {
+export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 

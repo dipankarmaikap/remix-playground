@@ -90,7 +90,7 @@ export default createController(routes.invitations, {
         }
 
         let result = await acceptInvitation(context.db, {
-          invitation,
+          invitationId: invitation.id,
           userId: identity.id,
         });
         if (result === "invalid") {

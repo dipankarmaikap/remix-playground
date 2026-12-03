@@ -35,6 +35,7 @@ import {
   sessionCookie as defaultSessionCookie,
   sessionStorage as defaultSessionStorage,
 } from "./session/index.ts";
+import { redactInvitationTokens } from "./utils/logging.ts";
 
 interface SessionAuth {
   userId: string;
@@ -60,7 +61,13 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
 
   let router = createRouter({
     middleware: [
-      logger(),
+      logger({
+        // Invitation links are bearer tokens; strip them before they reach
+        // stdout or a proxy's access log.
+        log(message) {
+          console.log(redactInvitationTokens(message));
+        },
+      }),
       compression(),
       staticFiles("./public", {
         index: false,

@@ -146,7 +146,7 @@ describe("register route", () => {
     );
   });
 
-  it("returns a generic 409 for a duplicate email", async (t) => {
+  it("returns a generic 400 for a duplicate email", async (t) => {
     let router = await setup(t);
     let email = "ada@example.com";
 
@@ -178,7 +178,7 @@ describe("register route", () => {
     );
     let html = await response.text();
 
-    assert.equal(response.status, 409);
+    assert.equal(response.status, 400);
     assert.match(
       html,
       /We couldn.t create your account\. Check your details and try again\./,

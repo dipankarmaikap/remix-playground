@@ -196,6 +196,49 @@ describe("organization routes", () => {
     );
   });
 
+  it("preserves the submitted email and role when the invite form is invalid", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId } = await signUp(router, "owner@example.com");
+    let form = await membersForm(router, organizationId, cookie);
+
+    let response = await post(
+      router,
+      routes.app.settings.members.invite.href({ organizationId }),
+      { _csrf: form.token, email: "not-an-email", role: "member" },
+      cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 400);
+    assert.match(html, /value="not-an-email"/);
+    assert.match(html, /id="invite-role-member"[^>]*checked/);
+    assert.doesNotMatch(html, /id="invite-role-admin"[^>]*checked/);
+    assert.match(html, /Expected valid email/);
+  });
+
+  it("renders a role issue instead of silently defaulting to Admin", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId } = await signUp(router, "owner@example.com");
+    let form = await membersForm(router, organizationId, cookie);
+
+    let response = await post(
+      router,
+      routes.app.settings.members.invite.href({ organizationId }),
+      { _csrf: form.token, email: "invitee@example.com", role: "owner" },
+      cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 400);
+    assert.match(html, /id="invite-role-error"[^>]*>Choose Admin or Member</);
+    assert.doesNotMatch(html, /id="invite-role-admin"[^>]*checked/);
+    assert.doesNotMatch(html, /id="invite-role-member"[^>]*checked/);
+    assert.equal(
+      (await listPendingInvitations(router.database, organizationId)).length,
+      0,
+    );
+  });
+
   it("blocks members from inviting and owners from removing the last owner", async (t) => {
     let router = await setup(t);
     let {

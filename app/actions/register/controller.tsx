@@ -43,14 +43,18 @@ export default createController(routes.register, {
 
       let user = await createUser(context.db, parsed.value);
       if (!user) {
-        // Deliberately generic: do not confirm whether the email is registered.
+        // Deliberately generic and the same 400 used for validation failures:
+        // do not add a distinct status or copy that confirms whether the email
+        // is registered. A registration form that signs successful users in
+        // can still reveal existence (303 vs 400) without an email-verification
+        // step; this is an accepted tradeoff, mitigated by the rate limiter.
         return context.render(
           <RegisterPage
             csrfToken={csrfToken}
             values={values}
             formError="We couldn't create your account. Check your details and try again."
           />,
-          { status: 409, headers: NO_STORE },
+          { status: 400, headers: NO_STORE },
         );
       }
 

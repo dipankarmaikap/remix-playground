@@ -79,6 +79,11 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
   request with `setClientAddress()`; no request header is read, so a direct
   `router.fetch()` caller cannot choose a bucket with a spoofed header. Expired
   buckets are swept on each request and growth is capped.
+- **Registration enumeration:** a duplicate email returns the same generic
+  message and `400` as any other rejected sign-up. Because a successful sign-up
+  also creates a session, the success path still differs from failure, so the
+  form can reveal whether an email is registered. This is an accepted tradeoff
+  without an email-verification step; the rate limiter above is the mitigation.
 - **Database on request context:** `loadDatabase()` installs the shared connection as `context.db`; the auth scheme and actions read it from context instead of importing a global store. Tests call `createTestRouter(t)`, which injects a separate migrated `:memory:` database with `t.after(...)` cleanup, so no test touches the development database.
 - **Where the auth code lives:** `app/data/users.ts` (user storage and password
   verification), `app/session/index.ts` (signed cookie session plus secret
@@ -140,10 +145,12 @@ local development via `npm run dev` or `npm run hmr` intentionally omits
 `Secure` and works without a proxy.
 
 The router starts with `logger()` and `compression()`, so early responses are
-logged and compressible responses (including static files) are negotiated.
-Root `public/` files are served with a bounded one-hour `Cache-Control` plus
-validators; fingerprinted asset modules carry their own cache policy, and
-personalized HTML remains `no-store`.
+logged and compressible responses (including static files) are negotiated. The
+logger redacts the token segment of `/invitations/*` URLs before logging; still
+treat any unredacted invitation URL — in process or proxy access logs — as a
+bearer credential. Root `public/` files are served with a bounded one-hour
+`Cache-Control` plus validators; fingerprinted asset modules carry their own
+cache policy, and personalized HTML remains `no-store`.
 
 All ports (`PORT`, `HMR_PORT`, `APP_PORT`, `HMR_PROXY_PORT`) must be integers in
 1–65535. Invalid values fail in `readAppConfig()` before the server listens.

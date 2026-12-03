@@ -72,6 +72,7 @@ async function renderMembers<C extends RenderContext>(
     inviteUrl?: string;
     issues?: readonly Issue[];
     formError?: string;
+    values?: { email: string; role: string };
     status?: number;
   } = {},
 ) {
@@ -90,6 +91,7 @@ async function renderMembers<C extends RenderContext>(
       inviteUrl={options.inviteUrl}
       issues={options.issues}
       formError={options.formError}
+      values={options.values}
       canInvite={hasPermission(identity.role, "members:invite")}
       canManage={hasPermission(identity.role, "members:update")}
       canAssignOwner={identity.role === "owner"}
@@ -131,10 +133,17 @@ export default createController(routes.app.settings.members, {
       async handler(context) {
         let identity = context.auth.identity;
         let parsed = s.parseSafe(invitationForm, context.formData);
+        // Keep what the owner typed so a single field error does not silently
+        // reset the chosen role back to the default.
+        let values = {
+          email: readText(context.formData, "email"),
+          role: readText(context.formData, "role"),
+        };
 
         if (!parsed.success) {
           return renderMembers(context, identity, getCsrfToken(context), {
             issues: parsed.issues,
+            values,
             status: 400,
           });
         }
@@ -143,6 +152,7 @@ export default createController(routes.app.settings.members, {
         if (!isInvitableRole(role)) {
           return renderMembers(context, identity, getCsrfToken(context), {
             formError: "Choose Admin or Member.",
+            values,
             status: 400,
           });
         }
@@ -214,6 +224,7 @@ export default createController(routes.app.settings.members, {
           userId,
           organizationId,
           role: parsed.value.role,
+          actorRole: identity.role,
         });
         if (!updated) {
           return failWithNotice(
@@ -268,6 +279,7 @@ export default createController(routes.app.settings.members, {
         let removed = await removeMember(context.db, {
           userId,
           organizationId,
+          actorRole: identity.role,
         });
         if (!removed) {
           return failWithNotice(

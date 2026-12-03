@@ -56,7 +56,10 @@ describe("invitations", () => {
     assert.equal((await listPendingInvitations(db, organizationId)).length, 1);
 
     assert.equal(
-      await acceptInvitation(db, { invitation, userId: invitee.id }),
+      await acceptInvitation(db, {
+        invitationId: invitation.id,
+        userId: invitee.id,
+      }),
       "joined",
     );
     assert.equal(
@@ -138,11 +141,17 @@ describe("invitations", () => {
     });
 
     assert.equal(
-      await acceptInvitation(db, { invitation, userId: invitee.id }),
+      await acceptInvitation(db, {
+        invitationId: invitation.id,
+        userId: invitee.id,
+      }),
       "joined",
     );
     assert.equal(
-      await acceptInvitation(db, { invitation, userId: invitee.id }),
+      await acceptInvitation(db, {
+        invitationId: invitation.id,
+        userId: invitee.id,
+      }),
       "already-member",
     );
     assert.equal((await listPendingInvitations(db, organizationId)).length, 0);
@@ -165,5 +174,119 @@ describe("invitations", () => {
     });
 
     assert.equal((await listPendingInvitations(db, organizationId)).length, 0);
+  });
+
+  it("enforces the stored email binding instead of trusting the caller", async (t) => {
+    let db = await createTestDatabase(t);
+    let { owner, organizationId } = await ownerAndOrganization(db);
+    let invitee = await createUser(db, {
+      name: "Invitee",
+      email: "invitee@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    let other = await createUser(db, {
+      name: "Other",
+      email: "other@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    assert.ok(invitee && other);
+
+    let { invitation, token } = await createInvitation(db, {
+      organizationId,
+      email: invitee.email,
+      role: "admin",
+      invitedBy: owner.id,
+    });
+
+    // Only the id is passed, so the stored email/role are authoritative.
+    assert.equal(
+      await acceptInvitation(db, {
+        invitationId: invitation.id,
+        userId: other.id,
+      }),
+      "invalid",
+    );
+    assert.equal(await findMembership(db, other.id, organizationId), undefined);
+    assert.ok(
+      await findPendingInvitationByToken(db, token),
+      "a rejected accept must not consume the invitation",
+    );
+  });
+
+  it("rejects acceptance once the stored invitation has expired", async (t) => {
+    let db = await createTestDatabase(t);
+    let { owner, organizationId } = await ownerAndOrganization(db);
+    let invitee = await createUser(db, {
+      name: "Invitee",
+      email: "invitee@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    assert.ok(invitee);
+
+    let invitationId = randomUUID();
+    await db.create(invitations, {
+      id: invitationId,
+      organization_id: organizationId,
+      email: invitee.email,
+      role: "member",
+      token_hash: hashInvitationToken("expired-accept"),
+      invited_by: owner.id,
+      expires_at: new Date(Date.now() - 1000).toISOString(),
+      accepted_at: null,
+      created_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+
+    assert.equal(
+      await acceptInvitation(db, { invitationId, userId: invitee.id }),
+      "invalid",
+    );
+    assert.equal(
+      await findMembership(db, invitee.id, organizationId),
+      undefined,
+    );
+  });
+
+  it("never reuses an accepted invitation for another account", async (t) => {
+    let db = await createTestDatabase(t);
+    let { owner, organizationId } = await ownerAndOrganization(db);
+    let invitee = await createUser(db, {
+      name: "Invitee",
+      email: "invitee@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    let other = await createUser(db, {
+      name: "Other",
+      email: "other@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    assert.ok(invitee && other);
+
+    let { invitation } = await createInvitation(db, {
+      organizationId,
+      email: invitee.email,
+      role: "admin",
+      invitedBy: owner.id,
+    });
+    assert.equal(
+      await acceptInvitation(db, {
+        invitationId: invitation.id,
+        userId: invitee.id,
+      }),
+      "joined",
+    );
+
+    assert.equal(
+      await acceptInvitation(db, {
+        invitationId: invitation.id,
+        userId: other.id,
+      }),
+      "invalid",
+    );
+    assert.equal(await findMembership(db, other.id, organizationId), undefined);
+    assert.equal(
+      (await findMembership(db, invitee.id, organizationId))?.role,
+      "admin",
+      "the stored invitation role is applied, not a caller-supplied one",
+    );
   });
 });

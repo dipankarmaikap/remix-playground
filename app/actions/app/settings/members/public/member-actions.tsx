@@ -1,0 +1,115 @@
+import { clientEntry, css, type Handle } from "remix/component";
+
+import { Menu } from "../../../../../ui/public/menu.tsx";
+import { focusRingStyle } from "../../../../../ui/public/styles.ts";
+import { media, theme } from "../../../../../ui/public/theme.ts";
+import { EditRoleDrawer } from "./edit-role-drawer.tsx";
+
+export interface MemberActionsProps {
+  memberId: string;
+  memberName: string;
+  role: string;
+  roleLabel: string;
+  csrfToken: string;
+  roleAction: string;
+  removeAction: string;
+  canAssignOwner: boolean;
+}
+
+const triggerStyle = css({
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  inlineSize: "2.25rem",
+  blockSize: "2.25rem",
+  padding: 0,
+  color: theme.color["gray-600"],
+  background: "transparent",
+  border: 0,
+  borderRadius: theme.radius.md,
+  font: "inherit",
+  fontSize: theme.font.size.lg,
+  lineHeight: theme.font.lineHeight.tight,
+  cursor: "pointer",
+  "&:hover, &[aria-expanded='true']": {
+    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+  },
+  [media.pointerCoarse]: {
+    inlineSize: theme.control["12"],
+    blockSize: theme.control["12"],
+  },
+});
+
+const removeItemStyle = css({
+  color: theme.color["red-600"],
+  "&:hover": {
+    background: `color-mix(in oklab, ${theme.color["red-600"]} 8%, ${theme.color.white})`,
+  },
+});
+
+export const MemberActions = clientEntry(
+  import.meta.url,
+  function MemberActions(handle: Handle<MemberActionsProps>) {
+    return () => {
+      let props = handle.props;
+      let triggerId = `${props.memberId}-actions-button`;
+      let menuId = `${props.memberId}-actions-menu`;
+      let drawerId = `${props.memberId}-role-drawer`;
+
+      return (
+        <>
+          <Menu.Context id={menuId} triggerId={triggerId}>
+            <button
+              type="button"
+              aria-label={`Manage ${props.memberName}`}
+              mix={[Menu.trigger(), triggerStyle, focusRingStyle]}
+            >
+              <span aria-hidden="true">···</span>
+            </button>
+
+            <Menu.Portal>
+              <div mix={Menu.popover()}>
+                <div mix={Menu.list()}>
+                  <button
+                    type="button"
+                    commandfor={drawerId}
+                    command="show-modal"
+                    mix={[Menu.item(), focusRingStyle]}
+                  >
+                    Edit role
+                  </button>
+                  <hr mix={Menu.separator()} />
+                  <form method="post" action={props.removeAction} role="none">
+                    <input
+                      type="hidden"
+                      name="_csrf"
+                      value={props.csrfToken}
+                      autoComplete="off"
+                    />
+                    <button
+                      type="submit"
+                      mix={[Menu.item(), removeItemStyle, focusRingStyle]}
+                    >
+                      Remove member
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </Menu.Portal>
+          </Menu.Context>
+
+          <EditRoleDrawer
+            id={drawerId}
+            memberName={props.memberName}
+            role={props.role}
+            roleLabel={props.roleLabel}
+            csrfToken={props.csrfToken}
+            roleAction={props.roleAction}
+            canAssignOwner={props.canAssignOwner}
+            returnFocusTo={triggerId}
+          />
+        </>
+      );
+    };
+  },
+);

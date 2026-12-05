@@ -211,8 +211,8 @@ describe("organization routes", () => {
 
     assert.equal(response.status, 400);
     assert.match(html, /value="not-an-email"/);
-    assert.match(html, /id="invite-role-member"[^>]*checked/);
-    assert.doesNotMatch(html, /id="invite-role-admin"[^>]*checked/);
+    assert.match(html, /<option value="member" selected>Member<\/option>/);
+    assert.doesNotMatch(html, /<option value="admin" selected>/);
     assert.match(html, /Expected valid email/);
   });
 
@@ -231,8 +231,8 @@ describe("organization routes", () => {
 
     assert.equal(response.status, 400);
     assert.match(html, /id="invite-role-error"[^>]*>Choose Admin or Member</);
-    assert.doesNotMatch(html, /id="invite-role-admin"[^>]*checked/);
-    assert.doesNotMatch(html, /id="invite-role-member"[^>]*checked/);
+    assert.doesNotMatch(html, /<option value="admin" selected>/);
+    assert.doesNotMatch(html, /<option value="member" selected>/);
     assert.equal(
       (await listPendingInvitations(router.database, organizationId)).length,
       0,

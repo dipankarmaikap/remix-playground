@@ -62,6 +62,12 @@ describe("members drawers", () => {
     );
     await inviteDrawer.getByRole("button", { name: "Cancel" }).click();
 
+    // The dimmed backdrop is a real primitive: clicking it dismisses the drawer.
+    await page.getByRole("button", { name: "Invite member" }).click();
+    await inviteDrawer.waitFor();
+    await page.mouse.click(8, 8);
+    await inviteDrawer.waitFor({ state: "hidden" });
+
     // Keyboard opens enter the menu; Escape returns focus to the trigger.
     await trigger.focus();
     await trigger.press("Enter");

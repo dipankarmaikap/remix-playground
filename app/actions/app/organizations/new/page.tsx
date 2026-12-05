@@ -2,7 +2,7 @@ import type { Handle } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import { routes } from "../../../../routes.ts";
-import { FormError } from "../../../../ui/form-error.tsx";
+import { FormError } from "../../../../ui/public/form-error.tsx";
 import {
   buttonStyle,
   fieldErrorStyle,

@@ -48,6 +48,9 @@ const drawerStyle = css({
   border: 0,
   borderInlineStart: `${theme.border.width} solid ${theme.color["gray-200"]}`,
   background: theme.color.white,
+  // A drawer can be rendered inside a cell that aligns its text (the members
+  // table's actions column). Reset it here so the panel reads consistently.
+  textAlign: "start",
   boxShadow: "-0.5rem 0 2rem rgb(32 36 42 / 0.18)",
   overscrollBehavior: "contain",
   // Only set display while open; a bare display rule overrides the dialog's
@@ -143,7 +146,18 @@ export const Drawer = clientEntry(
   import.meta.url,
   function Drawer(handle: Handle<DrawerProps>) {
     let dialog: HTMLDialogElement | undefined;
-    let { initiallyOpen } = handle.props;
+
+    // A rejected POST updates the form in place, so the error state can arrive
+    // without a remount. Focus the invalid control after that commit; the
+    // browser otherwise resets focus to the document body once the old submit
+    // button is replaced.
+    function focusFirstError() {
+      if (!dialog?.open) return;
+      let target = dialog.querySelector<HTMLElement>(
+        '[aria-invalid="true"], [data-form-error]',
+      );
+      if (target && document.activeElement !== target) target.focus();
+    }
 
     return () => {
       let props = handle.props;
@@ -158,6 +172,10 @@ export const Drawer = clientEntry(
         </>
       );
 
+      if (props.initiallyOpen) {
+        handle.queueTask(focusFirstError);
+      }
+
       return (
         <dialog
           id={props.id}
@@ -168,7 +186,7 @@ export const Drawer = clientEntry(
             ref((node, signal) => {
               if (signal.aborted) return;
               dialog = node as HTMLDialogElement;
-              if (initiallyOpen && !dialog.open) dialog.showModal();
+              if (props.initiallyOpen && !dialog.open) dialog.showModal();
 
               node.addEventListener(
                 "close",

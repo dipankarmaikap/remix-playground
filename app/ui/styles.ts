@@ -6,10 +6,13 @@ import { theme } from "./public/theme.ts";
 // server-rendered pages can share them without importing a browser entry.
 export {
   buttonStyle,
+  fieldErrorStyle,
   fieldStyle,
   focusRingStyle,
   inputStyle,
   labelStyle,
+  messageStyle,
+  selectStyle,
   smallButtonStyle,
   textStyle,
 } from "./public/styles.ts";
@@ -24,26 +27,6 @@ export const formStyle = css({
 export const linkStyle = css({
   color: theme.color["blue-600"],
   textUnderlineOffset: theme.font.underlineOffset,
-});
-
-// Form-level messages share one shape; `data-tone` selects the semantic color
-// instead of maintaining two nearly identical generated rules. currentColor
-// keeps the border in sync with the tone without a second declaration.
-export const messageStyle = css({
-  margin: 0,
-  paddingBlock: theme.spacing["3"],
-  paddingInline: theme.spacing["3"],
-  borderRadius: theme.radius.md,
-  border: `${theme.border.width} solid currentColor`,
-  background: theme.color.white,
-  '&[data-tone="error"]': { color: theme.color["red-600"] },
-  '&[data-tone="notice"]': { color: theme.color["blue-600"] },
-});
-
-export const fieldErrorStyle = css({
-  margin: 0,
-  color: theme.color["red-600"],
-  fontSize: theme.font.size.xs,
 });
 
 export const detailsStyle = css({
@@ -127,18 +110,6 @@ export const dangerButtonStyle = css({
   "&:hover": {
     background: `color-mix(in oklab, ${theme.color["red-600"]} 8%, ${theme.color.white})`,
   },
-});
-
-export const selectStyle = css({
-  minBlockSize: "2.75rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
 });
 
 export const radioStyle = css({

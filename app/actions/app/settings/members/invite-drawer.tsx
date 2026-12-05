@@ -3,11 +3,16 @@ import { css, type Handle } from "remix/component";
 import { Drawer } from "../../../../ui/public/drawer.tsx";
 import {
   buttonStyle,
+  fieldErrorStyle,
+  fieldStyle,
   focusRingStyle,
+  inputStyle,
+  labelStyle,
+  selectStyle,
   smallButtonStyle,
 } from "../../../../ui/public/styles.ts";
 import { theme } from "../../../../ui/public/theme.ts";
-import { FocusError } from "../../../public/focus-error.tsx";
+import { FormError } from "../../../../ui/form-error.tsx";
 
 export interface InviteDrawerProps {
   action: string;
@@ -23,17 +28,6 @@ export interface InviteDrawerProps {
 
 const drawerId = "invite-member-drawer";
 
-const fieldStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["2"],
-});
-
-const labelStyle = css({
-  fontWeight: theme.font.weight.semibold,
-  fontSize: theme.font.size.sm,
-});
-
 const controlWrapStyle = css({
   position: "relative",
   display: "block",
@@ -45,55 +39,15 @@ const controlWrapStyle = css({
     color: theme.color["gray-600"],
     pointerEvents: "none",
   },
-});
-
-const controlStyle = css({
-  inlineSize: "100%",
-  minBlockSize: "3rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  paddingInlineStart: "2.75rem",
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  "&::placeholder": { color: theme.color["gray-600"] },
-  "&:focus-visible": { borderColor: theme.color["blue-600"] },
-  '&[aria-invalid="true"]': { borderColor: theme.color["red-600"] },
-});
-
-const selectStyle = css({
-  inlineSize: "100%",
-  minBlockSize: "3rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  paddingInlineStart: "2.75rem",
-  paddingInlineEnd: "2rem",
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  "&:focus-visible": { borderColor: theme.color["blue-600"] },
-  '&[aria-invalid="true"]': { borderColor: theme.color["red-600"] },
-});
-
-const fieldErrorStyle = css({
-  margin: 0,
-  color: theme.color["red-600"],
-  fontSize: theme.font.size.xs,
-});
-
-const formErrorStyle = css({
-  margin: 0,
-  padding: theme.spacing["3"],
-  color: theme.color["red-600"],
-  border: `${theme.border.width} solid currentColor`,
-  borderRadius: theme.radius.md,
-  background: theme.color.white,
+  // The icon sits inside the field, so it needs a wider start padding than the
+  // shared control style. The descendant selector outranks the control class,
+  // which matters because that class sets the `padding-inline` shorthand.
+  "& > input, & > select": {
+    paddingInlineStart: "2.75rem",
+  },
+  "& > select": {
+    paddingInlineEnd: "2rem",
+  },
 });
 
 const infoStyle = css({
@@ -153,11 +107,7 @@ export function InviteDrawer(handle: Handle<InviteDrawerProps>) {
             </>
           }
         >
-          {props.formError ? (
-            <p role="alert" data-form-error tabIndex={-1} mix={formErrorStyle}>
-              {props.formError}
-            </p>
-          ) : null}
+          {props.formError ? <FormError formError={props.formError} /> : null}
           <div mix={fieldStyle}>
             <label for="invite-email" mix={labelStyle}>
               Email <span aria-hidden="true">*</span>
@@ -193,7 +143,7 @@ export function InviteDrawer(handle: Handle<InviteDrawerProps>) {
                 aria-describedby={
                   props.emailError ? "invite-email-error" : undefined
                 }
-                mix={[controlStyle, focusRingStyle]}
+                mix={[inputStyle, focusRingStyle]}
               />
             </span>
             {props.emailError ? (
@@ -258,7 +208,6 @@ export function InviteDrawer(handle: Handle<InviteDrawerProps>) {
               the organization.
             </p>
           </div>
-          {hasErrors ? <FocusError /> : null}
         </Drawer>
       </>
     );

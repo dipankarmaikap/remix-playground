@@ -3,7 +3,10 @@ import { clientEntry, css, on, ref, type Handle } from "remix/component";
 import { Drawer } from "../../../../../ui/public/drawer.tsx";
 import {
   buttonStyle,
+  fieldStyle,
   focusRingStyle,
+  labelStyle,
+  selectStyle,
   smallButtonStyle,
 } from "../../../../../ui/public/styles.ts";
 import { media, theme } from "../../../../../ui/public/theme.ts";
@@ -108,39 +111,13 @@ const removeItemStyle = css({
   },
 });
 
-const fieldStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["2"],
-});
-
-const labelStyle = css({
-  fontWeight: theme.font.weight.semibold,
-  fontSize: theme.font.size.sm,
-});
-
-const selectStyle = css({
-  inlineSize: "100%",
-  minBlockSize: "3rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  "&:focus-visible": { borderColor: theme.color["blue-600"] },
-});
-
 function supportsAnchorPositioning() {
   return typeof CSS !== "undefined" && CSS.supports("position-area: block-end");
 }
 
-// Some builds expose the focusgroup property without reflecting its inferred
-// roles in the accessibility tree, so the menu markup sets those roles
-// explicitly. Add Up/Down/Home/End movement only where native focusgroup is
-// missing.
+// Native focusgroup handles Up/Down/Home/End. Older browsers get that
+// movement from this fallback. The menu/item roles stay in the markup because
+// Chromium does not expose focusgroup-inferred roles to the a11y tree yet.
 function setupMenuGroup(group: HTMLElement, signal: AbortSignal) {
   if ("focusGroup" in HTMLElement.prototype) return;
 
@@ -171,6 +148,17 @@ function setupMenuGroup(group: HTMLElement, signal: AbortSignal) {
     },
     { signal },
   );
+}
+
+// Hovering an item should also focus it, so arrow keys continue from the item
+// under the pointer. Only mouse input does this; touch scrolling also fires
+// pointermove.
+function focusItemUnderPointer(event: PointerEvent) {
+  if (event.pointerType !== "mouse") return;
+  let item = (event.target as HTMLElement | null)?.closest("button");
+  if (item && document.activeElement !== item) {
+    item.focus({ preventScroll: true });
+  }
 }
 
 export const MemberActions = clientEntry(
@@ -286,12 +274,22 @@ export const MemberActions = clientEntry(
             >
               <div
                 {...({ focusgroup: "menu nomemory" } as any)}
+                // Native focusgroup is supposed to infer `menu`/`menuitem`, but
+                // the Chromium build the e2e suite drives does not expose those
+                // inferred roles to the accessibility tree. Keep them explicit.
                 role="menu"
                 aria-labelledby={triggerId}
                 mix={[
                   menuPanelStyle,
                   ref((node, signal) => {
                     setupMenuGroup(node as HTMLElement, signal);
+                    node.addEventListener(
+                      "pointermove",
+                      focusItemUnderPointer,
+                      {
+                        signal,
+                      },
+                    );
                   }),
                   on("focusout", (event) => {
                     let next = event.relatedTarget as Node | null;

@@ -1,7 +1,16 @@
 import { createCookie } from "remix/cookie";
-import { createCookieSessionStorage } from "remix/session-storage/cookie";
+import type { Database } from "remix/data-table";
+import type { SessionStorage } from "remix/session";
 
 import { appConfig } from "../config.ts";
+import { currentRequestMeta } from "./request-meta.ts";
+import {
+  createHybridSessionStorage,
+  DEFAULT_SESSION_TTL_MS,
+} from "./storage.ts";
+
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+export const SESSION_TTL_MS = DEFAULT_SESSION_TTL_MS;
 
 const DEMO_SECRET = "development-only-session-secret-change-me";
 export const TEST_SECRET = "test-only-session-secret-change-me";
@@ -60,7 +69,17 @@ export const sessionCookie = createCookie("__session", {
   secure,
   sameSite: "lax",
   path: "/",
-  maxAge: 60 * 60 * 24 * 7,
+  maxAge: SESSION_TTL_SECONDS,
 });
 
-export const sessionStorage = createCookieSessionStorage();
+/**
+ * Anonymous sessions stay in the signed cookie so CSRF-only visits do not touch
+ * the database. Authenticated sessions move into the `sessions` table and the
+ * cookie carries only `db:<id>`.
+ */
+export function createAppSessionStorage(database: Database): SessionStorage {
+  return createHybridSessionStorage(database, {
+    ttlMs: SESSION_TTL_MS,
+    requestMeta: currentRequestMeta,
+  });
+}

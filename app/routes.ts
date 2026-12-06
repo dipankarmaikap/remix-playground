@@ -35,6 +35,18 @@ export const routes = route({
           "/app/:organizationId/settings/members/invitations/:invitationId/cancel",
         ),
       },
+      security: {
+        index: get("/app/:organizationId/settings/security"),
+        revokeSession: post(
+          "/app/:organizationId/settings/security/sessions/:sessionId/revoke",
+        ),
+        revokeOtherSessions: post(
+          "/app/:organizationId/settings/security/sessions/revoke-others",
+        ),
+        revokeAllSessions: post(
+          "/app/:organizationId/settings/security/sessions/revoke-all",
+        ),
+      },
     },
   },
   invitations: {

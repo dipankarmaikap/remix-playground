@@ -44,7 +44,7 @@ const settingsNavLinkStyle = css({
 interface SettingsNavProps {
   organizationId: string;
   role: string;
-  current: "profile" | "organization" | "members";
+  current: "profile" | "security" | "organization" | "members";
 }
 
 export function SettingsNav(handle: Handle<SettingsNavProps>) {
@@ -55,6 +55,12 @@ export function SettingsNav(handle: Handle<SettingsNavProps>) {
         id: "profile" as const,
         label: "Profile",
         href: routes.app.settings.profile.index.href({ organizationId }),
+        show: true,
+      },
+      {
+        id: "security" as const,
+        label: "Security",
+        href: routes.app.settings.security.index.href({ organizationId }),
         show: true,
       },
       {

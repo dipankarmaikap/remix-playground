@@ -1,0 +1,168 @@
+import type { Database } from "remix/data-table";
+import {
+  createSession,
+  type Session,
+  type SessionStorage,
+} from "remix/session";
+import { createCookieSessionStorage } from "remix/session-storage/cookie";
+
+import { sessions } from "../data/tables.ts";
+
+/** Marks a cookie value that points at a server-side session row. */
+export const SESSION_DB_PREFIX = "db:";
+
+export const DEFAULT_SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
+
+export interface HybridSessionStorageOptions {
+  /** Sliding lifetime written to the row. Defaults to seven days. */
+  ttlMs?: number;
+  /** Injectable clock for tests. */
+  now?: () => Date;
+  /**
+   * Request metadata captured when a session is written. The adapter stays
+   * request-agnostic; the application supplies this from the router.
+   */
+  requestMeta?: () => { ip?: string | null; userAgent?: string | null };
+}
+
+type SessionDataTuple = [Record<string, unknown>, Record<string, unknown>];
+
+/**
+ * Anonymous sessions stay in the signed cookie, exactly like cookie storage.
+ * Once a session contains an `auth` record it moves into the `sessions` table
+ * and the cookie only carries `db:<id>`. That keeps CSRF-only visits out of the
+ * database while making authenticated sessions revocable.
+ */
+export function createHybridSessionStorage(
+  database: Database,
+  options: HybridSessionStorageOptions = {},
+): SessionStorage {
+  let ttlMs = options.ttlMs ?? DEFAULT_SESSION_TTL_MS;
+  let now = options.now ?? (() => new Date());
+  let cookieStorage = createCookieSessionStorage();
+  let fromDatabase = new WeakSet<Session>();
+
+  return {
+    async read(cookie) {
+      if (!cookie) return createSession();
+
+      if (!cookie.startsWith(SESSION_DB_PREFIX)) {
+        return cookieStorage.read(cookie);
+      }
+
+      let id = cookie.slice(SESSION_DB_PREFIX.length);
+      if (!id) return createSession();
+
+      let row = await database.findOne(sessions, { where: { id } });
+      let data = row ? parseSessionData(row.data) : undefined;
+      if (row && data && row.expires_at > now().toISOString()) {
+        let session = createSession(id, data);
+        fromDatabase.add(session);
+        return session;
+      }
+
+      // A missing, malformed, or expired row means the session was revoked.
+      if (row) await database.delete(sessions, id);
+      return createSession();
+    },
+
+    async save(session) {
+      if (session.destroyed) {
+        if (fromDatabase.has(session)) {
+          await database.delete(sessions, session.id);
+          fromDatabase.delete(session);
+        }
+        return "";
+      }
+
+      // regenerateId(true) points at the id that must be removed. Deleting an
+      // anonymous id here is a harmless no-op. The new id is a fresh row, so
+      // that session is no longer considered DB-backed until it is written.
+      if (session.deleteId) {
+        await database.delete(sessions, session.deleteId);
+        fromDatabase.delete(session);
+      }
+
+      let userId = readUserId(session);
+      if (userId) {
+        if (!session.dirty) return null;
+
+        let current = now();
+        let timestamp = current.toISOString();
+        let expiresAt = new Date(current.getTime() + ttlMs).toISOString();
+        let meta = options.requestMeta?.() ?? {};
+        let values = {
+          data: JSON.stringify(session.data),
+          ip: meta.ip ?? null,
+          user_agent: meta.userAgent ?? null,
+          last_seen_at: timestamp,
+          expires_at: expiresAt,
+        };
+
+        if (fromDatabase.has(session)) {
+          // Update-only so an in-flight request cannot resurrect a session that
+          // was revoked after this request read it.
+          let result = await database.updateMany(sessions, values, {
+            where: { id: session.id, user_id: userId },
+          });
+          if (result.affectedRows === 0) {
+            fromDatabase.delete(session);
+            return "";
+          }
+        } else {
+          await database.query(sessions).upsert(
+            {
+              id: session.id,
+              user_id: userId,
+              created_at: timestamp,
+              ...values,
+            },
+            {
+              conflictTarget: ["id"],
+              update: { user_id: userId, ...values },
+            },
+          );
+          fromDatabase.add(session);
+        }
+
+        return `${SESSION_DB_PREFIX}${session.id}`;
+      }
+
+      // The identity was invalidated (for example the user no longer exists),
+      // so retire the row and keep the remaining state in the cookie.
+      if (fromDatabase.has(session)) {
+        await database.delete(sessions, session.id);
+        fromDatabase.delete(session);
+      }
+      return cookieStorage.save(session);
+    },
+  };
+}
+
+function readUserId(session: Session): string | undefined {
+  let auth = session.get("auth");
+  if (!auth || typeof auth !== "object") return undefined;
+  let userId = (auth as { userId?: unknown }).userId;
+  return typeof userId === "string" && userId.length > 0 ? userId : undefined;
+}
+
+function parseSessionData(data: string): SessionDataTuple | undefined {
+  try {
+    let parsed: unknown = JSON.parse(data);
+    if (
+      Array.isArray(parsed) &&
+      parsed.length === 2 &&
+      isRecord(parsed[0]) &&
+      isRecord(parsed[1])
+    ) {
+      return parsed as SessionDataTuple;
+    }
+  } catch {
+    // Fall through: a corrupt row is treated like a revoked session.
+  }
+  return undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}

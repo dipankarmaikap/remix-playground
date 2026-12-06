@@ -1,5 +1,9 @@
 import type { Middleware, NextFunction, RequestContext } from "remix/router";
 
+import { getClientAddress, setClientAddress } from "./client-address.ts";
+
+export { setClientAddress };
+
 export interface RateLimiterOptions {
   /** Maximum requests allowed per key within a window. @default 60 */
   max?: number;
@@ -37,12 +41,6 @@ const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
  * instances, or configure a shared proxy-level limiter instead.
  */
 
-const clientAddresses = new WeakMap<Request, string>();
-
-/** Bind the adapter-supplied connection address to one request. */
-export function setClientAddress(request: Request, address: string): void {
-  clientAddresses.set(request, address);
-}
 export function createRateLimiter(
   options: RateLimiterOptions = {},
 ): RateLimiter {
@@ -62,7 +60,7 @@ export function createRateLimiter(
   }
 
   function clientAddress(context: RequestContext): string {
-    return clientAddresses.get(context.request) ?? "direct";
+    return getClientAddress(context.request) ?? "direct";
   }
 
   let limiter = async (

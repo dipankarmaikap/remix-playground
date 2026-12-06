@@ -20,12 +20,14 @@ import newOrganizationController from "./actions/app/organizations/new/controlle
 import membersController from "./actions/app/settings/members/controller.tsx";
 import organizationSettingsController from "./actions/app/settings/organization/controller.tsx";
 import profileController from "./actions/app/settings/profile/controller.tsx";
+import securityController from "./actions/app/settings/security/controller.tsx";
 import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
 import { renderNotFound } from "./actions/not-found.tsx";
 import registerController from "./actions/register/controller.tsx";
 import { assets } from "./assets.ts";
 import { appConfig } from "./config.ts";
+import { db } from "./db.ts";
 import { resolveIdentity, type AuthIdentity } from "./data/identity.ts";
 import { csrfForUnsafeRequests } from "./middleware/csrf.ts";
 import { databaseContext, loadDatabase } from "./middleware/database.ts";
@@ -33,11 +35,13 @@ import {
   createRateLimiter,
   type RateLimiterOptions,
 } from "./middleware/rate-limit.ts";
+import { trackSessionActivity } from "./middleware/session-activity.ts";
 import { routes } from "./routes.ts";
 import {
+  createAppSessionStorage,
   sessionCookie as defaultSessionCookie,
-  sessionStorage as defaultSessionStorage,
 } from "./session/index.ts";
+import { sessionRequestMeta } from "./session/request-meta.ts";
 import { redactInvitationTokens } from "./utils/logging.ts";
 
 interface SessionAuth {
@@ -64,7 +68,9 @@ export interface CreateAppRouterOptions {
 export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let rateLimiter = createRateLimiter(options.rateLimit);
   let sessionCookie = options.sessionCookie ?? defaultSessionCookie;
-  let sessionStorage = options.sessionStorage ?? defaultSessionStorage;
+  let database = options.database ?? db;
+  let sessionStorage =
+    options.sessionStorage ?? createAppSessionStorage(database);
   let csrfOrigin = options.csrfOrigin ?? appConfig.publicOrigin;
   let isHmr = options.hmr ?? process.env.REMIX_NODE_HMR === "1";
   let hmrOrigin = `http://127.0.0.1:${appConfig.hmrPort}`;
@@ -74,6 +80,9 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
       return renderNotFound(context);
     },
     middleware: [
+      // Runs first so the session store can read the request for IP and
+      // user-agent when it writes an authenticated session row.
+      sessionRequestMeta(),
       logger({
         // Invitation links are bearer tokens; strip them before they reach
         // stdout or a proxy's access log.
@@ -86,7 +95,7 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
         index: false,
         cacheControl: "public, max-age=3600",
       }),
-      loadDatabase(options.database),
+      loadDatabase(database),
       // Reject throttled unsafe requests before parsing a potentially large body.
       rateLimiter,
       formData(),
@@ -110,6 +119,8 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
           }),
         ],
       }),
+      // Keep last_seen_at / IP / user agent fresh for authenticated sessions.
+      trackSessionActivity(database),
       // Browsers used with this app always send Origin/Referer on POSTs. Tests
       // add an explicit Origin header for unsafe requests.
       csrfForUnsafeRequests({ origin: csrfOrigin }),
@@ -153,6 +164,7 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   router.map(routes.app.settings.profile, profileController);
   router.map(routes.app.settings.organization, organizationSettingsController);
   router.map(routes.app.settings.members, membersController);
+  router.map(routes.app.settings.security, securityController);
   router.map(routes.login, loginController);
   router.map(routes.register, registerController);
   router.map(routes.invitations, invitationsController);

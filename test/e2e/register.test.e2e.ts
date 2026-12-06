@@ -17,6 +17,10 @@ describe("registration journey", () => {
     await page.getByRole("button", { name: "Create account" }).click();
 
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    // The streamed panel renders before the client commits the new URL.
+    await page.waitForFunction(() =>
+      /^\/app\/[^/]+\/dashboard$/.test(location.pathname),
+    );
     assert.match(new URL(page.url()).pathname, /^\/app\/[^/]+\/dashboard$/);
     await page.getByRole("main").getByText("ada@example.com").waitFor();
   });

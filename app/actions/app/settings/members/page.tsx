@@ -10,33 +10,22 @@ import {
 } from "../../../../data/rbac.ts";
 import type { Invitation } from "../../../../data/tables.ts";
 import { routes } from "../../../../routes.ts";
-import { EmailField } from "../../../../ui/email-field.tsx";
-import { FormError } from "../../../../ui/form-error.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import {
-  buttonStyle,
-  dangerButtonStyle,
-  fieldErrorStyle,
-  fieldsetStyle,
   focusRingStyle,
-  formStyle,
-  inlineFormStyle,
-  legendStyle,
   linkStyle,
   listItemStyle,
   listStyle,
-  radioLabelStyle,
-  radioStyle,
   sectionHeadingStyle,
   sectionStyle,
-  selectStyle,
   smallButtonStyle,
   textStyle,
   theme,
 } from "../../../../ui/styles.ts";
-import { FocusError } from "../../../public/focus-error.tsx";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
+import { InviteDrawer } from "./public/invite-drawer.tsx";
+import { MemberActions } from "./public/member-actions.tsx";
 
 type PageProps = Omit<AppShellProps, "current" | "heading"> & {
   notice?: string;
@@ -54,10 +43,36 @@ export type MembersPageProps = PageProps & {
   canAssignOwner: boolean;
 };
 
+const visuallyHiddenStyle = css({
+  position: "absolute",
+  inlineSize: "1px",
+  blockSize: "1px",
+  padding: 0,
+  margin: "-1px",
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+  border: 0,
+});
+
 const linkTextStyle = css({
   margin: 0,
   overflowWrap: "anywhere",
   fontSize: theme.font.size.sm,
+});
+
+const sectionHeaderStyle = css({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "flex-start",
+  justifyContent: "space-between",
+  gap: theme.spacing["3"],
+});
+
+const sectionIntroStyle = css({
+  margin: 0,
+  marginBlockStart: theme.spacing["2"],
+  color: theme.color["gray-600"],
 });
 
 const tableWrapperStyle = css({
@@ -73,18 +88,13 @@ const tableStyle = css({
   inlineSize: "100%",
   borderCollapse: "separate",
   borderSpacing: 0,
-  "--label-2": '"Email"',
-  "--label-3": '"Role"',
-  "--label-4": '"Actions"',
-  "& caption": {
-    padding: theme.spacing["3"],
-    textAlign: "left",
-    fontSize: theme.font.size.xs,
-    color: theme.color["gray-600"],
-  },
+  "--label-2": '"Role"',
+  "--label-3": '"Actions"',
   "& th, & td": {
-    padding: theme.spacing["3"],
+    paddingBlock: theme.spacing["3"],
+    paddingInline: theme.spacing["5"],
     textAlign: "start",
+    verticalAlign: "middle",
     borderBlockEnd: `${theme.border.width} solid ${theme.color["gray-200"]}`,
     whiteSpace: "nowrap",
   },
@@ -92,13 +102,23 @@ const tableStyle = css({
     position: "sticky",
     insetBlockStart: 0,
     zIndex: 1,
-    background: theme.color.white,
+    background: theme.color["gray-100"],
+    fontSize: theme.font.size.sm,
+    fontWeight: theme.font.weight.semibold,
   },
   "& tbody th": {
     position: "sticky",
     insetInlineStart: 0,
     zIndex: 1,
     background: theme.color.white,
+  },
+  "& th:first-child": { inlineSize: "60%" },
+  "& th:last-child, & td:last-child": {
+    inlineSize: "4.5rem",
+    textAlign: "end",
+  },
+  "& tbody tr:last-child th, & tbody tr:last-child td": {
+    borderBlockEnd: 0,
   },
   "@container (width < 600px)": {
     "&, & thead, & tbody, & tr, & th, & td": { display: "block" },
@@ -113,18 +133,89 @@ const tableStyle = css({
       zIndex: 2,
       background: theme.color["gray-100"],
     },
+    "& th:first-child": { inlineSize: "auto" },
+    "& th:last-child, & td:last-child": {
+      inlineSize: "auto",
+      textAlign: "start",
+    },
     "& td:nth-child(2)::before": { content: "var(--label-2) ': '" },
     "& td:nth-child(3)::before": { content: "var(--label-3) ': '" },
-    "& td:nth-child(4)::before": { content: "var(--label-4) ': '" },
-    "& td": { whiteSpace: "normal" },
+    "& th, & td": { whiteSpace: "normal" },
   },
 });
+
+const identityStyle = css({
+  display: "flex",
+  alignItems: "center",
+  gap: theme.spacing["3"],
+});
+
+const avatarStyle = css({
+  flex: "none",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  inlineSize: "2.5rem",
+  blockSize: "2.5rem",
+  borderRadius: "50%",
+  background: `color-mix(in oklab, ${theme.color["blue-600"]} 16%, ${theme.color.white})`,
+  color: theme.color["blue-600"],
+  fontSize: theme.font.size.xs,
+  fontWeight: theme.font.weight.semibold,
+});
+
+const nameStyle = css({
+  display: "block",
+  fontWeight: theme.font.weight.semibold,
+});
+
+const emailStyle = css({
+  display: "block",
+  overflowWrap: "anywhere",
+  fontSize: theme.font.size.sm,
+  color: theme.color["gray-600"],
+});
+
+const roleBadgeStyle = css({
+  display: "inline-block",
+  paddingBlock: theme.spacing["0.5"],
+  paddingInline: theme.spacing["2"],
+  borderRadius: theme.radius.sm,
+  background: theme.color["gray-100"],
+  fontSize: theme.font.size.xs,
+  fontWeight: theme.font.weight.semibold,
+});
+
+const emptyStateStyle = css({
+  display: "flex",
+  flexDirection: "column",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: theme.spacing["2"],
+  paddingBlock: theme.spacing["8"],
+  paddingInline: theme.spacing["5"],
+  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  borderRadius: theme.radius.md,
+  textAlign: "center",
+});
+
+function initials(name: string) {
+  let parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts.length > 0
+    ? parts
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase()
+    : "?";
+}
 
 export function MembersPage(handle: Handle<MembersPageProps>) {
   return () => {
     let props = handle.props;
     let emailIssue = props.issues?.find((issue) => issue.path?.[0] === "email");
     let roleIssue = props.issues?.find((issue) => issue.path?.[0] === "role");
+    let inviteOpen = Boolean(props.issues?.length || props.formError);
 
     return (
       <AppShell
@@ -155,7 +246,29 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
         ) : null}
 
         <section mix={sectionStyle}>
-          <h2 mix={sectionHeadingStyle}>People</h2>
+          <div mix={sectionHeaderStyle}>
+            <div>
+              <h2 mix={sectionHeadingStyle}>Members</h2>
+              <p mix={sectionIntroStyle}>
+                Manage who has access to this organization.
+              </p>
+            </div>
+            {props.canInvite ? (
+              <InviteDrawer
+                action={routes.app.settings.members.invite.href({
+                  organizationId: props.organization.id,
+                })}
+                csrfToken={props.csrfToken}
+                organizationName={props.organization.name}
+                emailValue={props.values?.email}
+                roleValue={props.values?.role}
+                emailError={emailIssue?.message}
+                roleError={roleIssue?.message}
+                formError={props.formError}
+                initiallyOpen={inviteOpen}
+              />
+            ) : null}
+          </div>
           <div
             role="region"
             aria-labelledby="members-table-caption"
@@ -163,15 +276,16 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
             mix={[tableWrapperStyle, focusRingStyle]}
           >
             <table mix={tableStyle}>
-              <caption id="members-table-caption">
+              <caption id="members-table-caption" mix={visuallyHiddenStyle}>
                 Members and their organization roles
               </caption>
               <thead>
                 <tr>
                   <th scope="col">Member</th>
-                  <th scope="col">Email</th>
                   <th scope="col">Role</th>
-                  <th scope="col">Actions</th>
+                  <th scope="col">
+                    <span mix={visuallyHiddenStyle}>Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -181,78 +295,51 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
 
                   return (
                     <tr key={member.id}>
-                      <th scope="row">{member.name}</th>
-                      <td>{member.email}</td>
-                      <td>{roleLabel(member.role)}</td>
+                      <th scope="row">
+                        <span mix={identityStyle}>
+                          <span mix={avatarStyle} aria-hidden="true">
+                            {initials(member.name)}
+                          </span>
+                          <span>
+                            <strong mix={nameStyle}>{member.name}</strong>
+                            <span mix={emailStyle}>{member.email}</span>
+                          </span>
+                        </span>
+                      </th>
+                      <td>
+                        <span mix={roleBadgeStyle}>
+                          {roleLabel(member.role)}
+                        </span>
+                      </td>
                       <td>
                         {canManageMember ? (
-                          <div mix={inlineFormStyle}>
-                            <form
-                              method="post"
-                              action={routes.app.settings.members.memberRole.href(
-                                {
-                                  organizationId: props.organization.id,
-                                  userId: member.id,
-                                },
-                              )}
-                              mix={inlineFormStyle}
-                            >
-                              <input
-                                type="hidden"
-                                name="_csrf"
-                                value={props.csrfToken}
-                                autoComplete="off"
-                              />
-                              <label
-                                for={`role-${member.id}`}
-                                mix={fieldErrorStyle}
-                              >
-                                Role
-                              </label>
-                              <select
-                                id={`role-${member.id}`}
-                                name="role"
-                                defaultValue={member.role}
-                                mix={[selectStyle, focusRingStyle]}
-                              >
-                                {props.canAssignOwner ? (
-                                  <option value="owner">Owner</option>
-                                ) : null}
-                                <option value="admin">Admin</option>
-                                <option value="member">Member</option>
-                              </select>
-                              <button
-                                type="submit"
-                                mix={[smallButtonStyle, focusRingStyle]}
-                              >
-                                Save
-                              </button>
-                            </form>
-                            <form
-                              method="post"
-                              action={routes.app.settings.members.memberRemove.href(
-                                {
-                                  organizationId: props.organization.id,
-                                  userId: member.id,
-                                },
-                              )}
-                            >
-                              <input
-                                type="hidden"
-                                name="_csrf"
-                                value={props.csrfToken}
-                                autoComplete="off"
-                              />
-                              <button
-                                type="submit"
-                                mix={[dangerButtonStyle, focusRingStyle]}
-                              >
-                                Remove
-                              </button>
-                            </form>
-                          </div>
+                          <MemberActions
+                            memberId={member.id}
+                            memberName={member.name}
+                            role={member.role}
+                            roleLabel={roleLabel(member.role)}
+                            csrfToken={props.csrfToken}
+                            roleAction={routes.app.settings.members.memberRole.href(
+                              {
+                                organizationId: props.organization.id,
+                                userId: member.id,
+                              },
+                            )}
+                            removeAction={routes.app.settings.members.memberRemove.href(
+                              {
+                                organizationId: props.organization.id,
+                                userId: member.id,
+                              },
+                            )}
+                            canAssignOwner={props.canAssignOwner}
+                          />
                         ) : (
-                          "—"
+                          <>
+                            <span mix={visuallyHiddenStyle}>
+                              No actions available for {member.name}
+                            </span>
+                            <span aria-hidden="true">—</span>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -263,71 +350,9 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
           </div>
         </section>
 
-        {props.canInvite ? (
-          <section mix={sectionStyle}>
-            <h2 mix={sectionHeadingStyle}>Invite a member</h2>
-            <form
-              method="post"
-              action={routes.app.settings.members.invite.href({
-                organizationId: props.organization.id,
-              })}
-              mix={formStyle}
-            >
-              <input
-                type="hidden"
-                name="_csrf"
-                value={props.csrfToken}
-                autoComplete="off"
-              />
-              <FormError formError={props.formError} />
-              <EmailField issue={emailIssue} value={props.values?.email} />
-              <fieldset
-                mix={fieldsetStyle}
-                aria-invalid={roleIssue ? true : undefined}
-                aria-describedby={roleIssue ? "invite-role-error" : undefined}
-              >
-                <legend mix={legendStyle}>Role</legend>
-                <label for="invite-role-admin" mix={radioLabelStyle}>
-                  <input
-                    id="invite-role-admin"
-                    type="radio"
-                    name="role"
-                    value="admin"
-                    defaultChecked={
-                      !props.values?.role || props.values.role === "admin"
-                    }
-                    mix={radioStyle}
-                  />
-                  Admin
-                </label>
-                <label for="invite-role-member" mix={radioLabelStyle}>
-                  <input
-                    id="invite-role-member"
-                    type="radio"
-                    name="role"
-                    value="member"
-                    defaultChecked={props.values?.role === "member"}
-                    mix={radioStyle}
-                  />
-                  Member
-                </label>
-                {roleIssue ? (
-                  <p id="invite-role-error" mix={fieldErrorStyle}>
-                    {roleIssue.message}
-                  </p>
-                ) : null}
-              </fieldset>
-              {props.issues?.length ? <FocusError /> : null}
-              <button type="submit" mix={[buttonStyle, focusRingStyle]}>
-                Create invitation
-              </button>
-            </form>
-          </section>
-        ) : null}
-
-        {props.invitations.length > 0 ? (
-          <section mix={sectionStyle}>
-            <h2 mix={sectionHeadingStyle}>Pending invitations</h2>
+        <section mix={sectionStyle}>
+          <h2 mix={sectionHeadingStyle}>Pending invitations</h2>
+          {props.invitations.length > 0 ? (
             <ul mix={listStyle}>
               {props.invitations.map((invitation) => (
                 <li key={invitation.id} mix={listItemStyle}>
@@ -366,8 +391,13 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                 </li>
               ))}
             </ul>
-          </section>
-        ) : null}
+          ) : (
+            <div mix={emptyStateStyle}>
+              <strong>No pending invitations</strong>
+              <p mix={textStyle}>Invitations you send will appear here.</p>
+            </div>
+          )}
+        </section>
       </AppShell>
     );
   };

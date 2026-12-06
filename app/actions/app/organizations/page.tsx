@@ -7,12 +7,12 @@ import { Notice } from "../../../ui/notice.tsx";
 import {
   focusRingStyle,
   inlineFormStyle,
-  linkStyle,
   listItemStyle,
   listStyle,
   smallButtonStyle,
 } from "../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../shell.tsx";
+import { createOrganizationDrawerId } from "../public/create-organization-drawer.tsx";
 
 type PageProps = Omit<AppShellProps, "current" | "heading"> & {
   notice?: string;
@@ -68,12 +68,16 @@ export function OrganizationsPage(handle: Handle<OrganizationsPageProps>) {
           ))}
         </ul>
         <p mix={css({ margin: 0 })}>
-          <a
-            href={routes.app.organizations.new.index.href()}
-            mix={[linkStyle, focusRingStyle]}
+          <button
+            type="button"
+            commandfor={createOrganizationDrawerId}
+            command="show-modal"
+            aria-haspopup="dialog"
+            aria-controls={createOrganizationDrawerId}
+            mix={[smallButtonStyle, focusRingStyle]}
           >
             Create an organization
-          </a>
+          </button>
         </p>
       </AppShell>
     );

@@ -2,7 +2,6 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { UserOrganization } from "../../data/organizations.ts";
-import { roleLabel } from "../../data/rbac.ts";
 import type { AuthIdentity } from "../../data/identity.ts";
 import type { Organization, User } from "../../data/tables.ts";
 import { routes } from "../../routes.ts";
@@ -10,11 +9,15 @@ import { focusRingStyle, media, theme } from "../../ui/styles.ts";
 import { SignOutForm } from "../../ui/sign-out-form.tsx";
 import { Document } from "../document.tsx";
 import { Logo } from "../../ui/logo.tsx";
+import { OrganizationSwitcher } from "./public/organization-switcher.tsx";
+import type { CreateOrganizationDrawerState } from "./public/create-organization-drawer.tsx";
 
 export interface AppShellProps {
   children?: RemixNode;
   csrfToken: string;
   current: "dashboard" | "settings" | "organizations";
+  /** Present when the create-organization drawer should render open. */
+  createOrganizationDrawer?: CreateOrganizationDrawerState;
   heading: string;
   intro?: string;
   title?: string;
@@ -141,56 +144,6 @@ const footerStyle = css({
   },
 });
 
-const switcherStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["2"],
-  padding: theme.spacing["3"],
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  [media.maxSm]: { padding: theme.spacing["2"] },
-});
-
-const switcherLabelStyle = css({
-  fontSize: theme.font.size.xs,
-  color: theme.color["gray-600"],
-});
-
-const selectStyle = css({
-  inlineSize: "100%",
-  minBlockSize: "2.75rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-});
-
-const smallButtonStyle = css({
-  minBlockSize: "2.75rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  cursor: "pointer",
-  "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
-  },
-});
-
-const roleStyle = css({
-  margin: 0,
-  fontSize: theme.font.size.xs,
-  color: theme.color["gray-600"],
-});
-
 const contentStyle = css({
   gridArea: "main",
   inlineSize: "100%",
@@ -268,11 +221,11 @@ export function AppShell(handle: Handle<AppShellProps>) {
       children,
       csrfToken,
       current,
+      createOrganizationDrawer,
       heading,
       intro,
       title,
       organization,
-      role,
       organizations,
     } = handle.props;
 
@@ -322,38 +275,17 @@ export function AppShell(handle: Handle<AppShellProps>) {
               </ul>
             </nav>
             <div mix={footerStyle}>
-              <form
-                method="post"
+              <OrganizationSwitcher
                 action={routes.app.organizations.switch.href()}
-                aria-label="Switch organization"
-                mix={switcherStyle}
-              >
-                <input
-                  type="hidden"
-                  name="_csrf"
-                  value={csrfToken}
-                  autoComplete="off"
-                />
-                <label for="active-organization" mix={switcherLabelStyle}>
-                  Organization
-                </label>
-                <select
-                  id="active-organization"
-                  name="organizationId"
-                  defaultValue={organization.id}
-                  mix={[selectStyle, focusRingStyle]}
-                >
-                  {organizations.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-                <button type="submit" mix={[smallButtonStyle, focusRingStyle]}>
-                  Switch
-                </button>
-                <p mix={roleStyle}>Your role: {roleLabel(role)}</p>
-              </form>
+                createAction={routes.app.organizations.new.action.href()}
+                createOrganizationDrawer={createOrganizationDrawer}
+                csrfToken={csrfToken}
+                organizationId={organization.id}
+                organizations={organizations.map(({ id, name }) => ({
+                  id,
+                  name,
+                }))}
+              />
               <SignOutForm csrfToken={csrfToken} />
             </div>
           </aside>

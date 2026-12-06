@@ -380,15 +380,27 @@ describe("logout route", () => {
 
   it("rejects sign out without a CSRF token", async (t) => {
     let router = await setup(t);
-    let { cookie } = await register(router, "ada@example.com");
+    let { cookie, organizationId } = await register(router, "ada@example.com");
 
     let response = await post(router, routes.logout.href(), {}, cookie);
 
     assert.equal(response.status, 403);
+    // A clean authenticated session may re-issue its cookie, but the rejected
+    // request must not clear it or revoke the server-side row.
+    let setCookie = response.headers
+      .getSetCookie()
+      .find((header) => header.startsWith("__session="));
     assert.ok(
-      !hasSessionCookie(response),
-      "a rejected sign out must not set a session cookie",
+      !setCookie?.startsWith("__session=;"),
+      "a rejected sign out must not clear the session cookie",
     );
+
+    let gated = await get(
+      router,
+      routes.app.dashboard.index.href({ organizationId }),
+      cookie,
+    );
+    assert.equal(gated.status, 200);
   });
 
   it("revokes the server-side session and clears the cookie on sign out", async (t) => {

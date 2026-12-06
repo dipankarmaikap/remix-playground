@@ -3,7 +3,7 @@ import { type FetchHandler, serve } from "remix/node-fetch-server";
 import { assets } from "./app/assets.ts";
 import { appConfig } from "./app/config.ts";
 import { db, migrateDatabase } from "./app/db.ts";
-import { setClientAddress } from "./app/middleware/rate-limit.ts";
+import { setClientAddress } from "./app/middleware/client-address.ts";
 import { router } from "./app/router.ts";
 
 // Apply migrations before accepting traffic. Importing the router already

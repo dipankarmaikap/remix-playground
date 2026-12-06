@@ -46,7 +46,7 @@ dashboard, organization switching, member invitations, role management, and logo
 - `app/data/tables.ts` describes the `users`, `password_credentials`, `organizations`, `memberships`, `invitations`, and `sessions` tables with `remix/data-table`; password hashes live in their own table, so a row loaded from `users` cannot contain one. A `beforeWrite` hook normalizes emails for every data-table write; raw SQL bypasses hooks, so migration `0003` also enforces case-insensitive uniqueness in SQLite.
 - `app/db.ts` opens SQLite and loads SQL migrations and the seed; `app/middleware/database.ts` puts that connection on each request as `context.db`. Data modules under `app/data/` take a `Database` argument and use typed queries, relations, and transactions. `db/migrations/` and `db/seed.sql` hold the schema and seed data.
 - `app/data/rbac.ts` holds the fixed roles (`owner`, `admin`, `member`) and the permission matrix; `app/data/identity.ts` resolves the request identity (user plus active organization and role) from the session. `app/middleware/authorization.ts` provides `requireAccount()`, `requireOrganization()`, and `requirePermission()` gates.
-- `app/session/index.ts` owns the signed session cookie, validates the session secret at startup, and builds the session store; `app/session/storage.ts` keeps anonymous state in the cookie and stores authenticated sessions in SQLite. `app/data/sessions.ts` lists and revokes them, and `app/middleware/session-activity.ts` refreshes `last_seen_at`, IP, and user agent. The secret test sits beside the module as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` and validates all ports once at startup, failing before the server listens.
+- `app/session/index.ts` owns the signed session cookie, validates the session secret at startup, and builds the session store; `app/session/storage.ts` keeps anonymous state in the cookie and stores authenticated sessions in SQLite. `app/data/sessions.ts` lists and revokes them, and `app/middleware/session-activity.ts` refreshes `last_seen_at`, IP, user agent, and the sliding expiry while pruning expired rows. The secret test sits beside the module as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` and validates all ports once at startup, failing before the server listens.
 - `app/middleware/rate-limit.ts` throttles the login and register endpoints.
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware. Its mapping and access rules are loaded from the `assets` section of `remix.json`, so the server and `remix assets` CLI share one configuration; the script entry is resolved per request so watch/HMR changes are never stale.
 - `test/` holds shared helpers used by the route tests.
@@ -60,7 +60,8 @@ Passwords are hashed with scrypt. The session cookie stays signed (`HttpOnly`,
 `SameSite=Lax`, seven-day lifetime) and its ID is regenerated on sign-in.
 Anonymous visitors keep their CSRF and invitation state in that cookie only;
 once signed in, the session moves into the `sessions` table so it can be listed
-and revoked.
+and revoked. The seven-day lifetime slides with activity, and expired rows are
+pruned roughly once an hour by the session-activity middleware.
 
 - **`SESSION_SECRET` is required everywhere except tests.** `npm run dev`,
   `npm run hmr`, and `npm run start` fail at startup with a clear error if it is
@@ -185,7 +186,9 @@ invitation state in the signed cookie. Signing out deletes the row, so a
 captured authenticated cookie stops working immediately. The Security settings
 page lists sessions and can revoke one device, every other device, or every
 session. Treat any leaked authenticated cookie as valid only until it is revoked
-or expires; anonymous cookies contain no identity.
+or expires; anonymous cookies contain no identity. The session list only shows
+unexpired rows, and switching organizations keeps the same session (only sign-in
+and invitation acceptance rotate the id).
 
 Rate-limit counters are still held in process memory, so the counter side assumes
 a single Node process. A multi-replica deployment can share authenticated

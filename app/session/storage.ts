@@ -27,6 +27,12 @@ export interface HybridSessionStorageOptions {
 
 type SessionDataTuple = [Record<string, unknown>, Record<string, unknown>];
 
+/** The row a live session instance was read from (or last written to). */
+interface PersistedRow {
+  id: string;
+  createdAt: string;
+}
+
 /**
  * Anonymous sessions stay in the signed cookie, exactly like cookie storage.
  * Once a session contains an `auth` record it moves into the `sessions` table
@@ -40,7 +46,7 @@ export function createHybridSessionStorage(
   let ttlMs = options.ttlMs ?? DEFAULT_SESSION_TTL_MS;
   let now = options.now ?? (() => new Date());
   let cookieStorage = createCookieSessionStorage();
-  let fromDatabase = new WeakSet<Session>();
+  let persistedRows = new WeakMap<Session, PersistedRow>();
 
   return {
     async read(cookie) {
@@ -57,7 +63,7 @@ export function createHybridSessionStorage(
       let data = row ? parseSessionData(row.data) : undefined;
       if (row && data && row.expires_at > now().toISOString()) {
         let session = createSession(id, data);
-        fromDatabase.add(session);
+        persistedRows.set(session, { id, createdAt: row.created_at });
         return session;
       }
 
@@ -67,25 +73,38 @@ export function createHybridSessionStorage(
     },
 
     async save(session) {
+      let persisted = persistedRows.get(session);
+
       if (session.destroyed) {
-        if (fromDatabase.has(session)) {
-          await database.delete(sessions, session.id);
-          fromDatabase.delete(session);
+        if (persisted) {
+          await database.delete(sessions, persisted.id);
+          persistedRows.delete(session);
         }
         return "";
       }
 
+      // Keep the original sign-in time when a rotation replaces the row.
+      let createdAt = persisted?.createdAt;
+
       // regenerateId(true) points at the id that must be removed. Deleting an
-      // anonymous id here is a harmless no-op. The new id is a fresh row, so
-      // that session is no longer considered DB-backed until it is written.
+      // anonymous id here is a harmless no-op. A rotation without
+      // deleteOldSession leaves the old row in place, so the new id becomes a
+      // separate row that a client can still fall back to.
       if (session.deleteId) {
         await database.delete(sessions, session.deleteId);
-        fromDatabase.delete(session);
+        persistedRows.delete(session);
+        persisted = undefined;
+      } else if (persisted && persisted.id !== session.id) {
+        persisted = undefined;
       }
 
       let userId = readUserId(session);
       if (userId) {
-        if (!session.dirty) return null;
+        // A clean browser session still re-issues the cookie so its lifetime
+        // slides with activity; only a dirty session needs a row write.
+        if (persisted && !session.dirty) {
+          return `${SESSION_DB_PREFIX}${session.id}`;
+        }
 
         let current = now();
         let timestamp = current.toISOString();
@@ -99,14 +118,14 @@ export function createHybridSessionStorage(
           expires_at: expiresAt,
         };
 
-        if (fromDatabase.has(session)) {
+        if (persisted) {
           // Update-only so an in-flight request cannot resurrect a session that
           // was revoked after this request read it.
           let result = await database.updateMany(sessions, values, {
             where: { id: session.id, user_id: userId },
           });
           if (result.affectedRows === 0) {
-            fromDatabase.delete(session);
+            persistedRows.delete(session);
             return "";
           }
         } else {
@@ -114,25 +133,28 @@ export function createHybridSessionStorage(
             {
               id: session.id,
               user_id: userId,
-              created_at: timestamp,
+              created_at: createdAt ?? timestamp,
               ...values,
             },
             {
               conflictTarget: ["id"],
-              update: { user_id: userId, ...values },
+              update: values,
             },
           );
-          fromDatabase.add(session);
         }
 
+        persistedRows.set(session, {
+          id: session.id,
+          createdAt: createdAt ?? timestamp,
+        });
         return `${SESSION_DB_PREFIX}${session.id}`;
       }
 
       // The identity was invalidated (for example the user no longer exists),
       // so retire the row and keep the remaining state in the cookie.
-      if (fromDatabase.has(session)) {
-        await database.delete(sessions, session.id);
-        fromDatabase.delete(session);
+      if (persisted) {
+        await database.delete(sessions, persisted.id);
+        persistedRows.delete(session);
       }
       return cookieStorage.save(session);
     },

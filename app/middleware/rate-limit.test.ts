@@ -4,7 +4,8 @@ import { describe, it } from "remix/test";
 
 import { createTestRouter } from "../../test/router.ts";
 import { post } from "../../test/utils.ts";
-import { createRateLimiter, setClientAddress } from "./rate-limit.ts";
+import { setClientAddress } from "./client-address.ts";
+import { createRateLimiter } from "./rate-limit.ts";
 
 const next: NextFunction = async () => new Response("ok");
 

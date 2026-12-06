@@ -1,4 +1,3 @@
-import { completeAuth } from "remix/auth";
 import * as s from "remix/data-schema";
 import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
@@ -122,7 +121,9 @@ export default createController(routes.app.settings.organization, {
         // the personal organization here rather than on a later GET.
         await ensurePersonalOrganization(context.db, identity);
         let nextIdentity = await resolveIdentity(context.db, identity.id);
-        let session = completeAuth(context);
+        // Deleting an organization changes the active organization, not the
+        // signed-in identity, so the session id is left intact.
+        let session = context.session;
         if (nextIdentity) {
           session.set("auth", {
             userId: identity.id,

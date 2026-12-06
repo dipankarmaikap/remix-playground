@@ -1,5 +1,5 @@
 import type { Database } from "remix/data-table";
-import { and, lte, ne } from "remix/data-table";
+import { and, eq, gt, lte, ne } from "remix/data-table";
 
 import { summarizeUserAgent } from "../utils/user-agent.ts";
 import { sessions, type SessionRow } from "./tables.ts";
@@ -16,31 +16,31 @@ export interface SessionSummary {
   current: boolean;
 }
 
-export async function findSession(
-  db: Database,
-  id: string,
-): Promise<SessionRow | undefined> {
-  return (await db.findOne(sessions, { where: { id } })) ?? undefined;
-}
-
+/**
+ * List the signed-in user's still-valid sessions. Expired rows are excluded so
+ * the Security page never advertises a dead session; the sweep in
+ * `app/middleware/session-activity.ts` removes them for good.
+ */
 export async function listSessionsForUser(
   db: Database,
   userId: string,
-  options: { limit?: number } = {},
+  options: { limit?: number; now?: Date } = {},
 ): Promise<SessionRow[]> {
   let limit = options.limit ?? DEFAULT_SESSION_LIMIT;
+  let now = (options.now ?? new Date()).toISOString();
   return db
     .query(sessions)
-    .where({ user_id: userId })
+    .where(and(eq(sessions.user_id, userId), gt(sessions.expires_at, now)))
     .orderBy(sessions.last_seen_at, "desc")
     .limit(limit)
     .all();
 }
 
 /**
- * Record activity on an existing session. Uses updateMany because the row may
- * not exist yet on the login request (the storage insert runs after the
- * response is built); a missing row is a no-op rather than a crash.
+ * Record activity on an existing session and slide its expiry forward. Uses
+ * updateMany because the row may not exist yet on the login request (the
+ * storage insert runs after the response is built); a missing row is a no-op
+ * rather than a crash.
  */
 export async function touchSession(
   db: Database,
@@ -49,16 +49,18 @@ export async function touchSession(
     userId: string;
     ip: string | null;
     userAgent: string | null;
+    ttlMs: number;
     now?: Date;
   },
 ): Promise<boolean> {
-  let now = (input.now ?? new Date()).toISOString();
+  let current = input.now ?? new Date();
   let result = await db.updateMany(
     sessions,
     {
       ip: input.ip,
       user_agent: input.userAgent,
-      last_seen_at: now,
+      last_seen_at: current.toISOString(),
+      expires_at: new Date(current.getTime() + input.ttlMs).toISOString(),
     },
     { where: { id, user_id: input.userId } },
   );

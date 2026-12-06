@@ -85,8 +85,9 @@ export function SecuritySettingsPage(
         <section mix={sectionStyle}>
           <h2 mix={sectionHeadingStyle}>Active sessions</h2>
           <p mix={textStyle}>
-            Each signed-in browser has its own session. Signing out here revokes
-            that session on the server immediately.
+            Each signed-in browser has its own session, and sessions are shared
+            across all your organizations. Signing out here revokes that session
+            on the server immediately.
           </p>
 
           {props.sessions.length > 1 ? (
@@ -112,7 +113,10 @@ export function SecuritySettingsPage(
             {props.sessions.map((session) => (
               <li key={session.id} mix={listItemStyle}>
                 <span mix={sessionDetailsStyle}>
-                  <span mix={sessionHeadingStyle}>
+                  <span
+                    mix={sessionHeadingStyle}
+                    title={session.userAgent ?? undefined}
+                  >
                     <strong>{session.device}</strong>
                     {session.current ? (
                       <span mix={badgeStyle}>This device</span>

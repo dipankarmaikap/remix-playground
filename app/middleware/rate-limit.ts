@@ -1,8 +1,6 @@
 import type { Middleware, NextFunction, RequestContext } from "remix/router";
 
-import { getClientAddress, setClientAddress } from "./client-address.ts";
-
-export { setClientAddress };
+import { getClientAddress } from "./client-address.ts";
 
 export interface RateLimiterOptions {
   /** Maximum requests allowed per key within a window. @default 60 */

@@ -1,4 +1,5 @@
 import * as assert from "remix/assert";
+import { createSession } from "remix/session";
 import { describe, it } from "remix/test";
 
 import {
@@ -15,6 +16,7 @@ import { createOrganizationWithOwner } from "../../../../data/organizations.ts";
 import { listSessionsForUser } from "../../../../data/sessions.ts";
 import { sessions } from "../../../../data/tables.ts";
 import { routes } from "../../../../routes.ts";
+import { createHybridSessionStorage } from "../../../../session/storage.ts";
 
 const password = "correct-horse-battery-staple";
 
@@ -248,7 +250,7 @@ describe("security settings", () => {
     );
   });
 
-  it("keeps one row and rotates its id when the organization changes", async (t) => {
+  it("keeps the same row when the organization changes", async (t) => {
     let router = await setup(t);
     let account = await signUp(router, "ada@example.com");
     let [before] = await listSessionsForUser(router.database, account.userId);
@@ -270,12 +272,112 @@ describe("security settings", () => {
     );
     assert.equal(response.status, 303);
 
+    // Switching organizations grants no new permissions, so the session is not
+    // rotated: the sign-in time and the id stay put.
     let after = await listSessionsForUser(router.database, account.userId);
     assert.equal(after.length, 1);
-    assert.notEqual(after[0].id, before.id);
+    assert.equal(after[0].id, before.id);
+    assert.equal(after[0].created_at, before.created_at);
+
+    let dashboard = await get(router, dashboardHref(second.id), account.cookie);
+    assert.equal(dashboard.status, 200);
   });
 
-  it("updates last_seen_at on a read-only request", async (t) => {
+  it("refuses to revoke the current session from the list", async (t) => {
+    let router = await setup(t);
+    let account = await signUp(router, "ada@example.com");
+    let [current] = await listSessionsForUser(router.database, account.userId);
+    let form = await loadForm(
+      router,
+      securityHref(account.organizationId),
+      account.cookie,
+    );
+
+    let response = await post(
+      router,
+      routes.app.settings.security.revokeSession.href({
+        organizationId: account.organizationId,
+        sessionId: current.id,
+      }),
+      { _csrf: form.token },
+      form.cookie,
+    );
+    assert.equal(response.status, 303);
+    assert.equal(
+      (await listSessionsForUser(router.database, account.userId)).length,
+      1,
+    );
+
+    let page = await get(
+      router,
+      securityHref(account.organizationId),
+      form.cookie,
+    );
+    assert.match(
+      await page.text(),
+      /Use Sign out to end this browser's session\./,
+    );
+  });
+
+  it("reports an unknown session without changing anything", async (t) => {
+    let router = await setup(t);
+    let account = await signUp(router, "ada@example.com");
+    let form = await loadForm(
+      router,
+      securityHref(account.organizationId),
+      account.cookie,
+    );
+
+    let response = await post(
+      router,
+      routes.app.settings.security.revokeSession.href({
+        organizationId: account.organizationId,
+        sessionId: "00000000-0000-4000-8000-000000000000",
+      }),
+      { _csrf: form.token },
+      form.cookie,
+    );
+    assert.equal(response.status, 303);
+    assert.equal(
+      (await listSessionsForUser(router.database, account.userId)).length,
+      1,
+    );
+
+    let page = await get(
+      router,
+      securityHref(account.organizationId),
+      form.cookie,
+    );
+    assert.match(await page.text(), /That session is already gone\./);
+  });
+
+  it("does not list expired sessions", async (t) => {
+    let router = await setup(t);
+    let account = await signUp(router, "ada@example.com");
+
+    let expired = createSession();
+    expired.set("auth", { userId: account.userId });
+    let store = createHybridSessionStorage(router.database, {
+      now: () => new Date(Date.now() - 10 * 60_000),
+      ttlMs: 60_000,
+    });
+    assert.ok(await store.save(expired));
+
+    let response = await get(
+      router,
+      securityHref(account.organizationId),
+      account.cookie,
+    );
+    let html = await response.text();
+    assert.equal(response.status, 200);
+    assert.ok(!html.includes(expired.id), "expired session must not be listed");
+    assert.equal(
+      (await listSessionsForUser(router.database, account.userId)).length,
+      1,
+    );
+  });
+
+  it("updates and slides on a read-only request", async (t) => {
     let router = await setup(t);
     let account = await signUp(router, "ada@example.com");
     let [before] = await listSessionsForUser(router.database, account.userId);
@@ -291,5 +393,6 @@ describe("security settings", () => {
 
     let [after] = await listSessionsForUser(router.database, account.userId);
     assert.ok(after.last_seen_at > before.last_seen_at);
+    assert.ok(after.expires_at > before.expires_at);
   });
 });

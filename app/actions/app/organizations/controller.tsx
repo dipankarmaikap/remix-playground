@@ -1,4 +1,3 @@
-import { completeAuth } from "remix/auth";
 import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
@@ -43,7 +42,10 @@ export default createController(routes.app.organizations, {
         });
       }
 
-      let session = completeAuth(context);
+      // Swapping the active organization grants no new permissions, so the
+      // session id stays put. Rotating it would delete the server-side row and
+      // sign out any request still carrying the previous cookie.
+      let session = context.session;
       session.set("auth", { userId: identity.id, organizationId });
       session.flash("notice", `Switched to ${organization.name}.`);
       return redirect(routes.app.dashboard.index.href({ organizationId }), {

@@ -3,8 +3,9 @@ import { createSession } from "remix/session";
 import { describe, it } from "remix/test";
 
 import { createTestDatabase } from "../../test/database.ts";
-import { createUser } from "../data/users.ts";
+import { touchSession } from "../data/sessions.ts";
 import { sessions } from "../data/tables.ts";
+import { createUser } from "../data/users.ts";
 import { createHybridSessionStorage, SESSION_DB_PREFIX } from "./storage.ts";
 
 const now = new Date("2026-01-01T00:00:00.000Z");
@@ -76,7 +77,7 @@ describe("hybrid session storage", () => {
     );
   });
 
-  it("restores authenticated data and returns null when nothing changed", async (t) => {
+  it("re-issues the cookie for a clean session without writing the row", async (t) => {
     let database = await createTestDatabase(t);
     let store = storage(database);
     let user = await createAccount(database);
@@ -92,7 +93,41 @@ describe("hybrid session storage", () => {
       userId: user.id,
       organizationId: "org-1",
     });
-    assert.equal(await store.save(restored), null);
+
+    // The value is returned so the browser-side max-age slides with activity,
+    // but a clean session does not need a database write.
+    assert.equal(await store.save(restored), cookie);
+    assert.equal((await database.query(sessions).all()).length, 1);
+  });
+
+  it("touches last activity and slides the expiry on an existing row", async (t) => {
+    let database = await createTestDatabase(t);
+    let user = await createAccount(database);
+
+    let store = storage(database);
+    let session = createSession();
+    session.set("auth", { userId: user.id });
+    let cookie = await store.save(session);
+    assert.ok(cookie);
+
+    let later = new Date(now.getTime() + 30_000);
+    await touchSession(database, session.id, {
+      userId: user.id,
+      ip: "198.51.100.9",
+      userAgent: "Mozilla/5.0 (X11; Linux x86_64) Firefox/120.0",
+      ttlMs: 60_000,
+      now: later,
+    });
+
+    let row = await database.findOne(sessions, { where: { id: session.id } });
+    assert.ok(row);
+    assert.equal(row.last_seen_at, later.toISOString());
+    assert.equal(row.ip, "198.51.100.9");
+    assert.match(row.user_agent ?? "", /Firefox/);
+    assert.equal(
+      row.expires_at,
+      new Date(later.getTime() + 60_000).toISOString(),
+    );
   });
 
   it("deletes the row when the session is destroyed", async (t) => {
@@ -115,7 +150,7 @@ describe("hybrid session storage", () => {
     );
   });
 
-  it("moves the row when the session id is regenerated", async (t) => {
+  it("moves the row when the session id is regenerated and keeps the sign-in time", async (t) => {
     let database = await createTestDatabase(t);
     let store = storage(database);
     let user = await createAccount(database);
@@ -126,9 +161,13 @@ describe("hybrid session storage", () => {
     assert.ok(cookie);
     let oldId = session.id;
 
-    let restored = await store.read(cookie);
+    let later = new Date(now.getTime() + 30_000);
+    let rotatedStore = storage(database, { now: () => later });
+    let restored = await rotatedStore.read(cookie);
+    let createdAt = (await database.findOne(sessions, { where: { id: oldId } }))
+      ?.created_at;
     restored.regenerateId(true);
-    let rotated = await store.save(restored);
+    let rotated = await rotatedStore.save(restored);
     assert.ok(rotated);
     assert.notEqual(rotated, cookie);
 
@@ -136,6 +175,32 @@ describe("hybrid session storage", () => {
       await database.findOne(sessions, { where: { id: oldId } }),
       null,
     );
+    let row = await database.findOne(sessions, { where: { id: restored.id } });
+    assert.ok(row);
+    // "Signed in" must not jump to now just because the id rotated.
+    assert.equal(row.created_at, createdAt);
+    assert.equal(row.last_seen_at, later.toISOString());
+  });
+
+  it("keeps the old row when the id rotates without deleteOldSession", async (t) => {
+    let database = await createTestDatabase(t);
+    let store = storage(database);
+    let user = await createAccount(database);
+
+    let session = createSession();
+    session.set("auth", { userId: user.id });
+    let cookie = await store.save(session);
+    assert.ok(cookie);
+
+    let restored = await store.read(cookie);
+    let oldId = restored.id;
+    // The default `regenerateId()` leaves the old row alone. The store must
+    // insert the new row instead of failing the update and clearing the cookie.
+    restored.regenerateId();
+    let rotated = await store.save(restored);
+    assert.equal(rotated, `${SESSION_DB_PREFIX}${restored.id}`);
+
+    assert.ok(await database.findOne(sessions, { where: { id: oldId } }));
     assert.ok(await database.findOne(sessions, { where: { id: restored.id } }));
   });
 

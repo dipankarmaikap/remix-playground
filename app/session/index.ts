@@ -9,8 +9,8 @@ import {
   DEFAULT_SESSION_TTL_MS,
 } from "./storage.ts";
 
-export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 export const SESSION_TTL_MS = DEFAULT_SESSION_TTL_MS;
+export const SESSION_TTL_SECONDS = SESSION_TTL_MS / 1000;
 
 const DEMO_SECRET = "development-only-session-secret-change-me";
 export const TEST_SECRET = "test-only-session-secret-change-me";
@@ -76,6 +76,8 @@ export const sessionCookie = createCookie("__session", {
  * Anonymous sessions stay in the signed cookie so CSRF-only visits do not touch
  * the database. Authenticated sessions move into the `sessions` table and the
  * cookie carries only `db:<id>`.
+ *
+ * The cookie and the row share one sliding TTL: activity refreshes both.
  */
 export function createAppSessionStorage(database: Database): SessionStorage {
   return createHybridSessionStorage(database, {

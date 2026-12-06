@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import * as assert from "remix/assert";
 import { describe, it } from "remix/test";
 
@@ -10,6 +11,7 @@ import {
   signUp,
 } from "../../../../test/utils.ts";
 import { addMember } from "../../../data/memberships.ts";
+import { users } from "../../../data/tables.ts";
 import { routes } from "../../../routes.ts";
 
 describe("settings routes", () => {
@@ -349,5 +351,37 @@ describe("settings routes", () => {
     let orgAHtml = await orgAPage.text();
     assert.match(orgAHtml, /name="name"[^>]*value="A User&#39;s workspace"/);
     assert.doesNotMatch(orgAHtml, /name="name"[^>]*value="Renamed B"/);
+  });
+
+  it("caps the members list and reports the truncation", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId } = await signUp(router, "owner@example.com");
+
+    // The owner plus 200 inserted rows exceeds DEFAULT_MEMBERS_LIMIT (200).
+    for (let index = 0; index < 200; index += 1) {
+      let userId = randomUUID();
+      await router.database.create(users, {
+        id: userId,
+        name: `Member ${index}`,
+        email: `member-${index}@example.com`,
+        created_at: new Date(Date.now() + index).toISOString(),
+      });
+      await addMember(router.database, {
+        userId,
+        organizationId,
+        role: "member",
+      });
+    }
+
+    let response = await get(
+      router,
+      routes.app.settings.members.index.href({ organizationId }),
+      cookie,
+    );
+    assert.equal(response.status, 200);
+    assert.match(
+      await response.text(),
+      /Only the first 200 members \(oldest first\) are shown/,
+    );
   });
 });

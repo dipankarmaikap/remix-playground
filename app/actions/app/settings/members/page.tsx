@@ -34,6 +34,8 @@ type PageProps = Omit<AppShellProps, "current" | "heading"> & {
 export type MembersPageProps = PageProps & {
   members: MemberRow[];
   invitations: PendingInvitation[];
+  membersTruncated?: boolean;
+  invitationsTruncated?: boolean;
   inviteUrl?: string;
   issues?: readonly Issue[];
   formError?: string;
@@ -73,6 +75,13 @@ const sectionIntroStyle = css({
   margin: 0,
   marginBlockStart: theme.spacing["2"],
   color: theme.color["gray-600"],
+});
+
+const capNoteStyle = css({
+  margin: 0,
+  marginBlockStart: theme.spacing["3"],
+  color: theme.color["gray-600"],
+  fontSize: theme.font.size.sm,
 });
 
 const tableWrapperStyle = css({
@@ -363,10 +372,22 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
               </tbody>
             </table>
           </div>
+          {props.membersTruncated ? (
+            <p mix={capNoteStyle}>
+              Only the first {props.members.length} members (oldest first) are
+              shown.
+            </p>
+          ) : null}
         </section>
 
         <section mix={sectionStyle}>
           <h2 mix={sectionHeadingStyle}>Pending invitations</h2>
+          {props.invitationsTruncated ? (
+            <p mix={capNoteStyle}>
+              Only the {props.invitations.length} most recent pending
+              invitations are shown.
+            </p>
+          ) : null}
           {props.invitations.length > 0 ? (
             <ul mix={listStyle}>
               {props.invitations.map((invitation) => (

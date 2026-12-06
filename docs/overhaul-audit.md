@@ -13,7 +13,7 @@ This is an alignment/polish overhaul, not a rewrite.
 
 - Route-as-contract (`app/routes.ts`) + controller composition (`app/router.ts`, `app/actions/**`).
 - Middleware order and use of `compression`/`staticFiles`/`formData`/`session`/`auth`/`render` (`app/router.ts:64-113`).
-- `completeAuth()` session rotation before writing auth, on login/register/invite-accept/org-switch.
+- `completeAuth()` before writing auth on login/register/invite-accept/org-switch. Session rotation is limited by cookie-backed sessions (the old cookie cannot be deleted server-side).
 - Domain auth wrappers over `requireAuth` (`app/middleware/authorization.ts`).
 - Transactional invariants: user + credential + personal org, last-owner protection, invite supersede/accept.
 - Password hash boundary (`app/data/tables.ts`, `app/data/users.ts`).
@@ -98,7 +98,7 @@ Gaps:
 123 tests / 26 files; the data, RBAC, CSRF, rate-limit and session suites are high value.
 
 - Redundant: `e2e/register` (route-covered), `e2e/login` happy path, `e2e/dashboard` nav/sign-out. Keep only browser-JS coverage (password toggle, drawer/menu behavior, one journey smoke).
-- Missing: forbidden POSTs on org settings, CSRF on sensitive mutations, invite-accept with deleted org, POST under a URL org different from the active cookie, register throttling, logout invalidation across org routes.
+- Missing: forbidden POSTs on org settings, CSRF on sensitive mutations, invite-accept with deleted org, POST under a URL org different from the active cookie, register throttling, logout cookie clearing across org routes.
 - Infrastructure is strong (in-memory DB per test, real router, session cookie helpers); the gaps are shared helpers and e2e flakiness via `waitForFunction`/`networkidle` and a DOM hack to force an invalid role.
 - No split between fast and e2e test runs.
 
@@ -120,18 +120,18 @@ Gaps:
 - Comments are predominantly rationale (auth boundary, raw-SQL justification, session rotation). There is no worthwhile "delete self-explanatory comments" pass; only a couple of descriptive one-liners could go, which is not worth the churn.
 - No div-based tables and no comment/violation of AGENTS.md structure conventions were found.
 
-## Implementation status (branch `chore/overhaul-audit`)
+## Implementation status
 
 Done:
 
 - All P0 items: error focus for form-level errors, redundant e2e removal, authz/CSRF/invite/tenant tests, re-invite race handling, owned 404 + error path, drawer consolidation and dialog hardening, `Notice`/`FormError` reuse, hover tokens.
-- All P1 items except pagination UI: settings name flow consolidated, shared test helpers, CSP with nonces, narrowed `PublicUser`/pending-invitation projections, pending-invite + `invited_by` indexes plus bounded lists, submit-pending guard (`FormPending`), CSS hygiene/logical props/`text-wrap`/`clamp()`, `remix doctor` in CI, fast/e2e split.
+- All P1 items except pagination UI: settings name flow consolidated, shared test helpers, CSP with nonces (including the dev HMR event origin), narrowed `PublicUser`/pending-invitation projections, pending-invite + `invited_by` indexes plus bounded lists with visible cap notes, submit-pending guard (`FormPending`), CSS hygiene/logical props/`text-wrap`/`clamp()`, `remix doctor` in CI, fast/e2e split.
 - Selected P2: `async-context` middleware, typed `Cache-Control` helper.
 - Added a regression test for the owned 404 page + nonce CSP.
 
 Deliberately skipped (optional/cost outweighs value for this app): pagination UI (lists are capped), frames/optimistic UI, sortable members table, dark mode, self-hosted fonts, broad controller redirect-helper extraction.
 
-Deferred/notes: re-invite retry handles one concurrent writer (a third racer can still surface an error); `token_hash` is no longer passed to views.
+Deferred/notes: re-invite retry handles one concurrent writer; top-level data transactions are serialized per database to avoid overlapping SQLite transactions; `token_hash` is no longer passed to views. Signed-cookie sessions clear the browser cookie on logout but cannot revoke a captured cookie until it expires. The members and invitation lists are capped and show a note when truncated; users in more than 100 organizations cannot reach organizations beyond that limit.
 
 ## Suggested sequence
 

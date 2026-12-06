@@ -4,6 +4,7 @@ import { eq } from "remix/data-table";
 
 import type { Role } from "./rbac.ts";
 import { memberships, organizations, type Organization } from "./tables.ts";
+import { transaction } from "./transactions.ts";
 
 export const DEFAULT_USER_ORGANIZATIONS_LIMIT = 100;
 
@@ -40,7 +41,7 @@ export async function ensurePersonalOrganization(
   db: Database,
   user: { id: string; name: string },
 ): Promise<void> {
-  await db.transaction(async (tx) => {
+  await transaction(db, async (tx) => {
     let membership = await tx.findOne(memberships, {
       where: { user_id: user.id },
     });
@@ -61,7 +62,7 @@ export async function createOrganizationWithOwner(
     created_at: createdAt,
   };
 
-  await db.transaction(async (tx) => {
+  await transaction(db, async (tx) => {
     await tx.create(organizations, organization);
     await tx.create(memberships, {
       id: randomUUID(),

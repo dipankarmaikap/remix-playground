@@ -24,7 +24,11 @@ const eyebrowStyle = css({
   color: theme.color["gray-600"],
 });
 
-const headingStyle = css({ margin: 0, fontSize: "2rem", lineHeight: 1.2 });
+const headingStyle = css({
+  margin: 0,
+  fontSize: theme.font.size["2xl"],
+  lineHeight: theme.font.lineHeight.tight,
+});
 
 const bodyStyle = css({
   margin: 0,

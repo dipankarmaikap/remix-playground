@@ -193,6 +193,8 @@ const surfaceStyle = css({
 function Portal(handle: Handle<{ children?: RemixNode }>) {
   return () => {
     let context = requireContext(handle);
+    // showModal() dialogs dismiss on close requests (Esc) by default, so no
+    // closedby attribute is needed here.
     return (
       <dialog
         id={context.id}
@@ -200,7 +202,6 @@ function Portal(handle: Handle<{ children?: RemixNode }>) {
         data-direction={context.direction}
         aria-labelledby={context.titleId}
         aria-describedby={context.descriptionId}
-        closedby="closerequest"
         mix={[surfaceStyle, surface()]}
       >
         {handle.props.children}

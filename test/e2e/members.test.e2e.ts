@@ -59,7 +59,9 @@ describe("members drawers", () => {
         trigger?.form?.querySelector<HTMLInputElement>('input[name="role"]');
       if (input) input.value = "owner";
     });
-    await inviteDrawer.getByRole("button", { name: "Send invitation" }).click();
+    await inviteDrawer
+      .getByRole("button", { name: "Create invitation" })
+      .click();
     await page.locator("#invite-role-error").waitFor();
     await page.waitForFunction(
       () => document.activeElement?.id === "invite-role",

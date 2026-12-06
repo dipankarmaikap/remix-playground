@@ -104,6 +104,33 @@ describe("invitations", () => {
     );
   });
 
+  it("serializes concurrent re-invites instead of overlapping transactions", async (t) => {
+    let db = await createTestDatabase(t);
+    let { owner, organizationId } = await ownerAndOrganization(db);
+
+    let [first, second] = await Promise.all([
+      createInvitation(db, {
+        organizationId,
+        email: "new@example.com",
+        role: "admin",
+        invitedBy: owner.id,
+      }),
+      createInvitation(db, {
+        organizationId,
+        email: "new@example.com",
+        role: "member",
+        invitedBy: owner.id,
+      }),
+    ]);
+
+    assert.equal(
+      await findPendingInvitationByToken(db, first.token),
+      undefined,
+    );
+    assert.ok(await findPendingInvitationByToken(db, second.token));
+    assert.equal((await listPendingInvitations(db, organizationId)).length, 1);
+  });
+
   it("rejects expired tokens", async (t) => {
     let db = await createTestDatabase(t);
     let { owner, organizationId } = await ownerAndOrganization(db);

@@ -121,19 +121,6 @@ export async function signIn(
   return readCookie(response);
 }
 
-export async function signInWithOrg(
-  router: TestRouter,
-  email: string,
-  password: string,
-): Promise<{ cookie: string; organizationId: string; userId: string }> {
-  let cookie = await signIn(router, email, password);
-  let user = await findUserByEmail(router.database, email);
-  assert.ok(user, `expected user ${email}`);
-  let organizations = await findOrganizationsForUser(router.database, user.id);
-  assert.ok(organizations[0], `expected organization for ${email}`);
-  return { cookie, organizationId: organizations[0].id, userId: user.id };
-}
-
 export async function registerAccount(
   router: TestRouter,
   input: { name: string; email: string; password: string },

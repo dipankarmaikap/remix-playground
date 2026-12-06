@@ -29,7 +29,8 @@ export const buttonStyle = css({
   border: 0,
   borderRadius: theme.radius.md,
   cursor: "pointer",
-  "&:hover": { filter: "brightness(1.08)" },
+  "&:hover:not(:disabled)": { filter: "brightness(1.08)" },
+  "&:disabled": { opacity: 0.65, cursor: "progress" },
 });
 
 export const smallButtonStyle = css({
@@ -43,9 +44,10 @@ export const smallButtonStyle = css({
   border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
   borderRadius: theme.radius.md,
   cursor: "pointer",
-  "&:hover": {
+  "&:hover:not(:disabled)": {
     background: controlBgHover,
   },
+  "&:disabled": { opacity: 0.65, cursor: "progress" },
 });
 
 export const dangerButtonStyle = css({
@@ -59,9 +61,10 @@ export const dangerButtonStyle = css({
   border: `${theme.border.width} solid ${theme.color["red-600"]}`,
   borderRadius: theme.radius.md,
   cursor: "pointer",
-  "&:hover": {
+  "&:hover:not(:disabled)": {
     background: `color-mix(in oklab, ${theme.color["red-600"]} 8%, ${theme.color.white})`,
   },
+  "&:disabled": { opacity: 0.65, cursor: "progress" },
 });
 
 export const fieldStyle = css({

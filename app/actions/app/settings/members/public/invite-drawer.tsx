@@ -94,7 +94,7 @@ export const InviteDrawer = clientEntry(
             <div mix={Drawer.content()}>
               <h1 mix={Drawer.title()}>Invite member</h1>
               <p mix={Drawer.description()}>
-                Send an invitation to join {props.organizationName}.
+                Create an invitation link to join {props.organizationName}.
               </p>
 
               <form method="post" action={props.action} mix={Drawer.formStyle}>
@@ -238,7 +238,7 @@ export const InviteDrawer = clientEntry(
                     Cancel
                   </button>
                   <button type="submit" mix={[buttonStyle, focusRingStyle]}>
-                    Send invitation
+                    Create invitation
                   </button>
                 </Drawer.Footer>
               </form>

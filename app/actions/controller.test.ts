@@ -10,6 +10,7 @@ import {
   setup,
   type TestRouter,
 } from "../../test/utils.ts";
+import { appConfig } from "../config.ts";
 import { findOrganizationsForUser } from "../data/organizations.ts";
 import { users } from "../data/tables.ts";
 import { findUserByEmail } from "../data/users.ts";
@@ -135,6 +136,18 @@ describe("not found", () => {
     assert.ok(
       !csp.includes("style-src-attr"),
       "no style attributes should need unsafe-inline",
+    );
+  });
+
+  it("allows the HMR event origin in the CSP when HMR is enabled", async (t) => {
+    let router = await setup(t, { hmr: true });
+
+    let response = await get(router, "/definitely-not-a-real-page");
+    let csp = response.headers.get("Content-Security-Policy") ?? "";
+
+    assert.ok(
+      csp.includes(`http://127.0.0.1:${appConfig.hmrPort}`),
+      `expected the HMR origin in ${csp}`,
     );
   });
 });
@@ -378,14 +391,16 @@ describe("logout route", () => {
     );
   });
 
-  it("invalidates the old session cookie after sign out", async (t) => {
-    let router = await setup(t);
+  it("clears the browser session cookie on sign out", async (t) => {
+    // The suite default is a server-side in-memory store, where logout also
+    // deletes the session. Use the production cookie-backed store so this test
+    // covers the real behavior: the browser's copy is cleared, but a captured
+    // copy remains valid until it expires because signed cookies cannot be
+    // revoked (see README).
+    let router = await setup(t, { sessionStorage: undefined });
     let { cookie, organizationId } = await register(router, "ada@example.com");
-    let form = await loadForm(
-      router,
-      routes.app.dashboard.index.href({ organizationId }),
-      cookie,
-    );
+    let dashboard = routes.app.dashboard.index.href({ organizationId });
+    let form = await loadForm(router, dashboard, cookie);
 
     let response = await post(
       router,
@@ -395,11 +410,14 @@ describe("logout route", () => {
     );
     assert.equal(response.status, 303);
 
-    let gated = await get(
-      router,
-      routes.app.dashboard.index.href({ organizationId }),
-      cookie,
-    );
+    let setCookie = response.headers
+      .getSetCookie()
+      .find((header) => header.startsWith("__session="));
+    assert.ok(setCookie, "expected a __session cookie in the response");
+    let cleared = setCookie.split(";", 1)[0];
+    assert.equal(cleared, "__session=");
+
+    let gated = await get(router, dashboard, cleared);
     assert.equal(gated.status, 303);
     assert.equal(gated.headers.get("Location"), routes.login.index.href());
   });

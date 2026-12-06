@@ -16,7 +16,11 @@ describe("FormPending", () => {
     named.type = "submit";
     named.name = "organizationId";
     named.value = "org-1";
-    form.append(submit, named);
+    let locked = document.createElement("button");
+    locked.type = "submit";
+    locked.textContent = "Unavailable";
+    locked.disabled = true;
+    form.append(submit, named, locked);
     document.body.append(form);
     t.after(() => form.remove());
 
@@ -35,6 +39,7 @@ describe("FormPending", () => {
       false,
       "named submit buttons must keep contributing their value",
     );
+    assert.equal(locked.disabled, true, "pre-disabled buttons stay disabled");
 
     window.dispatchEvent(
       new PageTransitionEvent("pageshow", { persisted: true }),
@@ -42,5 +47,10 @@ describe("FormPending", () => {
 
     assert.equal(form.hasAttribute("aria-busy"), false);
     assert.equal(submit.disabled, false);
+    assert.equal(
+      locked.disabled,
+      true,
+      "reset must not re-enable a server-disabled control",
+    );
   });
 });

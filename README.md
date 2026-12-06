@@ -87,6 +87,7 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
   form can reveal whether an email is registered. This is an accepted tradeoff
   without an email-verification step; the rate limiter above is the mitigation.
 - **Database on request context:** `loadDatabase()` installs the shared connection as `context.db`; the auth scheme and actions read it from context instead of importing a global store. Tests call `createTestRouter(t)`, which injects a separate migrated `:memory:` database with `t.after(...)` cleanup, so no test touches the development database.
+- **List limits:** the members page shows the first 200 members (oldest first) and the 100 newest pending invitations, with a visible note when either list is capped. Identity resolution also loads at most 100 organizations per user; organizations beyond that limit are not reachable through the switcher or organization URLs. Pagination is intentionally not implemented.
 - **Where the auth code lives:** `app/data/users.ts` (user storage and password
   verification), `app/session/index.ts` (signed cookie session plus secret
   validation), `app/actions/login/` and `app/actions/register/` (credentials
@@ -179,15 +180,21 @@ shared between instances. Moving rate limits to shared storage such as Redis or
 a database — or using sticky sessions — is a tracked deployment consideration,
 not something this app implements yet.
 
+Because the session data lives in the signed cookie, signing out clears the
+browser's copy but cannot revoke a copy captured earlier. Treat a leaked session
+cookie as valid until it expires; server-side revocation would require a shared
+session store.
+
 ## CI
 
 `.github/workflows/ci.yml` runs on every pull request, on pushes to `main`, and
-on demand. It installs dependencies with `npm ci`, runs `npm run typecheck`,
-installs Chromium with `npm run test:install`, then runs the full `npm test`
-suite (server, browser, and E2E tests). The Playwright browser cache is reused
-between runs (keyed on `package-lock.json`), though the apt dependencies are
-still installed each time. The job reports as the **Typecheck and test** check,
-and no `SESSION_SECRET` is needed because tests force `NODE_ENV=test`.
+on demand. It installs dependencies with `npm ci`, runs `npm run typecheck` and
+`npx remix doctor`, installs Chromium with `npm run test:install`, then runs
+`npm run test:fast` (server and browser tests) followed by `npm run test:e2e`.
+The Playwright browser cache is reused between runs (keyed on
+`package-lock.json`), though the apt dependencies are still installed each time.
+The job reports as the **Typecheck and test** check, and no `SESSION_SECRET` is
+needed because tests force `NODE_ENV=test`.
 
 To block merges until CI is green, add a branch protection rule (or ruleset) for
 `main` requiring the **Typecheck and test** status check to pass. Workflow files
@@ -203,7 +210,10 @@ npm run dev
 npm run hmr
 npm run start
 npm test
+npm run test:fast
+npm run test:e2e
 npm run typecheck
+npx remix doctor
 npm run db:migrate
 npm run db:status
 npm run db:seed
@@ -215,5 +225,5 @@ adapter, which reads `USERS_DB_PATH` (default `db/users.sqlite`). Tests never
 call them — `createTestRouter(t)` builds its own migrated `:memory:` database,
 which is why `app/db.ts` also defaults to `:memory:` under `NODE_ENV=test`.
 
-Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step. `npm test` includes a Chromium browser test, so a fresh checkout needs the browser binary and its OS libraries:
-`npm run test:install` (equivalent to `npx playwright install --with-deps chromium`). CI should run that step before `npm test`; it is deliberately not a `postinstall` hook.
+Use `npm run hmr` for live server and browser updates; `npm run dev` only watches and restarts the server. `npm run start` runs in production mode without a separate build step. `npm run test:fast` covers server and browser tests, while `npm run test:e2e` runs the Playwright journeys; `npm test` runs both. A fresh checkout needs the browser binary and its OS libraries:
+`npm run test:install` (equivalent to `npx playwright install --with-deps chromium`). CI should run that step before the test commands; it is deliberately not a `postinstall` hook.

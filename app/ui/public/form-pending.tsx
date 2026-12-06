@@ -33,6 +33,9 @@ export function installFormPending(doc: Document, signal: AbortSignal) {
         // organization switcher posts each option this way). Disabling it would
         // drop that data, so leave those alone.
         if (button.name) continue;
+        // Remember only buttons we disabled ourselves; reset() must not
+        // re-enable controls the server rendered as disabled.
+        if (button.disabled) continue;
         button.dataset.formPending = "true";
         button.disabled = true;
       }

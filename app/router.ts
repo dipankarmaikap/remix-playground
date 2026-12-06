@@ -54,6 +54,11 @@ export interface CreateAppRouterOptions {
   csrfOrigin?: string;
   /** Database placed on request context; defaults to the application connection. */
   database?: Database;
+  /**
+   * Allow the browser HMR event stream in the CSP. Defaults to
+   * `REMIX_NODE_HMR=1`, which `npm run hmr` sets in the app process.
+   */
+  hmr?: boolean;
 }
 
 export function createAppRouter(options: CreateAppRouterOptions = {}) {
@@ -61,6 +66,8 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let sessionCookie = options.sessionCookie ?? defaultSessionCookie;
   let sessionStorage = options.sessionStorage ?? defaultSessionStorage;
   let csrfOrigin = options.csrfOrigin ?? appConfig.publicOrigin;
+  let isHmr = options.hmr ?? process.env.REMIX_NODE_HMR === "1";
+  let hmrOrigin = `http://127.0.0.1:${appConfig.hmrPort}`;
 
   let router = createRouter({
     defaultHandler(context) {
@@ -118,7 +125,9 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
               `'nonce-${nonce}'`,
             ],
             fontSrc: ["'self'", "https://fonts.gstatic.com"],
-            connectSrc: ["'self'"],
+            // The HMR client is an EventSource on the separate event port, which
+            // is cross-origin from the page (`'self'` is not enough).
+            connectSrc: ["'self'", ...(isHmr ? [hmrOrigin] : [])],
             imgSrc: ["'self'", "data:"],
             objectSrc: ["'none'"],
             baseUri: ["'self'"],

@@ -5,6 +5,7 @@ import { and, gt, isNull } from "remix/data-table";
 import { addMember } from "./memberships.ts";
 import type { InvitableRole } from "./rbac.ts";
 import { invitations, memberships, users, type Invitation } from "./tables.ts";
+import { transaction } from "./transactions.ts";
 import { normalizeEmail } from "./users.ts";
 
 export const INVITATION_TTL_DAYS = 7;
@@ -17,9 +18,13 @@ export type PendingInvitation = Pick<
 
 function isUniqueConstraintError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
-  let code = (error as { code?: unknown }).code;
+  let { code, errcode } = error as { code?: unknown; errcode?: unknown };
   let message = error.message.toLowerCase();
   return (
+    // node:sqlite reports ERR_SQLITE_ERROR plus an extended result code;
+    // 2067 is SQLITE_CONSTRAINT_UNIQUE. The other codes cover drivers that
+    // expose the constraint name directly (better-sqlite3/Postgres).
+    errcode === 2067 ||
     code === "SQLITE_CONSTRAINT_UNIQUE" ||
     code === "SQLITE_CONSTRAINT" ||
     code === "23505" ||
@@ -64,7 +69,7 @@ export async function createInvitation(
     };
 
     try {
-      await db.transaction(async (tx) => {
+      await transaction(db, async (tx) => {
         // Supersede an outstanding invitation so the unique pending index cannot
         // reject a re-invite, and so only the newest link stays usable.
         await tx.deleteMany(invitations, {
@@ -133,7 +138,7 @@ export async function acceptInvitation(
 ): Promise<AcceptInvitationResult> {
   let acceptedAt = new Date().toISOString();
 
-  return db.transaction(async (tx) => {
+  return transaction(db, async (tx) => {
     // Reload the stored row inside the transaction. The caller only supplies
     // the id; organization, role, email and expiry are always authoritative
     // from the database so a stale or forged invitation object cannot grant a

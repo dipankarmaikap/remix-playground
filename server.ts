@@ -119,8 +119,14 @@ async function shutdown() {
   try {
     await db.close();
   } catch (error) {
-    // Ignore double-close during shutdown; surface other close failures.
-    if (!(error instanceof Error && /closed/i.test(error.message))) {
+    // Ignore double-close during shutdown; node:sqlite reports this as
+    // ERR_INVALID_STATE with "database is not open".
+    let code =
+      error && typeof error === "object"
+        ? (error as { code?: unknown }).code
+        : undefined;
+    let message = error instanceof Error ? error.message : "";
+    if (code !== "ERR_INVALID_STATE" && !/closed|not open/i.test(message)) {
       console.error("Failed to close database:", error);
       process.exitCode = 1;
     }

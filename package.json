@@ -17,12 +17,12 @@
     "node": ">=24.3.0"
   },
   "dependencies": {
-    "remix": "^3.3.0",
+    "remix": "^3.4.0",
     "cross-env": "^10.1.0"
   },
   "devDependencies": {
     "@types/node": "latest",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "typescript": "latest"
   }
 }

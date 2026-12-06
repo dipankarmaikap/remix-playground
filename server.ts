@@ -1,8 +1,4 @@
-import * as http from "node:http";
-import {
-  createRequestListener,
-  type FetchHandler,
-} from "remix/node-fetch-server";
+import { type FetchHandler, serve } from "remix/node-fetch-server";
 
 import { assets } from "./app/assets.ts";
 import { appConfig } from "./app/config.ts";
@@ -27,19 +23,23 @@ const handle: FetchHandler = (request, client) => {
   return router.fetch(request);
 };
 
-const server = http.createServer(
-  createRequestListener(handle, { trustProxy: appConfig.trustProxy || isHmr }),
-);
-
-server.listen(port, () => {
-  if (isHmr) {
-    import("remix/node-hmr/runtime").then((nodeHmr) =>
-      nodeHmr.emitServerReady(),
-    );
-  }
-
-  console.log(`Server listening on http://localhost:${hmrProxyPort ?? port}`);
+// serve() handles the socket lifecycle: on shutdown it stops accepting new
+// connections, closes idle and speculative ones immediately, and drains
+// in-flight requests before resolving.
+const server = await serve({
+  port,
+  trustProxy: appConfig.trustProxy || isHmr,
+  fetch: handle,
 });
+
+if (isHmr) {
+  let nodeHmr = await import("remix/node-hmr/runtime");
+  nodeHmr.emitServerReady();
+}
+
+console.log(
+  `Server listening on http://localhost:${hmrProxyPort ?? server.port}`,
+);
 
 let shuttingDown = false;
 
@@ -50,29 +50,47 @@ const configuredGrace = Number.parseInt(
 const shutdownGraceMs =
   Number.isFinite(configuredGrace) && configuredGrace >= 0
     ? configuredGrace
-    : 10_000;
+    : 30_000;
 
-function shutdown() {
+async function shutdown() {
   if (shuttingDown) {
+    // A second signal escalates an in-progress graceful shutdown.
+    await server.stop(true);
     return;
   }
 
   shuttingDown = true;
-  // Stop accepting new work and let in-flight requests drain. Only force them
-  // closed if they outlive the deployment's grace period.
-  let forceClose = setTimeout(
-    () => server.closeAllConnections(),
-    shutdownGraceMs,
-  );
-  forceClose.unref();
 
-  server.close(async () => {
+  if (process.env.NODE_ENV === "development") {
+    await server.stop(true);
+  } else {
+    // Let in-flight requests finish, but force them closed if they outlive the
+    // deployment's grace period.
+    let forceClose = setTimeout(() => {
+      console.warn(
+        `Closing remaining server connections after ${shutdownGraceMs}ms`,
+      );
+      void server.stop(true);
+    }, shutdownGraceMs);
+    forceClose.unref();
+
+    await server.stop();
     clearTimeout(forceClose);
+  }
+
+  try {
     await assets.close();
-    await db.close();
-    process.exit(0);
-  });
+  } catch (error) {
+    console.error("Failed to close asset server:", error);
+    process.exitCode = 1;
+  }
+
+  await db.close();
 }
 
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+process.on("SIGINT", () => {
+  void shutdown();
+});
+process.on("SIGTERM", () => {
+  void shutdown();
+});

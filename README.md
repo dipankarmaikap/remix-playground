@@ -164,6 +164,13 @@ cache policy, and personalized HTML remains `no-store`.
 All ports (`PORT`, `HMR_PORT`, `APP_PORT`, `HMR_PROXY_PORT`) must be integers in
 1–65535. Invalid values fail in `readAppConfig()` before the server listens.
 
+On `SIGINT` or `SIGTERM`, `serve()` from `remix/node-fetch-server` immediately
+closes idle and speculative connections and stops accepting new ones, then
+drains in-flight requests before the app closes the asset watcher and database.
+Production waits up to 30 seconds for requests to finish; set
+`SHUTDOWN_GRACE_MS` to override that grace period. A second signal closes all
+remaining connections immediately.
+
 Sessions are held in signed cookies, so the session data itself is client-held;
 rate-limit counters are held in process memory. Only the rate-limit counters are
 process-local: this setup assumes a single Node process. If you deploy multiple

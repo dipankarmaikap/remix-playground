@@ -14,7 +14,8 @@ dashboard, organization switching, member invitations, role management, and logo
 - `GET /app` — redirects to the active organization's dashboard.
 - `GET /app/:organizationId/dashboard` — protected dashboard for that organization.
 - `GET /app/organizations` — the user's organizations, with role and switching.
-- `GET /app/organizations/new` / `POST /app/organizations/new` — create an organization and become its owner.
+- `GET /app/organizations/new` — the organizations page with the create-organization drawer open.
+- `POST /app/organizations/new` — create an organization and become its owner.
 - `POST /app/organizations/switch` — change the active organization in the session.
 - `GET /app/:organizationId/settings/profile` / `POST /app/:organizationId/settings/profile` — edit the account name.
 - `GET /app/:organizationId/settings/organization` / `POST /app/:organizationId/settings/organization` — rename the organization.

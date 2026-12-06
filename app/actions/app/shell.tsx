@@ -2,7 +2,6 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { UserOrganization } from "../../data/organizations.ts";
-import { roleLabel } from "../../data/rbac.ts";
 import type { AuthIdentity } from "../../data/identity.ts";
 import type { Organization, User } from "../../data/tables.ts";
 import { routes } from "../../routes.ts";
@@ -11,11 +10,14 @@ import { SignOutForm } from "../../ui/sign-out-form.tsx";
 import { Document } from "../document.tsx";
 import { Logo } from "../../ui/logo.tsx";
 import { OrganizationSwitcher } from "./public/organization-switcher.tsx";
+import type { CreateOrganizationDrawerState } from "./public/create-organization-drawer.tsx";
 
 export interface AppShellProps {
   children?: RemixNode;
   csrfToken: string;
   current: "dashboard" | "settings" | "organizations";
+  /** Present when the create-organization drawer should render open. */
+  createOrganizationDrawer?: CreateOrganizationDrawerState;
   heading: string;
   intro?: string;
   title?: string;
@@ -219,11 +221,11 @@ export function AppShell(handle: Handle<AppShellProps>) {
       children,
       csrfToken,
       current,
+      createOrganizationDrawer,
       heading,
       intro,
       title,
       organization,
-      role,
       organizations,
     } = handle.props;
 
@@ -275,13 +277,14 @@ export function AppShell(handle: Handle<AppShellProps>) {
             <div mix={footerStyle}>
               <OrganizationSwitcher
                 action={routes.app.organizations.switch.href()}
+                createAction={routes.app.organizations.new.action.href()}
+                createOrganizationDrawer={createOrganizationDrawer}
                 csrfToken={csrfToken}
                 organizationId={organization.id}
                 organizations={organizations.map(({ id, name }) => ({
                   id,
                   name,
                 }))}
-                roleLabel={roleLabel(role)}
               />
               <SignOutForm csrfToken={csrfToken} />
             </div>

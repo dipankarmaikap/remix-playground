@@ -10,17 +10,22 @@ import { routes } from "../../../../routes.ts";
 import { readText } from "../../../../utils/form-data/read-text.ts";
 import { NO_STORE } from "../../../../utils/response-headers.ts";
 import { shellProps } from "../../shell.tsx";
-import { NewOrganizationPage } from "./page.tsx";
+import { OrganizationsPage } from "../page.tsx";
 import { organizationForm } from "./schema.ts";
 
+// Creation happens in a drawer owned by the sidebar (see the organization
+// switcher), so there is no dedicated page. The GET renders the organizations
+// page with that drawer open, which also gives direct links a usable entry
+// point and keeps the form's CSRF token available.
 export default createController(routes.app.organizations.new, {
   middleware: [requireAccount("Sign in to manage organizations.")],
   actions: {
     index(context) {
       let identity = context.auth.identity;
       return context.render(
-        <NewOrganizationPage
+        <OrganizationsPage
           {...shellProps(identity, getCsrfToken(context))}
+          createOrganizationDrawer={{}}
         />,
         { headers: NO_STORE },
       );
@@ -31,11 +36,16 @@ export default createController(routes.app.organizations.new, {
       let parsed = s.parseSafe(organizationForm, context.formData);
 
       if (!parsed.success) {
+        let nameIssue = parsed.issues.find(
+          (issue) => issue.path?.[0] === "name",
+        );
         return context.render(
-          <NewOrganizationPage
+          <OrganizationsPage
             {...shellProps(identity, getCsrfToken(context))}
-            values={{ name: readText(context.formData, "name") }}
-            issues={parsed.issues}
+            createOrganizationDrawer={{
+              name: readText(context.formData, "name"),
+              nameError: nameIssue?.message,
+            }}
           />,
           { status: 400, headers: NO_STORE },
         );

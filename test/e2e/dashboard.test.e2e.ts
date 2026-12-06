@@ -21,6 +21,10 @@ describe("dashboard navigation", () => {
     await page.getByLabel("Password").fill("correct-horse-battery-staple");
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    // The streamed panel renders before the client commits the new URL.
+    await page.waitForFunction(() =>
+      /^\/app\/[^/]+\/dashboard$/.test(location.pathname),
+    );
 
     let match = new URL(page.url()).pathname.match(
       /^\/app\/([^/]+)\/dashboard$/,

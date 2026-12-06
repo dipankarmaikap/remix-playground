@@ -8,7 +8,7 @@ import {
 } from "remix/component";
 
 import { createId } from "./id.ts";
-import { theme } from "./theme.ts";
+import { media, theme } from "./theme.ts";
 
 // Select follows the same primitive shape as Menu: a context provider plus
 // trigger/popover/list/item mixins. The feature component that renders the
@@ -42,12 +42,14 @@ export interface SelectContextValue {
   orderedItems(): HTMLElement[];
 }
 
-// Same popover mechanics as Menu, but sized to the trigger and using listbox
-// semantics. Anchor positioning stays declarative; there is no measuring or
-// coordinate math in script.
+// Same popover mechanics as Menu. Options may be longer than the trigger, so
+// the panel is content-sized: it never shrinks below the trigger, grows past it
+// for long labels, and caps out before it can overflow the viewport. Anchor
+// positioning stays declarative; there is no measuring or coordinate math.
 const popoverStyle = css({
-  inlineSize: "12rem",
-  maxInlineSize: "calc(100vw - 1rem)",
+  inlineSize: "max-content",
+  minInlineSize: "12rem",
+  maxInlineSize: "min(20rem, calc(100vw - 1rem))",
   maxBlockSize: "18rem",
   margin: 0,
   padding: theme.spacing["0.5"],
@@ -61,7 +63,7 @@ const popoverStyle = css({
     positionArea: "block-end span-inline-start",
     positionTryFallbacks: "flip-block, flip-inline, flip-block flip-inline",
     inset: "auto",
-    inlineSize: "max(12rem, anchor-size(inline))",
+    minInlineSize: "anchor-size(inline)",
   },
   "@supports not (position-area: block-end)": {
     position: "fixed",
@@ -73,12 +75,17 @@ const popoverStyle = css({
   },
 });
 
+// Stacked up/down chevrons: the familiar select affordance. Drawing it as a
+// mask keeps the glyph in currentColor, so it follows hover and forced colors.
+const indicatorMask = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4-4 4 4'/%3E%3Cpath d='M4 10l4 4 4-4'/%3E%3C/svg%3E")`;
+
 const triggerStyle = css({
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "space-between",
   gap: theme.spacing["2"],
   inlineSize: "100%",
+  minInlineSize: 0,
   minBlockSize: theme.control["12"],
   paddingBlock: theme.spacing["2"],
   paddingInline: theme.spacing["3"],
@@ -96,12 +103,14 @@ const triggerStyle = css({
   "&::after": {
     content: '""',
     flex: "none",
-    inlineSize: "0.45rem",
-    blockSize: "0.45rem",
-    marginBlockStart: "-0.2rem",
-    borderInlineEnd: "2px solid currentColor",
-    borderBlockEnd: "2px solid currentColor",
-    rotate: "45deg",
+    inlineSize: "1rem",
+    blockSize: "1rem",
+    background: "currentColor",
+    maskImage: indicatorMask,
+    maskRepeat: "no-repeat",
+    maskPosition: "center",
+    maskSize: "contain",
+    [media.forcedColors]: { background: "CanvasText" },
   },
   '&[aria-invalid="true"]': { borderColor: theme.color["red-600"] },
 });

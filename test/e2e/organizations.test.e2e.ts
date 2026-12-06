@@ -65,7 +65,7 @@ describe("organization journey", () => {
     // 4. The invitee can switch to their own personal organization.
     await page.getByRole("link", { name: "Organizations" }).click();
     await page.getByRole("heading", { name: "Organizations" }).waitFor();
-    await page.getByRole("combobox", { name: /Organization/ }).click();
+    await page.getByRole("combobox", { name: /Switch organization/ }).click();
     await page
       .getByRole("option", { name: "Grace Hopper's workspace" })
       .click();
@@ -74,6 +74,22 @@ describe("organization journey", () => {
       await page.getByRole("main").innerText(),
       /Grace Hopper's workspace/,
     );
+
+    // 4b. The sidebar menu opens a drawer that creates and activates an org.
+    await page.getByRole("combobox", { name: /Switch organization/ }).click();
+    await page.getByRole("button", { name: "New organization" }).click();
+    await page.getByRole("dialog", { name: "New organization" }).waitFor();
+    await page.waitForFunction(
+      () =>
+        document
+          .getElementById("active-organization")
+          ?.getAttribute("aria-expanded") === "false",
+    );
+    await page.getByLabel("Name").fill("Compiler Lab");
+    await page.getByRole("button", { name: "Create organization" }).click();
+    await page.getByRole("main").getByText("Created Compiler Lab.").waitFor();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.match(await page.getByRole("main").innerText(), /Compiler Lab/);
 
     // 5. The owner still sees the accepted member in the original workspace.
     await page.getByRole("button", { name: "Sign out" }).click();

@@ -104,6 +104,31 @@ describe("organization routes", () => {
     assert.match(await dashboard.text(), /Compiler Lab/);
   });
 
+  it("re-opens the create drawer with the name issue and typed value", async (t) => {
+    let router = await setup(t);
+    let { cookie } = await signUp(router, "owner@example.com");
+    let form = await loadForm(
+      router,
+      routes.app.organizations.index.href(),
+      cookie,
+    );
+
+    let response = await post(
+      router,
+      routes.app.organizations.new.action.href(),
+      { _csrf: form.token, name: `   ${"x".repeat(90)}` },
+      cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 400);
+    // The dedicated page is gone; the drawer lives in the shell instead.
+    assert.match(html, /id="create-organization-drawer"/);
+    assert.match(html, /id="organization-name-error"/);
+    assert.match(html, /Keep the name under 80 characters/);
+    assert.match(html, /value="\s+x{90}"/);
+  });
+
   it("switches the active organization and rejects orgs the user left", async (t) => {
     let router = await setup(t);
     let { cookie, organizationId, userId } = await signUp(

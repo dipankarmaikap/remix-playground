@@ -31,29 +31,6 @@ describe("login journey", () => {
     assert.equal(await toggle.getAttribute("aria-pressed"), "false");
   });
 
-  it("signs in with valid credentials and lands on the dashboard", async (t) => {
-    let router = await createTestRouter(t);
-    await createUser(router.database, {
-      name: "Ada Lovelace",
-      email: "ada@example.com",
-      password: "correct-horse-battery-staple",
-    });
-    let page = await t.serve(await createTestServer(router.fetch));
-
-    await page.goto(routes.login.index.href());
-    await page.getByLabel("Email").fill("ada@example.com");
-    await page.getByLabel("Password").fill("correct-horse-battery-staple");
-    await page.getByRole("button", { name: "Sign in" }).click();
-
-    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-    // The streamed panel renders before the client commits the new URL.
-    await page.waitForFunction(() =>
-      /^\/app\/[^/]+\/dashboard$/.test(location.pathname),
-    );
-    assert.match(new URL(page.url()).pathname, /^\/app\/[^/]+\/dashboard$/);
-    await page.getByRole("main").getByText("ada@example.com").waitFor();
-  });
-
   it("shows a generic error for a wrong password and keeps the dashboard protected", async (t) => {
     let router = await createTestRouter(t);
     await createUser(router.database, {

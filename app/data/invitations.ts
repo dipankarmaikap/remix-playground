@@ -8,6 +8,25 @@ import { invitations, memberships, users, type Invitation } from "./tables.ts";
 import { normalizeEmail } from "./users.ts";
 
 export const INVITATION_TTL_DAYS = 7;
+export const DEFAULT_PENDING_INVITATIONS_LIMIT = 100;
+
+export type PendingInvitation = Pick<
+  Invitation,
+  "id" | "email" | "role" | "expires_at" | "created_at"
+>;
+
+function isUniqueConstraintError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  let code = (error as { code?: unknown }).code;
+  let message = error.message.toLowerCase();
+  return (
+    code === "SQLITE_CONSTRAINT_UNIQUE" ||
+    code === "SQLITE_CONSTRAINT" ||
+    code === "23505" ||
+    message.includes("unique constraint failed") ||
+    message.includes("duplicate key")
+  );
+}
 
 export type AcceptInvitationResult = "joined" | "already-member" | "invalid";
 
@@ -26,35 +45,45 @@ export async function createInvitation(
   },
 ): Promise<{ invitation: Invitation; token: string }> {
   let email = normalizeEmail(input.email);
-  let token = randomBytes(32).toString("hex");
-  let createdAt = new Date();
-  let invitation: Invitation = {
-    id: randomUUID(),
-    organization_id: input.organizationId,
-    email,
-    role: input.role,
-    token_hash: hashInvitationToken(token),
-    invited_by: input.invitedBy,
-    expires_at: new Date(
-      createdAt.getTime() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString(),
-    accepted_at: null,
-    created_at: createdAt.toISOString(),
-  };
 
-  await db.transaction(async (tx) => {
-    // Supersede an outstanding invitation so the unique pending index cannot
-    // reject a re-invite, and so only the newest link stays usable.
-    await tx.deleteMany(invitations, {
-      where: and(
-        { organization_id: input.organizationId, email },
-        isNull(invitations.accepted_at),
-      ),
-    });
-    await tx.create(invitations, invitation);
-  });
+  for (let attempt = 0; ; attempt++) {
+    let token = randomBytes(32).toString("hex");
+    let createdAt = new Date();
+    let invitation: Invitation = {
+      id: randomUUID(),
+      organization_id: input.organizationId,
+      email,
+      role: input.role,
+      token_hash: hashInvitationToken(token),
+      invited_by: input.invitedBy,
+      expires_at: new Date(
+        createdAt.getTime() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000,
+      ).toISOString(),
+      accepted_at: null,
+      created_at: createdAt.toISOString(),
+    };
 
-  return { invitation, token };
+    try {
+      await db.transaction(async (tx) => {
+        // Supersede an outstanding invitation so the unique pending index cannot
+        // reject a re-invite, and so only the newest link stays usable.
+        await tx.deleteMany(invitations, {
+          where: and(
+            { organization_id: input.organizationId, email },
+            isNull(invitations.accepted_at),
+          ),
+        });
+        await tx.create(invitations, invitation);
+      });
+
+      return { invitation, token };
+    } catch (error) {
+      // A concurrent invite can win the insert between our delete and create.
+      // Retry once: the next attempt supersedes the row that raced us.
+      if (attempt === 0 && isUniqueConstraintError(error)) continue;
+      throw error;
+    }
+  }
 }
 
 export async function findPendingInvitationByToken(
@@ -74,15 +103,28 @@ export async function findPendingInvitationByToken(
 export async function listPendingInvitations(
   db: Database,
   organizationId: string,
-): Promise<Invitation[]> {
-  return db.findMany(invitations, {
-    where: and(
-      { organization_id: organizationId },
-      isNull(invitations.accepted_at),
-      gt(invitations.expires_at, new Date().toISOString()),
-    ),
-    orderBy: ["created_at", "desc"],
-  });
+  options: { limit?: number } = {},
+): Promise<PendingInvitation[]> {
+  let limit = options.limit ?? DEFAULT_PENDING_INVITATIONS_LIMIT;
+  return db
+    .query(invitations)
+    .where(
+      and(
+        { organization_id: organizationId },
+        isNull(invitations.accepted_at),
+        gt(invitations.expires_at, new Date().toISOString()),
+      ),
+    )
+    .select({
+      id: invitations.id,
+      email: invitations.email,
+      role: invitations.role,
+      expires_at: invitations.expires_at,
+      created_at: invitations.created_at,
+    })
+    .orderBy(invitations.created_at, "desc")
+    .limit(limit)
+    .all();
 }
 
 export async function acceptInvitation(

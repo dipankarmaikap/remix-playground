@@ -1,25 +1,19 @@
 import * as assert from "remix/assert";
 import { type TestContext, describe, it } from "remix/test";
 
-import { createTestRouter } from "../../test/router.ts";
 import {
   get,
   hasSessionCookie,
   loadForm,
   post,
   readCookie,
+  setup,
   type TestRouter,
 } from "../../test/utils.ts";
 import { findOrganizationsForUser } from "../data/organizations.ts";
 import { users } from "../data/tables.ts";
 import { findUserByEmail } from "../data/users.ts";
 import { routes } from "../routes.ts";
-
-async function setup(t: TestContext): Promise<TestRouter> {
-  let router = await createTestRouter(t);
-  t.after(() => router.rateLimiter.reset());
-  return router;
-}
 
 async function register(
   router: TestRouter,
@@ -47,11 +41,7 @@ async function register(
 
 describe("csrf origin", () => {
   async function setupProxyRouter(t: TestContext): Promise<TestRouter> {
-    let router = await createTestRouter(t, {
-      csrfOrigin: "https://example.com",
-    });
-    t.after(() => router.rateLimiter.reset());
-    return router;
+    return setup(t, { csrfOrigin: "https://example.com" });
   }
 
   it("accepts the client-facing HTTPS origin on an HTTP request URL", async (t) => {
@@ -120,6 +110,32 @@ describe("home route", () => {
         `${path} should not set __session`,
       );
     }
+  });
+});
+
+describe("not found", () => {
+  it("renders the owned 404 page with a nonce-based CSP", async (t) => {
+    let router = await setup(t);
+
+    let response = await get(router, "/definitely-not-a-real-page");
+
+    assert.equal(response.status, 404);
+    assert.match(response.headers.get("Cache-Control") ?? "", /no-store/);
+    let body = await response.text();
+    assert.match(body, /Page not found/);
+    assert.match(body, /Go home/);
+    assert.match(body, /<script[^>]+nonce=/);
+
+    let csp = response.headers.get("Content-Security-Policy") ?? "";
+    assert.match(csp, /script-src[^;]*'nonce-/);
+    assert.ok(
+      !/script-src[^;]*unsafe-inline/.test(csp),
+      "scripts must not allow unsafe-inline",
+    );
+    assert.ok(
+      !csp.includes("style-src-attr"),
+      "no style attributes should need unsafe-inline",
+    );
   });
 });
 
@@ -360,5 +376,31 @@ describe("logout route", () => {
       !hasSessionCookie(response),
       "a rejected sign out must not set a session cookie",
     );
+  });
+
+  it("invalidates the old session cookie after sign out", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId } = await register(router, "ada@example.com");
+    let form = await loadForm(
+      router,
+      routes.app.dashboard.index.href({ organizationId }),
+      cookie,
+    );
+
+    let response = await post(
+      router,
+      routes.logout.href(),
+      { _csrf: form.token },
+      form.cookie,
+    );
+    assert.equal(response.status, 303);
+
+    let gated = await get(
+      router,
+      routes.app.dashboard.index.href({ organizationId }),
+      cookie,
+    );
+    assert.equal(gated.status, 303);
+    assert.equal(gated.headers.get("Location"), routes.login.index.href());
   });
 });

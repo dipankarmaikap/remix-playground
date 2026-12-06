@@ -5,6 +5,9 @@ import { theme } from "./theme.ts";
 // Imported by browser entries. Keep every local dependency of a browser module
 // inside a public/ directory so the path itself declares that it is reachable.
 
+export const controlBgHover = `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`;
+export const controlBgActive = `color-mix(in oklab, ${theme.color["gray-900"]} 12%, ${theme.color.white})`;
+
 // One rule for the shared focus indicator. It sets only `outline`, so it can
 // sit alongside a control's own style in `mix` without competing with the
 // control's other :focus-visible declarations.
@@ -41,7 +44,23 @@ export const smallButtonStyle = css({
   borderRadius: theme.radius.md,
   cursor: "pointer",
   "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
+  },
+});
+
+export const dangerButtonStyle = css({
+  minBlockSize: theme.control["12"],
+  paddingBlock: theme.spacing["2"],
+  paddingInline: theme.spacing["3"],
+  font: "inherit",
+  fontSize: theme.font.controlSize,
+  color: theme.color["red-600"],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color["red-600"]}`,
+  borderRadius: theme.radius.md,
+  cursor: "pointer",
+  "&:hover": {
+    background: `color-mix(in oklab, ${theme.color["red-600"]} 8%, ${theme.color.white})`,
   },
 });
 

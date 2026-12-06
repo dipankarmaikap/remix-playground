@@ -1,13 +1,13 @@
 import * as assert from "remix/assert";
-import { describe, it, type TestContext } from "remix/test";
+import { describe, it } from "remix/test";
 
-import { createTestRouter } from "../../../../test/router.ts";
 import {
   get,
   loadForm,
   post,
   readCookie,
-  registerAccount,
+  setup,
+  signUp,
   type TestRouter,
 } from "../../../../test/utils.ts";
 import { listPendingInvitations } from "../../../data/invitations.ts";
@@ -16,30 +16,7 @@ import {
   createOrganizationWithOwner,
   findOrganizationsForUser,
 } from "../../../data/organizations.ts";
-import { findUserByEmail } from "../../../data/users.ts";
 import { routes } from "../../../routes.ts";
-
-async function setup(t: TestContext): Promise<TestRouter> {
-  let router = await createTestRouter(t);
-  t.after(() => router.rateLimiter.reset());
-  return router;
-}
-
-async function signUp(
-  router: TestRouter,
-  email: string,
-  name = "Owner",
-): Promise<{ cookie: string; organizationId: string; userId: string }> {
-  let cookie = await registerAccount(router, {
-    name,
-    email,
-    password: "correct-horse-battery-staple",
-  });
-  let user = await findUserByEmail(router.database, email);
-  assert.ok(user);
-  let organizations = await findOrganizationsForUser(router.database, user.id);
-  return { cookie, organizationId: organizations[0].id, userId: user.id };
-}
 
 async function membersForm(
   router: TestRouter,
@@ -640,5 +617,154 @@ describe("organization routes", () => {
       readCookie(response),
     );
     assert.match(await settings.text(), /Renamed Org/);
+  });
+
+  it("blocks members from posting member role/remove directly", async (t) => {
+    let router = await setup(t);
+    let { organizationId, userId: ownerId } = await signUp(
+      router,
+      "owner@example.com",
+    );
+    let member = await signUp(router, "member@example.com", "Member");
+    let target = await signUp(router, "target@example.com", "Target");
+    assert.ok(
+      await addMember(router.database, {
+        userId: member.userId,
+        organizationId,
+        role: "member",
+      }),
+    );
+    assert.ok(
+      await addMember(router.database, {
+        userId: target.userId,
+        organizationId,
+        role: "member",
+      }),
+    );
+
+    let switchForm = await loadForm(
+      router,
+      routes.app.organizations.index.href(),
+      member.cookie,
+    );
+    let switched = await post(
+      router,
+      routes.app.organizations.switch.href(),
+      { _csrf: switchForm.token, organizationId },
+      member.cookie,
+    );
+    let memberCookie = readCookie(switched);
+
+    let roleForm = await loadForm(
+      router,
+      routes.app.settings.members.index.href({ organizationId }),
+      memberCookie,
+    );
+    let roleRes = await post(
+      router,
+      routes.app.settings.members.memberRole.href({
+        organizationId,
+        userId: target.userId,
+      }),
+      { _csrf: roleForm.token, role: "admin" },
+      memberCookie,
+    );
+    assert.equal(roleRes.status, 303);
+    assert.equal(
+      roleRes.headers.get("Location"),
+      routes.app.dashboard.index.href({ organizationId }),
+    );
+    assert.equal(
+      (await findMembership(router.database, target.userId, organizationId))
+        ?.role,
+      "member",
+    );
+
+    let removeForm = await loadForm(
+      router,
+      routes.app.settings.members.index.href({ organizationId }),
+      memberCookie,
+    );
+    let removeRes = await post(
+      router,
+      routes.app.settings.members.memberRemove.href({
+        organizationId,
+        userId: target.userId,
+      }),
+      { _csrf: removeForm.token },
+      memberCookie,
+    );
+    assert.equal(removeRes.status, 303);
+    assert.equal(
+      removeRes.headers.get("Location"),
+      routes.app.dashboard.index.href({ organizationId }),
+    );
+    assert.ok(
+      await findMembership(router.database, target.userId, organizationId),
+    );
+    assert.ok(await findMembership(router.database, ownerId, organizationId));
+  });
+
+  it("rejects sensitive mutations when CSRF token is missing or invalid", async (t) => {
+    let router = await setup(t);
+    let { cookie, organizationId, userId } = await signUp(
+      router,
+      "owner@example.com",
+    );
+    let target = await signUp(router, "target@example.com", "Target");
+    assert.ok(
+      await addMember(router.database, {
+        userId: target.userId,
+        organizationId,
+        role: "member",
+      }),
+    );
+
+    for (let badToken of ["", "not-the-token"]) {
+      let create = await post(
+        router,
+        routes.app.organizations.new.action.href(),
+        { _csrf: badToken, name: "Nope" },
+        cookie,
+      );
+      assert.equal(create.status, 403, `org create csrf ${badToken}`);
+
+      let sw = await post(
+        router,
+        routes.app.organizations.switch.href(),
+        { _csrf: badToken, organizationId },
+        cookie,
+      );
+      assert.equal(sw.status, 403, `org switch csrf ${badToken}`);
+
+      let role = await post(
+        router,
+        routes.app.settings.members.memberRole.href({
+          organizationId,
+          userId: target.userId,
+        }),
+        { _csrf: badToken, role: "admin" },
+        cookie,
+      );
+      assert.equal(role.status, 403, `member role csrf ${badToken}`);
+
+      let remove = await post(
+        router,
+        routes.app.settings.members.memberRemove.href({
+          organizationId,
+          userId: target.userId,
+        }),
+        { _csrf: badToken },
+        cookie,
+      );
+      assert.equal(remove.status, 403, `member remove csrf ${badToken}`);
+    }
+
+    // Target was not changed by rejected requests.
+    assert.equal(
+      (await findMembership(router.database, target.userId, organizationId))
+        ?.role,
+      "member",
+    );
   });
 });

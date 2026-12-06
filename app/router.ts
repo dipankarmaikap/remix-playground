@@ -1,7 +1,9 @@
 import type { Cookie } from "remix/cookie";
 import type { Database } from "remix/data-table";
+import { asyncContext } from "remix/middleware/async-context";
 import { auth, createSessionAuthScheme } from "remix/middleware/auth";
 import { compression } from "remix/middleware/compression";
+import { csp } from "remix/middleware/csp";
 import { formData } from "remix/middleware/form-data";
 import { logger } from "remix/middleware/logger";
 import { render } from "remix/middleware/render";
@@ -20,6 +22,7 @@ import organizationSettingsController from "./actions/app/settings/organization/
 import profileController from "./actions/app/settings/profile/controller.tsx";
 import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
+import { renderNotFound } from "./actions/not-found.tsx";
 import registerController from "./actions/register/controller.tsx";
 import { assets } from "./assets.ts";
 import { appConfig } from "./config.ts";
@@ -60,6 +63,9 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let csrfOrigin = options.csrfOrigin ?? appConfig.publicOrigin;
 
   let router = createRouter({
+    defaultHandler(context) {
+      return renderNotFound(context);
+    },
     middleware: [
       logger({
         // Invitation links are bearer tokens; strip them before they reach
@@ -100,7 +106,33 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
       // Browsers used with this app always send Origin/Referer on POSTs. Tests
       // add an explicit Origin header for unsafe requests.
       csrfForUnsafeRequests({ origin: csrfOrigin }),
-      render({ assets }),
+      asyncContext(),
+      csp({
+        policy({ nonce }) {
+          return {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", `'nonce-${nonce}'`],
+            styleSrc: [
+              "'self'",
+              "https://fonts.googleapis.com",
+              `'nonce-${nonce}'`,
+            ],
+            fontSrc: ["'self'", "https://fonts.gstatic.com"],
+            connectSrc: ["'self'"],
+            imgSrc: ["'self'", "data:"],
+            objectSrc: ["'none'"],
+            baseUri: ["'self'"],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+          };
+        },
+      }),
+      render({
+        assets,
+        onError(error) {
+          console.error("Render error:", error);
+        },
+      }),
     ],
   });
 

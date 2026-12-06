@@ -8,6 +8,7 @@ import {
 } from "remix/component";
 
 import { createId } from "./id.ts";
+import { controlBgHover } from "./styles.ts";
 import { theme } from "./theme.ts";
 
 // Parts are mixins, so the feature component that renders them must be the
@@ -95,7 +96,7 @@ const itemStyle = css({
   borderRadius: theme.radius.sm,
   cursor: "pointer",
   "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
 });
 

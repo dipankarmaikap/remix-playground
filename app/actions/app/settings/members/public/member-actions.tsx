@@ -1,7 +1,12 @@
 import { clientEntry, css, type Handle } from "remix/component";
 
+import { Drawer } from "../../../../../ui/public/drawer.tsx";
 import { Menu } from "../../../../../ui/public/menu.tsx";
-import { focusRingStyle } from "../../../../../ui/public/styles.ts";
+import {
+  controlBgHover,
+  dangerButtonStyle,
+  focusRingStyle,
+} from "../../../../../ui/public/styles.ts";
 import { media, theme } from "../../../../../ui/public/theme.ts";
 import { EditRoleDrawer } from "./edit-role-drawer.tsx";
 
@@ -32,7 +37,7 @@ const triggerStyle = css({
   lineHeight: theme.font.lineHeight.tight,
   cursor: "pointer",
   "&:hover, &[aria-expanded='true']": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
   [media.pointerCoarse]: {
     inlineSize: theme.control["12"],
@@ -55,6 +60,7 @@ export const MemberActions = clientEntry(
       let triggerId = `${props.memberId}-actions-button`;
       let menuId = `${props.memberId}-actions-menu`;
       let drawerId = `${props.memberId}-role-drawer`;
+      let removeDrawerId = `${props.memberId}-remove-drawer`;
 
       return (
         <>
@@ -79,20 +85,14 @@ export const MemberActions = clientEntry(
                     Edit role
                   </button>
                   <hr mix={Menu.separator()} />
-                  <form method="post" action={props.removeAction} role="none">
-                    <input
-                      type="hidden"
-                      name="_csrf"
-                      value={props.csrfToken}
-                      autoComplete="off"
-                    />
-                    <button
-                      type="submit"
-                      mix={[Menu.item(), removeItemStyle, focusRingStyle]}
-                    >
-                      Remove member
-                    </button>
-                  </form>
+                  <button
+                    type="button"
+                    commandfor={removeDrawerId}
+                    command="show-modal"
+                    mix={[Menu.item(), removeItemStyle, focusRingStyle]}
+                  >
+                    Remove member
+                  </button>
                 </div>
               </div>
             </Menu.Portal>
@@ -108,6 +108,49 @@ export const MemberActions = clientEntry(
             canAssignOwner={props.canAssignOwner}
             returnFocusTo={triggerId}
           />
+
+          <Drawer.Context id={removeDrawerId} returnFocusTo={triggerId}>
+            <Drawer.Portal>
+              <div mix={Drawer.backdrop()} />
+              <div mix={Drawer.content()}>
+                <h1 mix={Drawer.title()}>Remove member</h1>
+                <p mix={Drawer.description()}>
+                  Remove {props.memberName} from this organization? They will
+                  lose access immediately.
+                </p>
+
+                <form
+                  method="post"
+                  action={props.removeAction}
+                  mix={Drawer.formStyle}
+                >
+                  <input
+                    type="hidden"
+                    name="_csrf"
+                    value={props.csrfToken}
+                    autoComplete="off"
+                  />
+                  <Drawer.Footer>
+                    <button
+                      type="button"
+                      autofocus
+                      mix={[Drawer.close({ variant: "text" }), focusRingStyle]}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      mix={[dangerButtonStyle, focusRingStyle]}
+                    >
+                      Remove member
+                    </button>
+                  </Drawer.Footer>
+                </form>
+
+                <Drawer.CloseIconButton />
+              </div>
+            </Drawer.Portal>
+          </Drawer.Context>
         </>
       );
     };

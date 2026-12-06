@@ -15,10 +15,9 @@ export interface ShellProps {
 // by more than one page live in app/ui/styles.ts.
 const pageStyle = css({
   boxSizing: "border-box",
-  minHeight: "100vh",
-  "@supports (min-height: 100dvh)": { minHeight: "100dvh" },
+  minBlockSize: "100dvh",
   margin: 0,
-  paddingBlock: theme.spacing["12"],
+  paddingBlock: `clamp(${theme.spacing["6"]}, 5vw, ${theme.spacing["12"]})`,
   paddingInline: theme.spacing["5"],
   display: "flex",
   alignItems: "center",
@@ -34,21 +33,17 @@ const pageStyle = css({
 
 const cardStyle = css({
   inlineSize: "100%",
-  maxInlineSize: "440px",
+  maxInlineSize: "27.5rem",
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing["6"],
-  paddingBlock: theme.spacing["8"],
-  paddingInline: theme.spacing["8"],
+  paddingBlock: `clamp(${theme.spacing["6"]}, 4vw, ${theme.spacing["8"]})`,
+  paddingInline: `clamp(${theme.spacing["5"]}, 4vw, ${theme.spacing["8"]})`,
   borderRadius: theme.radius.lg,
   // The card boundary is perceivable, not purely decorative: use the same
   // 3:1 control token so the border stays clearly visible.
   border: `${theme.border.width} solid ${theme.color["gray-200"]}`,
   background: theme.color.white,
-  [media.maxSm]: {
-    paddingBlock: theme.spacing["6"],
-    paddingInline: theme.spacing["5"],
-  },
 });
 
 const headerStyle = css({
@@ -62,11 +57,13 @@ const headingStyle = css({
   fontSize: theme.font.size.xl,
   lineHeight: theme.font.lineHeight.tight,
   letterSpacing: theme.font.letterSpacing.tight,
+  textWrap: "balance",
 });
 
 const introStyle = css({
   margin: 0,
   color: theme.color["gray-600"],
+  textWrap: "pretty",
 });
 
 export function Shell(handle: Handle<ShellProps>) {

@@ -34,6 +34,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Remix doctor
+        run: npx remix doctor
+
       # Playwright browsers are not part of the npm cache, so cache them
       # separately. Reusing the binary avoids a ~150 MB download each run;
       # package-lock.json changes invalidate the key when Playwright upgrades.
@@ -48,5 +51,8 @@ jobs:
       - name: Install Chromium for tests
         run: npm run test:install
 
-      - name: Test
-        run: npm test
+      - name: Test (fast)
+        run: npm run test:fast
+
+      - name: Test (e2e)
+        run: npm run test:e2e

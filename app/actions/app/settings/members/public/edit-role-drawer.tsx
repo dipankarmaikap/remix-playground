@@ -1,4 +1,4 @@
-import { css, type Handle } from "remix/component";
+import type { Handle } from "remix/component";
 
 import { Drawer } from "../../../../../ui/public/drawer.tsx";
 import { Select } from "../../../../../ui/public/select.tsx";
@@ -8,7 +8,6 @@ import {
   focusRingStyle,
   labelStyle,
 } from "../../../../../ui/public/styles.ts";
-import { theme } from "../../../../../ui/public/theme.ts";
 
 export interface EditRoleDrawerProps {
   id: string;
@@ -23,11 +22,6 @@ export interface EditRoleDrawerProps {
 
 // Mixins here hydrate within the client entry that renders this component
 // (MemberActions), since this is a plain (non-clientEntry) component.
-const formStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["6"],
-});
 
 export function EditRoleDrawer(handle: Handle<EditRoleDrawerProps>) {
   let selected = handle.props.role;
@@ -67,7 +61,11 @@ export function EditRoleDrawer(handle: Handle<EditRoleDrawerProps>) {
               Change {props.memberName}'s role ({props.roleLabel}).
             </p>
 
-            <form method="post" action={props.roleAction} mix={formStyle}>
+            <form
+              method="post"
+              action={props.roleAction}
+              mix={Drawer.formStyle}
+            >
               <input
                 type="hidden"
                 name="_csrf"
@@ -117,7 +115,7 @@ export function EditRoleDrawer(handle: Handle<EditRoleDrawerProps>) {
                 </Select.Context>
                 <input type="hidden" name="role" value={selected} />
               </div>
-              <div mix={Drawer.footer()}>
+              <Drawer.Footer>
                 <button
                   type="button"
                   mix={[Drawer.close({ variant: "text" }), focusRingStyle]}
@@ -127,27 +125,10 @@ export function EditRoleDrawer(handle: Handle<EditRoleDrawerProps>) {
                 <button type="submit" mix={[buttonStyle, focusRingStyle]}>
                   Save role
                 </button>
-              </div>
+              </Drawer.Footer>
             </form>
 
-            <button
-              type="button"
-              aria-label="Close"
-              mix={[Drawer.close(), focusRingStyle]}
-            >
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
+            <Drawer.CloseIconButton />
           </div>
         </Drawer.Portal>
       </Drawer.Context>

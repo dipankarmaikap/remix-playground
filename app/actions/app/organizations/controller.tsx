@@ -3,7 +3,6 @@ import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
 
-import { findMembership } from "../../../data/memberships.ts";
 import { requireAccount } from "../../../middleware/authorization.ts";
 import { routes } from "../../../routes.ts";
 import { readText } from "../../../utils/form-data/read-text.ts";
@@ -29,13 +28,11 @@ export default createController(routes.app.organizations, {
     async switch(context) {
       let identity = context.auth.identity;
       let organizationId = readText(context.formData, "organizationId");
-      let membership = await findMembership(
-        context.db,
-        identity.id,
-        organizationId,
+      let organization = identity.organizations.find(
+        (item) => item.id === organizationId,
       );
 
-      if (!membership) {
+      if (!organization) {
         context.session.flash(
           "notice",
           "You are not a member of that organization.",
@@ -46,15 +43,9 @@ export default createController(routes.app.organizations, {
         });
       }
 
-      let organization = identity.organizations.find(
-        (item) => item.id === organizationId,
-      );
       let session = completeAuth(context);
       session.set("auth", { userId: identity.id, organizationId });
-      session.flash(
-        "notice",
-        `Switched to ${organization?.name ?? "organization"}.`,
-      );
+      session.flash("notice", `Switched to ${organization.name}.`);
       return redirect(routes.app.dashboard.index.href({ organizationId }), {
         status: 303,
         headers: NO_STORE,

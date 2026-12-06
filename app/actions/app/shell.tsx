@@ -5,12 +5,15 @@ import type { UserOrganization } from "../../data/organizations.ts";
 import type { AuthIdentity } from "../../data/identity.ts";
 import type { Organization, User } from "../../data/tables.ts";
 import { routes } from "../../routes.ts";
+import { controlBgHover } from "../../ui/public/styles.ts";
 import { focusRingStyle, media, theme } from "../../ui/styles.ts";
 import { SignOutForm } from "../../ui/sign-out-form.tsx";
 import { Document } from "../document.tsx";
 import { Logo } from "../../ui/logo.tsx";
 import { OrganizationSwitcher } from "./public/organization-switcher.tsx";
 import type { CreateOrganizationDrawerState } from "./public/create-organization-drawer.tsx";
+
+export type PublicUser = Pick<User, "name" | "email" | "created_at">;
 
 export interface AppShellProps {
   children?: RemixNode;
@@ -21,7 +24,7 @@ export interface AppShellProps {
   heading: string;
   intro?: string;
   title?: string;
-  user: User;
+  user: PublicUser;
   organization: Organization;
   role: string;
   organizations: UserOrganization[];
@@ -31,7 +34,11 @@ export interface AppShellProps {
 export function shellProps(identity: AuthIdentity, csrfToken: string) {
   return {
     csrfToken,
-    user: identity,
+    user: {
+      name: identity.name,
+      email: identity.email,
+      created_at: identity.created_at,
+    } satisfies PublicUser,
     organization: identity.organization,
     role: identity.role,
     organizations: identity.organizations,
@@ -40,8 +47,7 @@ export function shellProps(identity: AuthIdentity, csrfToken: string) {
 
 const layoutStyle = css({
   boxSizing: "border-box",
-  minHeight: "100vh",
-  "@supports (min-height: 100dvh)": { minHeight: "100dvh" },
+  minBlockSize: "100dvh",
   display: "grid",
   gridTemplateColumns: "auto minmax(0, 1fr)",
   gridTemplateAreas: '"sidebar main"',
@@ -113,7 +119,7 @@ const navLinkStyle = css({
   borderRadius: theme.radius.md,
   borderInlineStart: `${theme.border.width} solid transparent`,
   "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
   '&[aria-current="page"]': {
     fontWeight: theme.font.weight.semibold,
@@ -150,27 +156,19 @@ const contentStyle = css({
   minInlineSize: 0,
   maxInlineSize: "52rem",
   marginInline: "auto",
-  paddingBlock: theme.spacing["12"],
-  paddingInline: theme.spacing["8"],
-  [media.maxSm]: {
-    paddingBlock: theme.spacing["6"],
-    paddingInline: theme.spacing["5"],
-  },
+  paddingBlock: `clamp(${theme.spacing["6"]}, 4vw, ${theme.spacing["12"]})`,
+  paddingInline: `clamp(${theme.spacing["5"]}, 3vw, ${theme.spacing["8"]})`,
 });
 
 const panelStyle = css({
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing["6"],
-  paddingBlock: theme.spacing["8"],
-  paddingInline: theme.spacing["8"],
+  paddingBlock: `clamp(${theme.spacing["6"]}, 3vw, ${theme.spacing["8"]})`,
+  paddingInline: `clamp(${theme.spacing["5"]}, 3vw, ${theme.spacing["8"]})`,
   background: theme.color.white,
   border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
   borderRadius: theme.radius.lg,
-  [media.maxSm]: {
-    paddingBlock: theme.spacing["6"],
-    paddingInline: theme.spacing["5"],
-  },
 });
 
 const headerStyle = css({
@@ -184,11 +182,13 @@ const headingStyle = css({
   fontSize: theme.font.size.xl,
   lineHeight: theme.font.lineHeight.tight,
   letterSpacing: theme.font.letterSpacing.tight,
+  textWrap: "balance",
 });
 
 const introStyle = css({
   margin: 0,
   color: theme.color["gray-600"],
+  textWrap: "pretty",
 });
 
 const skipLinkStyle = css({

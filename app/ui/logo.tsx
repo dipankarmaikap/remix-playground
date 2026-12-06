@@ -31,8 +31,8 @@ export function Logo(handle: Handle<LogoProps>) {
           mix={css({
             background: theme.color["gray-900"],
             color: theme.color.white,
-            width: "2rem",
-            height: "2rem",
+            inlineSize: "2rem",
+            blockSize: "2rem",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",

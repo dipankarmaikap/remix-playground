@@ -5,6 +5,8 @@ import { eq, sql } from "remix/data-table";
 import type { Role } from "./rbac.ts";
 import { memberships, users, type Membership } from "./tables.ts";
 
+export const DEFAULT_MEMBERS_LIMIT = 200;
+
 export interface MemberRow {
   id: string;
   name: string;
@@ -28,7 +30,9 @@ export async function findMembership(
 export async function listMembers(
   db: Database,
   organizationId: string,
+  options: { limit?: number } = {},
 ): Promise<MemberRow[]> {
+  let limit = options.limit ?? DEFAULT_MEMBERS_LIMIT;
   return db
     .query(memberships)
     .join(users, eq(memberships.user_id, users.id))
@@ -41,6 +45,7 @@ export async function listMembers(
       joined_at: memberships.created_at,
     })
     .orderBy(memberships.created_at, "asc")
+    .limit(limit)
     .all();
 }
 

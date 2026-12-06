@@ -28,10 +28,7 @@ describe("members drawers", () => {
     await page.getByLabel("Password").fill("correct-horse-battery-staple");
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
-    // The streamed panel renders before the client commits the new URL.
-    await page.waitForFunction(() =>
-      /^\/app\/[^/]+\/dashboard$/.test(location.pathname),
-    );
+    await page.waitForURL(/\/app\/[^/]+\/dashboard$/);
     let match = new URL(page.url()).pathname.match(
       /^\/app\/([^/]+)\/dashboard$/,
     );
@@ -45,7 +42,7 @@ describe("members drawers", () => {
     });
 
     await page.goto(routes.app.settings.members.index.href({ organizationId }));
-    await page.waitForLoadState("networkidle");
+    await page.getByRole("row", { name: /Grace Hopper/ }).waitFor();
     let row = page.getByRole("row", { name: /Grace Hopper/ });
     let trigger = row.getByRole("button", { name: /Manage / });
 
@@ -54,6 +51,8 @@ describe("members drawers", () => {
     await page.getByRole("button", { name: "Invite member" }).click();
     let inviteDrawer = page.getByRole("dialog", { name: "Invite member" });
     await inviteDrawer.getByLabel("Email").fill("new@example.com");
+    // The Select only offers Admin/Member, so there is no real interaction that
+    // can submit an invalid role; force the hidden input to exercise server validation.
     await page.evaluate(() => {
       let trigger = document.querySelector<HTMLButtonElement>("#invite-role");
       let input =
@@ -61,12 +60,12 @@ describe("members drawers", () => {
       if (input) input.value = "owner";
     });
     await inviteDrawer.getByRole("button", { name: "Send invitation" }).click();
-    await page.waitForLoadState("networkidle");
     await page.locator("#invite-role-error").waitFor();
     await page.waitForFunction(
       () => document.activeElement?.id === "invite-role",
     );
     await inviteDrawer.getByRole("button", { name: "Cancel" }).click();
+    await inviteDrawer.waitFor({ state: "hidden" });
 
     // The dimmed backdrop is a real primitive: clicking it dismisses the drawer.
     await page.getByRole("button", { name: "Invite member" }).click();
@@ -108,9 +107,12 @@ describe("members drawers", () => {
       await trigger.getAttribute("id"),
     );
 
-    // Removing the member from the menu still works.
+    // Removing the member is two-step: menu opens a confirm dialog, then submit.
     await trigger.click();
     await row.getByRole("menuitem", { name: "Remove member" }).click();
+    let removeDialog = page.getByRole("dialog", { name: "Remove member" });
+    await removeDialog.waitFor();
+    await removeDialog.getByRole("button", { name: "Remove member" }).click();
     await page.getByText("Member removed.").waitFor();
     assert.equal(
       await page.getByRole("row", { name: /Grace Hopper/ }).count(),

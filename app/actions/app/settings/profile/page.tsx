@@ -10,18 +10,15 @@ import {
   detailsStyle,
   detailTermStyle,
   detailValueStyle,
-  fieldErrorStyle,
-  fieldStyle,
   focusRingStyle,
   formStyle,
-  inputStyle,
-  labelStyle,
   sectionHeadingStyle,
   sectionStyle,
 } from "../../../../ui/styles.ts";
 import { FocusError } from "../../../public/focus-error.tsx";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
+import { NameField } from "../name-field.tsx";
 
 type PageProps = Omit<AppShellProps, "current" | "heading"> & {
   notice?: string;
@@ -68,29 +65,15 @@ export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
               autoComplete="off"
             />
             <FormError formError={props.formError} />
-            <div mix={fieldStyle}>
-              <label for="profile-name" mix={labelStyle}>
-                Name <span aria-hidden="true">*</span>
-              </label>
-              <input
-                id="profile-name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                required
-                maxLength={80}
-                defaultValue={props.values?.name ?? props.user.name}
-                aria-invalid={nameIssue ? true : undefined}
-                aria-describedby={nameIssue ? "profile-name-error" : undefined}
-                mix={[inputStyle, focusRingStyle]}
-              />
-              {nameIssue ? (
-                <p id="profile-name-error" mix={fieldErrorStyle}>
-                  {nameIssue.message}
-                </p>
-              ) : null}
-            </div>
-            {props.issues?.length ? <FocusError /> : null}
+            <NameField
+              id="profile-name"
+              name="name"
+              label="Name"
+              autoComplete="name"
+              defaultValue={props.values?.name ?? props.user.name}
+              issue={nameIssue}
+            />
+            {props.issues?.length || props.formError ? <FocusError /> : null}
             <button type="submit" mix={[buttonStyle, focusRingStyle]}>
               Save profile
             </button>

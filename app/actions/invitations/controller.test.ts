@@ -1,27 +1,24 @@
 import * as assert from "remix/assert";
-import { describe, it, type TestContext } from "remix/test";
+import { describe, it } from "remix/test";
 
-import { createTestRouter } from "../../../test/router.ts";
 import {
   get,
   loadForm,
   post,
   readCookie,
   registerAccount,
+  setup,
   type TestRouter,
 } from "../../../test/utils.ts";
 import { createInvitation, cancelInvitation } from "../../data/invitations.ts";
 import { findMembership } from "../../data/memberships.ts";
-import { findOrganizationsForUser } from "../../data/organizations.ts";
+import {
+  deleteOrganization,
+  findOrganizationsForUser,
+} from "../../data/organizations.ts";
 import { invitations } from "../../data/tables.ts";
 import { findUserByEmail } from "../../data/users.ts";
 import { routes } from "../../routes.ts";
-
-async function setup(t: TestContext): Promise<TestRouter> {
-  let router = await createTestRouter(t);
-  t.after(() => router.rateLimiter.reset());
-  return router;
-}
 
 async function invite(
   router: TestRouter,
@@ -223,5 +220,59 @@ describe("invitation routes", () => {
         .status,
       200,
     );
+  });
+
+  it("returns handled 404 when the invited organization was deleted", async (t) => {
+    let router = await setup(t);
+    let { token, organizationId } = await invite(router);
+    let inviteeCookie = await registerAccount(router, {
+      name: "Invitee",
+      email: "invitee@example.com",
+      password: "correct-horse-battery-staple",
+    });
+
+    assert.ok(await deleteOrganization(router.database, organizationId));
+
+    let show = await get(
+      router,
+      routes.invitations.show.href({ token }),
+      inviteeCookie,
+    );
+    assert.equal(show.status, 404);
+    assert.match(await show.text(), /Invitation unavailable/);
+
+    // Load a CSRF token from an authenticated page (invitation page is now 404).
+    let form = await loadForm(
+      router,
+      routes.app.organizations.index.href(),
+      inviteeCookie,
+    );
+    let accept = await post(
+      router,
+      routes.invitations.accept.href({ token }),
+      { _csrf: form.token },
+      form.cookie,
+    );
+    assert.equal(accept.status, 404);
+  });
+
+  it("rejects invite accept when CSRF token is missing or invalid", async (t) => {
+    let router = await setup(t);
+    let { token } = await invite(router);
+    let inviteeCookie = await registerAccount(router, {
+      name: "Invitee",
+      email: "invitee@example.com",
+      password: "correct-horse-battery-staple",
+    });
+
+    for (let badToken of ["", "not-the-token"]) {
+      let response = await post(
+        router,
+        routes.invitations.accept.href({ token }),
+        { _csrf: badToken },
+        inviteeCookie,
+      );
+      assert.equal(response.status, 403);
+    }
   });
 });

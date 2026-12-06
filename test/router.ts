@@ -6,6 +6,8 @@ import { createAppRouter, type CreateAppRouterOptions } from "../app/router.ts";
 import { TEST_SECRET } from "../app/session/index.ts";
 import { createTestDatabase } from "./database.ts";
 
+export type { CreateAppRouterOptions };
+
 export async function createTestRouter(
   t: TestContext,
   options: CreateAppRouterOptions = {},

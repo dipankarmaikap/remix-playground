@@ -1,8 +1,11 @@
 import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 import { ImportMap } from "remix/component/server";
+import { getContext } from "remix/middleware/async-context";
+import { getCspNonce } from "remix/middleware/csp";
 
 import { scriptEntry } from "../assets.ts";
+import { FormPending } from "../ui/public/form-pending.tsx";
 import { rootStyleValues } from "../ui/public/theme.ts";
 
 export interface DocumentProps {
@@ -19,6 +22,7 @@ export function Document(handle: Handle<DocumentProps>) {
   return () => {
     let { children, head, title = DEFAULT_TITLE } = handle.props;
     let { href, importMap, preloads } = scriptEntry;
+    let nonce = getCspNonce(getContext());
 
     return (
       <html lang="en" mix={rootStyle}>
@@ -40,13 +44,21 @@ export function Document(handle: Handle<DocumentProps>) {
           ></link>
           <title>{title}</title>
           {head}
-          <ImportMap value={importMap} />
+          <ImportMap value={importMap} nonce={nonce} />
           {preloads.map((preloadHref) => (
-            <link key={preloadHref} rel="modulepreload" href={preloadHref} />
+            <link
+              key={preloadHref}
+              rel="modulepreload"
+              href={preloadHref}
+              nonce={nonce}
+            />
           ))}
-          <script type="module" src={href}></script>
+          <script type="module" src={href} nonce={nonce}></script>
         </head>
-        <body mix={css({ margin: 0 })}>{children}</body>
+        <body mix={css({ margin: 0 })}>
+          {children}
+          <FormPending />
+        </body>
       </html>
     );
   };

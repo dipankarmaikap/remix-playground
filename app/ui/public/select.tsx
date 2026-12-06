@@ -8,6 +8,7 @@ import {
 } from "remix/component";
 
 import { createId } from "./id.ts";
+import { controlBgHover } from "./styles.ts";
 import { media, theme } from "./theme.ts";
 
 // Select follows the same primitive shape as Menu: a context provider plus
@@ -98,7 +99,7 @@ const triggerStyle = css({
   borderRadius: theme.radius.md,
   cursor: "pointer",
   "&:hover, &[aria-expanded='true']": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
   "&::after": {
     content: '""',
@@ -150,7 +151,7 @@ const itemStyle = css({
     content: '"✓"',
   },
   "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
 });
 

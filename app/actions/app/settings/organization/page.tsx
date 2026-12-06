@@ -7,20 +7,17 @@ import { Notice } from "../../../../ui/notice.tsx";
 import {
   buttonStyle,
   dangerButtonStyle,
-  fieldErrorStyle,
-  fieldStyle,
+  checkboxLabelStyle,
+  checkboxStyle,
   focusRingStyle,
   formStyle,
-  inputStyle,
-  labelStyle,
-  radioLabelStyle,
-  radioStyle,
   sectionHeadingStyle,
   sectionStyle,
 } from "../../../../ui/styles.ts";
 import { FocusError } from "../../../public/focus-error.tsx";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
+import { NameField } from "../name-field.tsx";
 
 type PageProps = Omit<AppShellProps, "current" | "heading"> & {
   notice?: string;
@@ -70,30 +67,14 @@ export function OrganizationSettingsPage(
               autoComplete="off"
             />
             <FormError formError={props.formError} />
-            <div mix={fieldStyle}>
-              <label for="organization-name" mix={labelStyle}>
-                Name <span aria-hidden="true">*</span>
-              </label>
-              <input
-                id="organization-name"
-                name="name"
-                type="text"
-                required
-                maxLength={80}
-                defaultValue={props.values?.name ?? props.organization.name}
-                aria-invalid={nameIssue ? true : undefined}
-                aria-describedby={
-                  nameIssue ? "organization-name-error" : undefined
-                }
-                mix={[inputStyle, focusRingStyle]}
-              />
-              {nameIssue ? (
-                <p id="organization-name-error" mix={fieldErrorStyle}>
-                  {nameIssue.message}
-                </p>
-              ) : null}
-            </div>
-            {props.issues?.length ? <FocusError /> : null}
+            <NameField
+              id="organization-name"
+              name="name"
+              label="Name"
+              defaultValue={props.values?.name ?? props.organization.name}
+              issue={nameIssue}
+            />
+            {props.issues?.length || props.formError ? <FocusError /> : null}
             <button type="submit" mix={[buttonStyle, focusRingStyle]}>
               Save changes
             </button>
@@ -115,14 +96,14 @@ export function OrganizationSettingsPage(
                 value={props.csrfToken}
                 autoComplete="off"
               />
-              <label for="confirm-delete" mix={radioLabelStyle}>
+              <label for="confirm-delete" mix={checkboxLabelStyle}>
                 <input
                   id="confirm-delete"
                   type="checkbox"
                   name="confirm"
                   value="yes"
                   required
-                  mix={radioStyle}
+                  mix={checkboxStyle}
                 />
                 I understand this permanently removes the organization and its
                 memberships

@@ -138,6 +138,7 @@ export async function updateUserName(
   db: Database,
   id: string,
   name: string,
-): Promise<User | undefined> {
-  return (await db.update(users, id, { name })) ?? undefined;
+): Promise<User> {
+  // db.update throws when the target row is missing, so this never returns undefined.
+  return db.update(users, id, { name });
 }

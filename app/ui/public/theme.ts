@@ -20,7 +20,7 @@ type BreakpointMedia<T> = {
 } & {
   [
     K in keyof T & string as `max${Capitalize<K>}`
-  ]: `@media (max-width: ${T[K] & string})`;
+  ]: `@media (max-width: calc(${T[K] & string} - 0.02px))`;
 };
 
 function breakpointQueries<T extends Record<string, string>>(
@@ -31,7 +31,7 @@ function breakpointQueries<T extends Record<string, string>>(
       [key, `@media (min-width: ${value})`],
       [
         `max${key.charAt(0).toUpperCase()}${key.slice(1)}`,
-        `@media (max-width: ${value})`,
+        `@media (max-width: calc(${value} - 0.02px))`,
       ],
     ]),
   ) as BreakpointMedia<T>;

@@ -13,6 +13,36 @@ await migrateDatabase(db);
 const { port, hmrProxyPort } = appConfig;
 const isHmr = process.env.REMIX_NODE_HMR === "1";
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function onError(error: unknown): Response {
+  console.error("Unhandled request error:", error);
+  let detail =
+    process.env.NODE_ENV === "production"
+      ? "Please try again later."
+      : error instanceof Error
+        ? error.message
+        : String(error);
+
+  return new Response(
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Error</title></head><body style="font-family:Inter,system-ui,sans-serif;padding:2rem;line-height:1.5;color:#111827;background:#f9fafb"><main><h1 style="margin:0 0 0.5rem;font-size:1.5rem">Something went wrong</h1><p style="margin:0 0 1rem;color:#4b5563">${escapeHtml(detail)}</p><a href="/" style="color:#1d4ed8">Go home</a></main></body></html>`,
+    {
+      status: 500,
+      headers: {
+        "Cache-Control": "no-store",
+        "Content-Type": "text/html; charset=UTF-8",
+      },
+    },
+  );
+}
+
 // With TRUST_PROXY enabled the adapter rewrites the request URL from trusted
 // forwarded headers, so CSRF's same-origin check sees the client-facing HTTPS
 // origin. The adapter-supplied client address is bound to the request below and
@@ -30,6 +60,7 @@ const server = await serve({
   port,
   trustProxy: appConfig.trustProxy || isHmr,
   fetch: handle,
+  onError,
 });
 
 if (isHmr) {
@@ -85,7 +116,15 @@ async function shutdown() {
     process.exitCode = 1;
   }
 
-  await db.close();
+  try {
+    await db.close();
+  } catch (error) {
+    // Ignore double-close during shutdown; surface other close failures.
+    if (!(error instanceof Error && /closed/i.test(error.message))) {
+      console.error("Failed to close database:", error);
+      process.exitCode = 1;
+    }
+  }
 }
 
 process.on("SIGINT", () => {

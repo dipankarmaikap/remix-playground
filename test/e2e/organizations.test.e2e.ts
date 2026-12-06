@@ -114,8 +114,8 @@ describe("organization journey", () => {
     );
 
     // 6. The owner edits the member's role from the row menu drawer.
-    await page.waitForLoadState("networkidle");
     let memberRow = page.getByRole("row", { name: /Grace Hopper/ });
+    await memberRow.waitFor();
     await memberRow.getByRole("button", { name: /Manage / }).click();
     await memberRow.getByRole("menuitem", { name: "Edit role" }).click();
     let editDrawer = page.getByRole("dialog", { name: "Edit role" });

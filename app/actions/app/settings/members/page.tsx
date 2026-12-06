@@ -8,7 +8,7 @@ import {
   hasPermission,
   roleLabel,
 } from "../../../../data/rbac.ts";
-import type { Invitation } from "../../../../data/tables.ts";
+import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import {
@@ -33,7 +33,7 @@ type PageProps = Omit<AppShellProps, "current" | "heading"> & {
 
 export type MembersPageProps = PageProps & {
   members: MemberRow[];
-  invitations: Invitation[];
+  invitations: PendingInvitation[];
   inviteUrl?: string;
   issues?: readonly Issue[];
   formError?: string;
@@ -96,7 +96,6 @@ const tableStyle = css({
     textAlign: "start",
     verticalAlign: "middle",
     borderBlockEnd: `${theme.border.width} solid ${theme.color["gray-200"]}`,
-    whiteSpace: "nowrap",
   },
   "& thead": {
     position: "sticky",
@@ -116,6 +115,7 @@ const tableStyle = css({
   "& th:last-child, & td:last-child": {
     inlineSize: "4.5rem",
     textAlign: "end",
+    whiteSpace: "nowrap",
   },
   "& tbody tr:last-child th, & tbody tr:last-child td": {
     borderBlockEnd: 0,
@@ -137,6 +137,7 @@ const tableStyle = css({
     "& th:last-child, & td:last-child": {
       inlineSize: "auto",
       textAlign: "start",
+      whiteSpace: "normal",
     },
     "& td:nth-child(2)::before": { content: "var(--label-2) ': '" },
     "& td:nth-child(3)::before": { content: "var(--label-3) ': '" },
@@ -148,6 +149,11 @@ const identityStyle = css({
   display: "flex",
   alignItems: "center",
   gap: theme.spacing["3"],
+  minInlineSize: 0,
+});
+
+const identityTextStyle = css({
+  minInlineSize: 0,
 });
 
 const avatarStyle = css({
@@ -167,13 +173,18 @@ const avatarStyle = css({
 const nameStyle = css({
   display: "block",
   fontWeight: theme.font.weight.semibold,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
 });
 
 const emailStyle = css({
   display: "block",
-  overflowWrap: "anywhere",
   fontSize: theme.font.size.sm,
   color: theme.color["gray-600"],
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
 });
 
 const roleBadgeStyle = css({
@@ -300,9 +311,13 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                           <span mix={avatarStyle} aria-hidden="true">
                             {initials(member.name)}
                           </span>
-                          <span>
-                            <strong mix={nameStyle}>{member.name}</strong>
-                            <span mix={emailStyle}>{member.email}</span>
+                          <span mix={identityTextStyle}>
+                            <strong mix={nameStyle} title={member.name}>
+                              {member.name}
+                            </strong>
+                            <span mix={emailStyle} title={member.email}>
+                              {member.email}
+                            </span>
                           </span>
                         </span>
                       </th>

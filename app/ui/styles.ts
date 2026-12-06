@@ -6,6 +6,7 @@ import { theme } from "./public/theme.ts";
 // server-rendered pages can share them without importing a browser entry.
 export {
   buttonStyle,
+  dangerButtonStyle,
   fieldErrorStyle,
   fieldStyle,
   focusRingStyle,
@@ -95,44 +96,14 @@ export const inlineFormStyle = css({
   gap: theme.spacing["2"],
 });
 
-export const dangerButtonStyle = css({
-  minBlockSize: "2.75rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["red-600"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["red-600"]}`,
-  borderRadius: theme.radius.md,
-  cursor: "pointer",
-  "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["red-600"]} 8%, ${theme.color.white})`,
-  },
-});
-
-export const radioStyle = css({
+export const checkboxStyle = css({
   inlineSize: "1.15rem",
   blockSize: "1.15rem",
   accentColor: theme.color["blue-600"],
 });
 
-export const radioLabelStyle = css({
+export const checkboxLabelStyle = css({
   display: "inline-flex",
   alignItems: "center",
   gap: theme.spacing["2"],
-});
-
-export const fieldsetStyle = css({
-  margin: 0,
-  padding: 0,
-  border: 0,
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["2"],
-});
-
-export const legendStyle = css({
-  padding: 0,
-  fontWeight: theme.font.weight.semibold,
 });

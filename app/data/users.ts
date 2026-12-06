@@ -14,6 +14,7 @@ import {
   users,
   type User,
 } from "./tables.ts";
+import { transaction } from "./transactions.ts";
 
 // Cast pins the 3-argument callback overload of the overloaded crypto.scrypt.
 const scrypt = promisify(scryptCallback) as (
@@ -70,7 +71,7 @@ export async function createUser(
   // email unique index with an empty update, which the builder compiles to
   // `on conflict do nothing`: a duplicate email stays a normal result while the
   // unique constraint in the migration remains the final authority.
-  let created = await db.transaction(async (tx) => {
+  let created = await transaction(db, async (tx) => {
     let inserted = await tx.query(users).upsert(user, {
       conflictTarget: ["email"],
       update: {},
@@ -138,6 +139,7 @@ export async function updateUserName(
   db: Database,
   id: string,
   name: string,
-): Promise<User | undefined> {
-  return (await db.update(users, id, { name })) ?? undefined;
+): Promise<User> {
+  // db.update throws when the target row is missing, so this never returns undefined.
+  return db.update(users, id, { name });
 }

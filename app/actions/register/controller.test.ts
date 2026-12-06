@@ -1,7 +1,6 @@
 import * as assert from "remix/assert";
-import { type TestContext, describe, it } from "remix/test";
+import { describe, it } from "remix/test";
 
-import { createTestRouter } from "../../../test/router.ts";
 import {
   assertInvalidField,
   get,
@@ -9,17 +8,11 @@ import {
   loadForm,
   post,
   readCookie,
-  type TestRouter,
+  setup,
 } from "../../../test/utils.ts";
 import { findOrganizationsForUser } from "../../data/organizations.ts";
 import { findUserByEmail } from "../../data/users.ts";
 import { routes } from "../../routes.ts";
-
-async function setup(t: TestContext): Promise<TestRouter> {
-  let router = await createTestRouter(t);
-  t.after(() => router.rateLimiter.reset());
-  return router;
-}
 
 describe("register route", () => {
   it("renders the sign-up form", async (t) => {
@@ -187,5 +180,38 @@ describe("register route", () => {
       !html.includes("already exists"),
       "duplicate copy must not confirm account existence",
     );
+  });
+
+  it("throttles repeated registration POSTs", async (t) => {
+    let router = await setup(t, { rateLimit: { max: 1, windowMs: 60_000 } });
+    let form = await loadForm(router, routes.register.index.href());
+
+    let first = await post(
+      router,
+      routes.register.action.href(),
+      {
+        _csrf: form.token,
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        password: "correct-horse-battery-staple",
+      },
+      form.cookie,
+    );
+    assert.notEqual(first.status, 429);
+
+    let blocked = await post(
+      router,
+      routes.register.action.href(),
+      {
+        _csrf: form.token,
+        name: "Ada Lovelace",
+        email: "ada2@example.com",
+        password: "correct-horse-battery-staple",
+      },
+      form.cookie,
+    );
+    assert.equal(blocked.status, 429);
+    assert.match(blocked.headers.get("Retry-After") ?? "", /^\d+$/);
+    assert.match(blocked.headers.get("Cache-Control") ?? "", /no-store/);
   });
 });

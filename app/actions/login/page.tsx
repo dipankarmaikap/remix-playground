@@ -7,14 +7,14 @@ import {
   focusRingStyle,
   formStyle,
   linkStyle,
-  messageStyle,
   textStyle,
 } from "../../ui/styles.ts";
 import { Shell } from "../shell.tsx";
 import { routes } from "../../routes.ts";
 import { EmailField } from "../../ui/email-field.tsx";
+import { FormError } from "../../ui/public/form-error.tsx";
 import { FocusError } from "../public/focus-error.tsx";
-import { FocusNotice } from "../public/focus-notice.tsx";
+import { Notice } from "../../ui/notice.tsx";
 import { PasswordField } from "../public/password-field.tsx";
 
 export interface LoginPageProps {
@@ -55,31 +55,8 @@ export function LoginPage(handle: Handle<LoginPageProps>) {
             autoComplete="off"
           />
 
-          {notice ? (
-            <>
-              <p
-                role="status"
-                data-flash-notice
-                tabIndex={-1}
-                data-tone="notice"
-                mix={messageStyle}
-              >
-                {notice}
-              </p>
-              <FocusNotice />
-            </>
-          ) : null}
-          {formError ? (
-            <p
-              role="alert"
-              mix={messageStyle}
-              data-form-error
-              tabIndex={-1}
-              data-tone="error"
-            >
-              {formError}
-            </p>
-          ) : null}
+          <Notice notice={notice} />
+          <FormError formError={formError} />
 
           <EmailField value={email} issue={emailIssue} />
 

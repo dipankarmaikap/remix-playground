@@ -8,7 +8,7 @@ import {
 } from "remix/component";
 
 import { createId } from "./id.ts";
-import { focusRingStyle } from "./styles.ts";
+import { controlBgHover, focusRingStyle } from "./styles.ts";
 import { media, theme } from "./theme.ts";
 
 // Parts are mixins, so the feature component that renders them must be the
@@ -171,12 +171,9 @@ const surfaceStyle = css({
   position: "fixed",
   inset: 0,
   inlineSize: "100vw",
-  blockSize: "100vh",
+  blockSize: "100dvh",
   maxInlineSize: "none",
   maxBlockSize: "none",
-  "@supports (height: 100dvh)": {
-    blockSize: "100dvh",
-  },
   margin: 0,
   padding: 0,
   border: 0,
@@ -185,15 +182,19 @@ const surfaceStyle = css({
   textAlign: "start",
   // Only set display while open; a bare display rule overrides the dialog's
   // closed state and leaves an invisible panel in the layout.
-  "&[open]": { display: "block" },
+  "&:modal": { display: "block", overscrollBehavior: "contain" },
   "&::backdrop": {
-    background: "transparent",
+    background: "rgb(32 36 42 / 0.45)",
+    overflow: "hidden",
+    overscrollBehavior: "contain",
   },
 });
 
 function Portal(handle: Handle<{ children?: RemixNode }>) {
   return () => {
     let context = requireContext(handle);
+    // showModal() dialogs dismiss on close requests (Esc) by default, so no
+    // closedby attribute is needed here.
     return (
       <dialog
         id={context.id}
@@ -223,12 +224,13 @@ const trigger = createMixin<HTMLButtonElement>((handle) => {
   ];
 });
 
-// Real click target behind the panel (the native ::backdrop is transparent so
-// this element can provide the dim layer and click-to-close behavior).
+// Real click target behind the panel. The visible scrim lives on ::backdrop so
+// it stays aligned with the native top-layer surface; this layer only captures
+// outside clicks.
 const backdropStyle = css({
   position: "fixed",
   inset: 0,
-  background: "rgb(32 36 42 / 0.45)",
+  background: "transparent",
   zIndex: 0,
 });
 
@@ -360,7 +362,7 @@ const iconCloseStyle = css({
   borderRadius: theme.radius.md,
   cursor: "pointer",
   "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
   [media.pointerCoarse]: {
     inlineSize: theme.control["12"],
@@ -380,7 +382,7 @@ const textCloseStyle = css({
   borderRadius: theme.radius.md,
   cursor: "pointer",
   "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
 });
 
@@ -417,6 +419,35 @@ function close(options: CloseOptions = {}) {
   return closeMixin(options);
 }
 
+export const drawerFormStyle = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing["6"],
+});
+
+export function DrawerFooter(handle: Handle<{ children?: RemixNode }>) {
+  return () => <div mix={footer()}>{handle.props.children}</div>;
+}
+
+export function DrawerCloseIconButton() {
+  return () => (
+    <button type="button" aria-label="Close" mix={close()}>
+      <svg
+        aria-hidden="true"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  );
+}
+
 export const Drawer = {
   Context,
   Portal,
@@ -427,4 +458,7 @@ export const Drawer = {
   description,
   footer,
   close,
+  Footer: DrawerFooter,
+  CloseIconButton: DrawerCloseIconButton,
+  formStyle: drawerFormStyle,
 };

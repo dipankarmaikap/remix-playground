@@ -1,11 +1,24 @@
 import * as assert from "remix/assert";
+import type { TestContext } from "remix/test";
+
 import { routes } from "../app/routes.ts";
-import type { createTestRouter } from "./router.ts";
+import { findOrganizationsForUser } from "../app/data/organizations.ts";
+import { findUserByEmail } from "../app/data/users.ts";
+import { createTestRouter, type CreateAppRouterOptions } from "./router.ts";
 
 /** Origin sent on every request because csrf({ allowMissingOrigin: false }). */
 const origin = "http://localhost";
 
 export type TestRouter = Awaited<ReturnType<typeof createTestRouter>>;
+
+export async function setup(
+  t: TestContext,
+  options: CreateAppRouterOptions = {},
+): Promise<TestRouter> {
+  let router = await createTestRouter(t, options);
+  t.after(() => router.rateLimiter.reset());
+  return router;
+}
 
 export function request(path: string, init: RequestInit = {}): Request {
   let headers = new Headers(init.headers);
@@ -121,4 +134,30 @@ export async function registerAccount(
   );
   assert.equal(response.status, 303);
   return readCookie(response);
+}
+
+export async function signUp(
+  router: TestRouter,
+  email: string,
+  name = "Owner",
+  password = "correct-horse-battery-staple",
+): Promise<{
+  cookie: string;
+  organizationId: string;
+  userId: string;
+  email: string;
+  name: string;
+}> {
+  let cookie = await registerAccount(router, { name, email, password });
+  let user = await findUserByEmail(router.database, email);
+  assert.ok(user, `expected user ${email}`);
+  let organizations = await findOrganizationsForUser(router.database, user.id);
+  assert.ok(organizations[0], `expected organization for ${email}`);
+  return {
+    cookie,
+    organizationId: organizations[0].id,
+    userId: user.id,
+    email,
+    name,
+  };
 }

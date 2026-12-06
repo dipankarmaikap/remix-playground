@@ -4,6 +4,9 @@ import { eq } from "remix/data-table";
 
 import type { Role } from "./rbac.ts";
 import { memberships, organizations, type Organization } from "./tables.ts";
+import { transaction } from "./transactions.ts";
+
+export const DEFAULT_USER_ORGANIZATIONS_LIMIT = 100;
 
 /** An organization as seen by one of its members. */
 export interface UserOrganization extends Organization {
@@ -38,7 +41,7 @@ export async function ensurePersonalOrganization(
   db: Database,
   user: { id: string; name: string },
 ): Promise<void> {
-  await db.transaction(async (tx) => {
+  await transaction(db, async (tx) => {
     let membership = await tx.findOne(memberships, {
       where: { user_id: user.id },
     });
@@ -59,7 +62,7 @@ export async function createOrganizationWithOwner(
     created_at: createdAt,
   };
 
-  await db.transaction(async (tx) => {
+  await transaction(db, async (tx) => {
     await tx.create(organizations, organization);
     await tx.create(memberships, {
       id: randomUUID(),
@@ -76,7 +79,9 @@ export async function createOrganizationWithOwner(
 export async function findOrganizationsForUser(
   db: Database,
   userId: string,
+  options: { limit?: number } = {},
 ): Promise<UserOrganization[]> {
+  let limit = options.limit ?? DEFAULT_USER_ORGANIZATIONS_LIMIT;
   return db
     .query(memberships)
     .join(organizations, eq(memberships.organization_id, organizations.id))
@@ -89,6 +94,7 @@ export async function findOrganizationsForUser(
       role: memberships.role,
     })
     .orderBy(memberships.created_at, "asc")
+    .limit(limit)
     .all();
 }
 

@@ -7,6 +7,8 @@
     "hmr": "cross-env NODE_ENV=development node --env-file-if-exists=.env hmr.ts",
     "start": "cross-env NODE_ENV=production node --env-file-if-exists=.env --import remix/node-tsx server.ts",
     "test": "cross-env NODE_ENV=test remix test",
+    "test:fast": "cross-env NODE_ENV=test remix test --type server --type browser",
+    "test:e2e": "cross-env NODE_ENV=test remix test --type e2e",
     "test:install": "playwright install --with-deps chromium",
     "db:migrate": "remix db migrate",
     "db:seed": "node --env-file-if-exists=.env --import remix/node-tsx scripts/seed.ts",

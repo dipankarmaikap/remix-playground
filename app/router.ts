@@ -1,7 +1,9 @@
 import type { Cookie } from "remix/cookie";
 import type { Database } from "remix/data-table";
+import { asyncContext } from "remix/middleware/async-context";
 import { auth, createSessionAuthScheme } from "remix/middleware/auth";
 import { compression } from "remix/middleware/compression";
+import { csp } from "remix/middleware/csp";
 import { formData } from "remix/middleware/form-data";
 import { logger } from "remix/middleware/logger";
 import { render } from "remix/middleware/render";
@@ -20,6 +22,7 @@ import organizationSettingsController from "./actions/app/settings/organization/
 import profileController from "./actions/app/settings/profile/controller.tsx";
 import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
+import { renderNotFound } from "./actions/not-found.tsx";
 import registerController from "./actions/register/controller.tsx";
 import { assets } from "./assets.ts";
 import { appConfig } from "./config.ts";
@@ -51,6 +54,11 @@ export interface CreateAppRouterOptions {
   csrfOrigin?: string;
   /** Database placed on request context; defaults to the application connection. */
   database?: Database;
+  /**
+   * Allow the browser HMR event stream in the CSP. Defaults to
+   * `REMIX_NODE_HMR=1`, which `npm run hmr` sets in the app process.
+   */
+  hmr?: boolean;
 }
 
 export function createAppRouter(options: CreateAppRouterOptions = {}) {
@@ -58,8 +66,13 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   let sessionCookie = options.sessionCookie ?? defaultSessionCookie;
   let sessionStorage = options.sessionStorage ?? defaultSessionStorage;
   let csrfOrigin = options.csrfOrigin ?? appConfig.publicOrigin;
+  let isHmr = options.hmr ?? process.env.REMIX_NODE_HMR === "1";
+  let hmrOrigin = `http://127.0.0.1:${appConfig.hmrPort}`;
 
   let router = createRouter({
+    defaultHandler(context) {
+      return renderNotFound(context);
+    },
     middleware: [
       logger({
         // Invitation links are bearer tokens; strip them before they reach
@@ -100,7 +113,35 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
       // Browsers used with this app always send Origin/Referer on POSTs. Tests
       // add an explicit Origin header for unsafe requests.
       csrfForUnsafeRequests({ origin: csrfOrigin }),
-      render({ assets }),
+      asyncContext(),
+      csp({
+        policy({ nonce }) {
+          return {
+            defaultSrc: ["'self'"],
+            scriptSrc: ["'self'", `'nonce-${nonce}'`],
+            styleSrc: [
+              "'self'",
+              "https://fonts.googleapis.com",
+              `'nonce-${nonce}'`,
+            ],
+            fontSrc: ["'self'", "https://fonts.gstatic.com"],
+            // The HMR client is an EventSource on the separate event port, which
+            // is cross-origin from the page (`'self'` is not enough).
+            connectSrc: ["'self'", ...(isHmr ? [hmrOrigin] : [])],
+            imgSrc: ["'self'", "data:"],
+            objectSrc: ["'none'"],
+            baseUri: ["'self'"],
+            formAction: ["'self'"],
+            frameAncestors: ["'none'"],
+          };
+        },
+      }),
+      render({
+        assets,
+        onError(error) {
+          console.error("Render error:", error);
+        },
+      }),
     ],
   });
 

@@ -27,11 +27,7 @@ export interface InviteDrawerProps {
 
 const drawerId = "invite-member-drawer";
 
-const formStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["6"],
-});
+// Drawer form layout uses the shared drawer form style.
 
 const controlWrapStyle = css({
   position: "relative",
@@ -98,10 +94,10 @@ export const InviteDrawer = clientEntry(
             <div mix={Drawer.content()}>
               <h1 mix={Drawer.title()}>Invite member</h1>
               <p mix={Drawer.description()}>
-                Send an invitation to join {props.organizationName}.
+                Create an invitation link to join {props.organizationName}.
               </p>
 
-              <form method="post" action={props.action} mix={formStyle}>
+              <form method="post" action={props.action} mix={Drawer.formStyle}>
                 <input
                   type="hidden"
                   name="_csrf"
@@ -230,11 +226,11 @@ export const InviteDrawer = clientEntry(
                     <path d="M12 11v6M12 7h.01" strokeLinecap="round" />
                   </svg>
                   <p mix={infoTextStyle}>
-                    They'll receive an email with a link to create an account
-                    and join the organization.
+                    This creates an invitation link. Share it manually so they
+                    can create an account and join the organization.
                   </p>
                 </div>
-                <div mix={Drawer.footer()}>
+                <Drawer.Footer>
                   <button
                     type="button"
                     mix={[Drawer.close({ variant: "text" }), focusRingStyle]}
@@ -242,29 +238,12 @@ export const InviteDrawer = clientEntry(
                     Cancel
                   </button>
                   <button type="submit" mix={[buttonStyle, focusRingStyle]}>
-                    Send invitation
+                    Create invitation
                   </button>
-                </div>
+                </Drawer.Footer>
               </form>
 
-              <button
-                type="button"
-                aria-label="Close"
-                mix={[Drawer.close(), focusRingStyle]}
-              >
-                <svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                >
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
+              <Drawer.CloseIconButton />
             </div>
           </Drawer.Portal>
         </Drawer.Context>

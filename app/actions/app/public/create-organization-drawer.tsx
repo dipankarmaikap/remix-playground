@@ -1,4 +1,4 @@
-import { css, on, type Handle } from "remix/component";
+import { on, type Handle } from "remix/component";
 
 import { Drawer } from "../../../ui/public/drawer.tsx";
 import {
@@ -9,7 +9,6 @@ import {
   inputStyle,
   labelStyle,
 } from "../../../ui/public/styles.ts";
-import { theme } from "../../../ui/public/theme.ts";
 
 // Shared by the sidebar trigger and the dialog so the invoker command targets
 // the right element.
@@ -32,11 +31,6 @@ export interface CreateOrganizationDrawerProps {
 
 // Plain component hydrated inside OrganizationSwitcher, so the dialog markup is
 // server-rendered and the drawer mixins stay in that client-entry boundary.
-const formStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["6"],
-});
 
 export function CreateOrganizationDrawer(
   handle: Handle<CreateOrganizationDrawerProps>,
@@ -62,7 +56,7 @@ export function CreateOrganizationDrawer(
               method="post"
               action={props.action}
               mix={[
-                formStyle,
+                Drawer.formStyle,
                 // The signed-in shell survives client-side navigation, so the
                 // dialog would otherwise stay open after a successful create.
                 // Closing on submit is safe: a validation response re-renders
@@ -103,7 +97,7 @@ export function CreateOrganizationDrawer(
                   </p>
                 ) : null}
               </div>
-              <div mix={Drawer.footer()}>
+              <Drawer.Footer>
                 <button
                   type="button"
                   mix={[Drawer.close({ variant: "text" }), focusRingStyle]}
@@ -113,27 +107,10 @@ export function CreateOrganizationDrawer(
                 <button type="submit" mix={[buttonStyle, focusRingStyle]}>
                   Create organization
                 </button>
-              </div>
+              </Drawer.Footer>
             </form>
 
-            <button
-              type="button"
-              aria-label="Close"
-              mix={[Drawer.close(), focusRingStyle]}
-            >
-              <svg
-                aria-hidden="true"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              >
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
+            <Drawer.CloseIconButton />
           </div>
         </Drawer.Portal>
       </Drawer.Context>

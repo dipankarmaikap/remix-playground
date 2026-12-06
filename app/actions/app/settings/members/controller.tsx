@@ -13,10 +13,12 @@ import {
   cancelInvitation,
   cancelPendingInvitationsForEmail,
   createInvitation,
+  DEFAULT_PENDING_INVITATIONS_LIMIT,
   listPendingInvitations,
 } from "../../../../data/invitations.ts";
 import {
   countOwners,
+  DEFAULT_MEMBERS_LIMIT,
   findMembership,
   listMembers,
   removeMember,
@@ -77,16 +79,30 @@ async function renderMembers<C extends RenderContext>(
   } = {},
 ) {
   let { organization } = identity;
-  let [members, invitations] = await Promise.all([
-    listMembers(context.db, organization.id),
-    listPendingInvitations(context.db, organization.id),
+  let memberLimit = DEFAULT_MEMBERS_LIMIT;
+  let invitationLimit = DEFAULT_PENDING_INVITATIONS_LIMIT;
+  let [memberRows, invitationRows] = await Promise.all([
+    listMembers(context.db, organization.id, { limit: memberLimit + 1 }),
+    listPendingInvitations(context.db, organization.id, {
+      limit: invitationLimit + 1,
+    }),
   ]);
+  let membersTruncated = memberRows.length > memberLimit;
+  let invitationsTruncated = invitationRows.length > invitationLimit;
+  let members = membersTruncated
+    ? memberRows.slice(0, memberLimit)
+    : memberRows;
+  let invitations = invitationsTruncated
+    ? invitationRows.slice(0, invitationLimit)
+    : invitationRows;
 
   return context.render(
     <MembersPage
       {...shellProps(identity, csrfToken)}
       members={members}
       invitations={invitations}
+      membersTruncated={membersTruncated}
+      invitationsTruncated={invitationsTruncated}
       notice={readNotice(context.session)}
       inviteUrl={options.inviteUrl}
       issues={options.issues}

@@ -1,7 +1,6 @@
 import * as assert from "remix/assert";
-import { type TestContext, describe, it } from "remix/test";
+import { describe, it } from "remix/test";
 
-import { createTestRouter } from "../../../test/router.ts";
 import {
   assertInvalidField,
   get,
@@ -9,17 +8,12 @@ import {
   loadForm,
   post,
   readCookie,
+  setup,
   type TestRouter,
 } from "../../../test/utils.ts";
 import { findOrganizationsForUser } from "../../data/organizations.ts";
 import { createUser, findUserByEmail } from "../../data/users.ts";
 import { routes } from "../../routes.ts";
-
-async function setup(t: TestContext): Promise<TestRouter> {
-  let router = await createTestRouter(t);
-  t.after(() => router.rateLimiter.reset());
-  return router;
-}
 
 async function signIn(
   router: TestRouter,

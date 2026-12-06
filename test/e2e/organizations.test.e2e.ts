@@ -38,7 +38,9 @@ describe("organization journey", () => {
     await inviteDrawer.getByLabel("Email").fill("grace@example.com");
     await inviteDrawer.getByRole("combobox", { name: /Role/ }).click();
     await inviteDrawer.getByRole("option", { name: "Member" }).click();
-    await inviteDrawer.getByRole("button", { name: "Send invitation" }).click();
+    await inviteDrawer
+      .getByRole("button", { name: "Create invitation" })
+      .click();
     await page.getByRole("heading", { name: "Invitation link" }).waitFor();
     let inviteLink = await page
       .getByRole("link", { name: /\/invitations\// })
@@ -114,8 +116,8 @@ describe("organization journey", () => {
     );
 
     // 6. The owner edits the member's role from the row menu drawer.
-    await page.waitForLoadState("networkidle");
     let memberRow = page.getByRole("row", { name: /Grace Hopper/ });
+    await memberRow.waitFor();
     await memberRow.getByRole("button", { name: /Manage / }).click();
     await memberRow.getByRole("menuitem", { name: "Edit role" }).click();
     let editDrawer = page.getByRole("dialog", { name: "Edit role" });

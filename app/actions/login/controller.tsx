@@ -20,25 +20,18 @@ import { loginForm } from "./schema.ts";
 
 const credentialsProvider = createCredentialsAuthProvider({
   parse(context) {
-    let formData = context.get(FormData);
-    if (!formData) {
-      throw new Error(
-        "Expected formData() middleware before verifyCredentials()",
-      );
-    }
+    // The global formData() middleware populates this for form POSTs. If a
+    // non-FormData body reaches the provider, read an empty form so credential
+    // verification fails closed instead of throwing a middleware-order error.
+    let formData = context.get(FormData) ?? new FormData();
     return {
       email: readText(formData, "email"),
       password: readText(formData, "password"),
     };
   },
   async verify({ email, password }, context) {
-    return (
-      (await verifyUserCredentials(
-        context.get(databaseContext),
-        email,
-        password,
-      )) ?? null
-    );
+    let db = context.get(databaseContext);
+    return (await verifyUserCredentials(db, email, password)) ?? null;
   },
 });
 

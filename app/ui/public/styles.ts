@@ -5,6 +5,9 @@ import { theme } from "./theme.ts";
 // Imported by browser entries. Keep every local dependency of a browser module
 // inside a public/ directory so the path itself declares that it is reachable.
 
+export const controlBgHover = `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`;
+export const controlBgActive = `color-mix(in oklab, ${theme.color["gray-900"]} 12%, ${theme.color.white})`;
+
 // One rule for the shared focus indicator. It sets only `outline`, so it can
 // sit alongside a control's own style in `mix` without competing with the
 // control's other :focus-visible declarations.
@@ -26,7 +29,8 @@ export const buttonStyle = css({
   border: 0,
   borderRadius: theme.radius.md,
   cursor: "pointer",
-  "&:hover": { filter: "brightness(1.08)" },
+  "&:hover:not(:disabled)": { filter: "brightness(1.08)" },
+  "&:disabled": { opacity: 0.65, cursor: "progress" },
 });
 
 export const smallButtonStyle = css({
@@ -40,9 +44,27 @@ export const smallButtonStyle = css({
   border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
   borderRadius: theme.radius.md,
   cursor: "pointer",
-  "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+  "&:hover:not(:disabled)": {
+    background: controlBgHover,
   },
+  "&:disabled": { opacity: 0.65, cursor: "progress" },
+});
+
+export const dangerButtonStyle = css({
+  minBlockSize: theme.control["12"],
+  paddingBlock: theme.spacing["2"],
+  paddingInline: theme.spacing["3"],
+  font: "inherit",
+  fontSize: theme.font.controlSize,
+  color: theme.color["red-600"],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color["red-600"]}`,
+  borderRadius: theme.radius.md,
+  cursor: "pointer",
+  "&:hover:not(:disabled)": {
+    background: `color-mix(in oklab, ${theme.color["red-600"]} 8%, ${theme.color.white})`,
+  },
+  "&:disabled": { opacity: 0.65, cursor: "progress" },
 });
 
 export const fieldStyle = css({

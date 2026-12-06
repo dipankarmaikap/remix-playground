@@ -1,7 +1,7 @@
 import { clientEntry, css, on, type Handle } from "remix/component";
 
 import { Select } from "../../../ui/public/select.tsx";
-import { focusRingStyle } from "../../../ui/public/styles.ts";
+import { controlBgHover, focusRingStyle } from "../../../ui/public/styles.ts";
 import { media, theme } from "../../../ui/public/theme.ts";
 import {
   CreateOrganizationDrawer,
@@ -64,7 +64,7 @@ const createActionStyle = css({
   borderRadius: theme.radius.sm,
   cursor: "pointer",
   "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
+    background: controlBgHover,
   },
 });
 

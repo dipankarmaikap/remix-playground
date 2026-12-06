@@ -10,13 +10,13 @@ import {
   inputStyle,
   labelStyle,
   linkStyle,
-  messageStyle,
   textStyle,
 } from "../../ui/styles.ts";
 import { Shell } from "../shell.tsx";
 import { routes } from "../../routes.ts";
 import { EmailField } from "../../ui/email-field.tsx";
 import { FocusError } from "../public/focus-error.tsx";
+import { FormError } from "../../ui/public/form-error.tsx";
 import { PasswordField } from "../public/password-field.tsx";
 
 export interface RegisterPageProps {
@@ -55,17 +55,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
             autoComplete="off"
           />
 
-          {formError ? (
-            <p
-              role="alert"
-              mix={messageStyle}
-              data-form-error
-              tabIndex={-1}
-              data-tone="error"
-            >
-              {formError}
-            </p>
-          ) : null}
+          <FormError formError={formError} />
 
           <div mix={fieldStyle}>
             <label htmlFor="name" mix={labelStyle}>

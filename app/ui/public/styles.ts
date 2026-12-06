@@ -71,21 +71,6 @@ export const inputStyle = css({
   '&[aria-invalid="true"]': { borderColor: theme.color["red-600"] },
 });
 
-export const selectStyle = css({
-  inlineSize: "100%",
-  minBlockSize: theme.control["12"],
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  "&:focus-visible": { borderColor: theme.color["blue-600"] },
-  '&[aria-invalid="true"]': { borderColor: theme.color["red-600"] },
-});
-
 export const fieldErrorStyle = css({
   margin: 0,
   color: theme.color["red-600"],

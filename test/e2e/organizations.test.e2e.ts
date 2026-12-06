@@ -36,9 +36,8 @@ describe("organization journey", () => {
     await page.getByRole("button", { name: "Invite member" }).click();
     let inviteDrawer = page.getByRole("dialog", { name: "Invite member" });
     await inviteDrawer.getByLabel("Email").fill("grace@example.com");
-    await inviteDrawer
-      .getByLabel("Role", { exact: true })
-      .selectOption("member");
+    await inviteDrawer.getByRole("combobox", { name: /Role/ }).click();
+    await inviteDrawer.getByRole("option", { name: "Member" }).click();
     await inviteDrawer.getByRole("button", { name: "Send invitation" }).click();
     await page.getByRole("heading", { name: "Invitation link" }).waitFor();
     let inviteLink = await page
@@ -66,10 +65,10 @@ describe("organization journey", () => {
     // 4. The invitee can switch to their own personal organization.
     await page.getByRole("link", { name: "Organizations" }).click();
     await page.getByRole("heading", { name: "Organizations" }).waitFor();
-    await page.getByLabel("Organization", { exact: true }).selectOption({
-      label: "Grace Hopper's workspace",
-    });
-    await page.getByRole("button", { name: "Switch", exact: true }).click();
+    await page.getByRole("combobox", { name: /Organization/ }).click();
+    await page
+      .getByRole("option", { name: "Grace Hopper's workspace" })
+      .click();
     await page.getByRole("heading", { name: "Dashboard" }).waitFor();
     assert.match(
       await page.getByRole("main").innerText(),
@@ -104,7 +103,8 @@ describe("organization journey", () => {
     await memberRow.getByRole("button", { name: /Manage / }).click();
     await memberRow.getByRole("menuitem", { name: "Edit role" }).click();
     let editDrawer = page.getByRole("dialog", { name: "Edit role" });
-    await editDrawer.getByLabel("Role", { exact: true }).selectOption("admin");
+    await editDrawer.getByRole("combobox", { name: /Role/ }).click();
+    await editDrawer.getByRole("option", { name: "Admin" }).click();
     await editDrawer.getByRole("button", { name: "Save role" }).click();
     await page.getByText("Member role updated.").waitFor();
     assert.match(await memberRow.innerText(), /Admin/);

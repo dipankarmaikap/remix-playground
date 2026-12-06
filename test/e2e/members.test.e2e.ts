@@ -51,8 +51,10 @@ describe("members drawers", () => {
     let inviteDrawer = page.getByRole("dialog", { name: "Invite member" });
     await inviteDrawer.getByLabel("Email").fill("new@example.com");
     await page.evaluate(() => {
-      let select = document.querySelector<HTMLSelectElement>("#invite-role");
-      if (select) select.value = "owner";
+      let trigger = document.querySelector<HTMLButtonElement>("#invite-role");
+      let input =
+        trigger?.form?.querySelector<HTMLInputElement>('input[name="role"]');
+      if (input) input.value = "owner";
     });
     await inviteDrawer.getByRole("button", { name: "Send invitation" }).click();
     await page.waitForLoadState("networkidle");
@@ -87,7 +89,7 @@ describe("members drawers", () => {
     let editDrawer = page.getByRole("dialog", { name: "Edit role" });
     for (let element of [
       editDrawer.locator("h1"),
-      editDrawer.locator("label"),
+      editDrawer.locator('[id$="-role-label"]'),
     ]) {
       assert.equal(
         await element.evaluate((el) => getComputedStyle(el).textAlign),

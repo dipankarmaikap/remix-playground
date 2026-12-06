@@ -12,7 +12,6 @@ export {
   inputStyle,
   labelStyle,
   messageStyle,
-  selectStyle,
   smallButtonStyle,
   textStyle,
 } from "./public/styles.ts";

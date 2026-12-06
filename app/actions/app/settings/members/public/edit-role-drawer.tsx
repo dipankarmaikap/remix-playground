@@ -1,12 +1,12 @@
 import { css, type Handle } from "remix/component";
 
 import { Drawer } from "../../../../../ui/public/drawer.tsx";
+import { Select } from "../../../../../ui/public/select.tsx";
 import {
   buttonStyle,
   fieldStyle,
   focusRingStyle,
   labelStyle,
-  selectStyle,
 } from "../../../../../ui/public/styles.ts";
 import { theme } from "../../../../../ui/public/theme.ts";
 
@@ -30,8 +30,32 @@ const formStyle = css({
 });
 
 export function EditRoleDrawer(handle: Handle<EditRoleDrawerProps>) {
+  let selected = handle.props.role;
+  let lastRole = handle.props.role;
+  let triggerId = `${handle.props.id}-role`;
+
   return () => {
     let props = handle.props;
+
+    // Follow a server prop change after a save without discarding a selection
+    // the user just made in this open drawer.
+    if (props.role !== lastRole) {
+      selected = props.role;
+      lastRole = props.role;
+    }
+
+    let options = props.canAssignOwner
+      ? [
+          { value: "owner", label: "Owner" },
+          { value: "admin", label: "Admin" },
+          { value: "member", label: "Member" },
+        ]
+      : [
+          { value: "admin", label: "Admin" },
+          { value: "member", label: "Member" },
+        ];
+    let selectedLabel =
+      options.find((option) => option.value === selected)?.label ?? selected;
 
     return (
       <Drawer.Context id={props.id} returnFocusTo={props.returnFocusTo}>
@@ -51,22 +75,47 @@ export function EditRoleDrawer(handle: Handle<EditRoleDrawerProps>) {
                 autoComplete="off"
               />
               <div mix={fieldStyle}>
-                <label for={`${props.id}-role`} mix={labelStyle}>
+                <span id={`${props.id}-role-label`} mix={labelStyle}>
                   Role
-                </label>
-                <select
-                  id={`${props.id}-role`}
-                  name="role"
-                  defaultValue={props.role}
-                  autofocus
-                  mix={[selectStyle, focusRingStyle]}
+                </span>
+                <Select.Context
+                  id={`${props.id}-role-menu`}
+                  triggerId={triggerId}
                 >
-                  {props.canAssignOwner ? (
-                    <option value="owner">Owner</option>
-                  ) : null}
-                  <option value="admin">Admin</option>
-                  <option value="member">Member</option>
-                </select>
+                  <button
+                    aria-labelledby={`${props.id}-role-label ${triggerId}`}
+                    autofocus
+                    mix={[Select.trigger(), focusRingStyle]}
+                  >
+                    {selectedLabel}
+                  </button>
+                  <Select.Portal>
+                    <div mix={Select.popover()}>
+                      <div mix={Select.list()}>
+                        {options.map((option) => (
+                          <button
+                            key={option.value}
+                            value={option.value}
+                            aria-selected={option.value === selected}
+                            mix={[
+                              Select.item({
+                                onSelect: (value) => {
+                                  if (value === selected) return;
+                                  selected = value;
+                                  handle.update();
+                                },
+                              }),
+                              focusRingStyle,
+                            ]}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </Select.Portal>
+                </Select.Context>
+                <input type="hidden" name="role" value={selected} />
               </div>
               <div mix={Drawer.footer()}>
                 <button

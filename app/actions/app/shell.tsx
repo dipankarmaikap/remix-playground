@@ -10,6 +10,7 @@ import { focusRingStyle, media, theme } from "../../ui/styles.ts";
 import { SignOutForm } from "../../ui/sign-out-form.tsx";
 import { Document } from "../document.tsx";
 import { Logo } from "../../ui/logo.tsx";
+import { OrganizationSwitcher } from "./public/organization-switcher.tsx";
 
 export interface AppShellProps {
   children?: RemixNode;
@@ -139,56 +140,6 @@ const footerStyle = css({
     flexDirection: "row",
     alignItems: "center",
   },
-});
-
-const switcherStyle = css({
-  display: "flex",
-  flexDirection: "column",
-  gap: theme.spacing["2"],
-  padding: theme.spacing["3"],
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  [media.maxSm]: { padding: theme.spacing["2"] },
-});
-
-const switcherLabelStyle = css({
-  fontSize: theme.font.size.xs,
-  color: theme.color["gray-600"],
-});
-
-const selectStyle = css({
-  inlineSize: "100%",
-  minBlockSize: "2.75rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-});
-
-const smallButtonStyle = css({
-  minBlockSize: "2.75rem",
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  cursor: "pointer",
-  "&:hover": {
-    background: `color-mix(in oklab, ${theme.color["gray-900"]} 6%, ${theme.color.white})`,
-  },
-});
-
-const roleStyle = css({
-  margin: 0,
-  fontSize: theme.font.size.xs,
-  color: theme.color["gray-600"],
 });
 
 const contentStyle = css({
@@ -322,38 +273,16 @@ export function AppShell(handle: Handle<AppShellProps>) {
               </ul>
             </nav>
             <div mix={footerStyle}>
-              <form
-                method="post"
+              <OrganizationSwitcher
                 action={routes.app.organizations.switch.href()}
-                aria-label="Switch organization"
-                mix={switcherStyle}
-              >
-                <input
-                  type="hidden"
-                  name="_csrf"
-                  value={csrfToken}
-                  autoComplete="off"
-                />
-                <label for="active-organization" mix={switcherLabelStyle}>
-                  Organization
-                </label>
-                <select
-                  id="active-organization"
-                  name="organizationId"
-                  defaultValue={organization.id}
-                  mix={[selectStyle, focusRingStyle]}
-                >
-                  {organizations.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-                <button type="submit" mix={[smallButtonStyle, focusRingStyle]}>
-                  Switch
-                </button>
-                <p mix={roleStyle}>Your role: {roleLabel(role)}</p>
-              </form>
+                csrfToken={csrfToken}
+                organizationId={organization.id}
+                organizations={organizations.map(({ id, name }) => ({
+                  id,
+                  name,
+                }))}
+                roleLabel={roleLabel(role)}
+              />
               <SignOutForm csrfToken={csrfToken} />
             </div>
           </aside>

@@ -1,6 +1,7 @@
 import { clientEntry, css, type Handle } from "remix/component";
 
 import { Drawer } from "../../../../../ui/public/drawer.tsx";
+import { Select } from "../../../../../ui/public/select.tsx";
 import {
   buttonStyle,
   fieldErrorStyle,
@@ -8,7 +9,6 @@ import {
   focusRingStyle,
   inputStyle,
   labelStyle,
-  selectStyle,
 } from "../../../../../ui/public/styles.ts";
 import { theme } from "../../../../../ui/public/theme.ts";
 import { FormError } from "../../../../../ui/public/form-error.tsx";
@@ -44,11 +44,8 @@ const controlWrapStyle = css({
     color: theme.color["gray-600"],
     pointerEvents: "none",
   },
-  "& > input, & > select": {
+  "& > input": {
     paddingInlineStart: "2.75rem",
-  },
-  "& > select": {
-    paddingInlineEnd: "2rem",
   },
 });
 
@@ -71,11 +68,21 @@ const infoTextStyle = css({
 export const InviteDrawer = clientEntry(
   import.meta.url,
   function InviteDrawer(handle: Handle<InviteDrawerProps>) {
+    let role = handle.props.roleValue ?? "member";
+    let lastRoleValue = handle.props.roleValue;
+
     return () => {
       let props = handle.props;
       let hasErrors = Boolean(
         props.emailError || props.roleError || props.formError,
       );
+
+      // Keep the local choice while the user is editing, but adopt the
+      // server's value when a validation response re-renders the drawer.
+      if (props.roleValue !== lastRoleValue) {
+        role = props.roleValue ?? "member";
+        lastRoleValue = props.roleValue;
+      }
 
       return (
         <Drawer.Context id={drawerId} initiallyOpen={props.initiallyOpen}>
@@ -149,37 +156,60 @@ export const InviteDrawer = clientEntry(
                   ) : null}
                 </div>
                 <div mix={fieldStyle}>
-                  <label for="invite-role" mix={labelStyle}>
+                  <span id="invite-role-label" mix={labelStyle}>
                     Role
-                  </label>
-                  <span mix={controlWrapStyle}>
-                    <svg
-                      aria-hidden="true"
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    >
-                      <circle cx="9" cy="8" r="3" />
-                      <path d="M3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-2-5M17 14a5 5 0 0 1 4 5" />
-                    </svg>
-                    <select
-                      id="invite-role"
-                      name="role"
-                      defaultValue={props.roleValue ?? "member"}
+                  </span>
+                  <Select.Context id="invite-role-menu" triggerId="invite-role">
+                    <button
+                      aria-labelledby="invite-role-label invite-role"
                       aria-invalid={props.roleError ? true : undefined}
                       aria-describedby={
                         props.roleError ? "invite-role-error" : undefined
                       }
-                      mix={[selectStyle, focusRingStyle]}
+                      mix={[Select.trigger(), focusRingStyle]}
                     >
-                      <option value="admin">Admin</option>
-                      <option value="member">Member</option>
-                    </select>
-                  </span>
+                      {role === "admin" ? "Admin" : "Member"}
+                    </button>
+                    <Select.Portal>
+                      <div mix={Select.popover()}>
+                        <div mix={Select.list()}>
+                          <button
+                            value="admin"
+                            aria-selected={role === "admin"}
+                            mix={[
+                              Select.item({
+                                onSelect: (value) => {
+                                  if (value === role) return;
+                                  role = value;
+                                  handle.update();
+                                },
+                              }),
+                              focusRingStyle,
+                            ]}
+                          >
+                            Admin
+                          </button>
+                          <button
+                            value="member"
+                            aria-selected={role === "member"}
+                            mix={[
+                              Select.item({
+                                onSelect: (value) => {
+                                  if (value === role) return;
+                                  role = value;
+                                  handle.update();
+                                },
+                              }),
+                              focusRingStyle,
+                            ]}
+                          >
+                            Member
+                          </button>
+                        </div>
+                      </div>
+                    </Select.Portal>
+                  </Select.Context>
+                  <input type="hidden" name="role" value={role} />
                   {props.roleError ? (
                     <p id="invite-role-error" mix={fieldErrorStyle}>
                       {props.roleError}

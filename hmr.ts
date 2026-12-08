@@ -28,6 +28,10 @@ try {
       env: {
         ...process.env,
         PORT: String(appPort),
+        // The app process derives HMR_PORT from PORT when it is unset, which
+        // would point the CSP at appPort + 1 instead of the event channel that
+        // `browserHmrChannel` actually listens on.
+        HMR_PORT: String(hmrEventPort),
         HMR_PROXY_PORT: String(hmrProxyPort),
       },
       nodeArgs: [

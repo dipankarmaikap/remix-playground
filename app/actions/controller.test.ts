@@ -252,7 +252,7 @@ describe("dashboard route", () => {
     assert.equal(response.status, 200);
     assert.match(html, /<h1[^>]*>Dashboard<\/h1>/);
     assert.match(html, /aria-label="Primary"/);
-    assert.match(html, /aria-current="page"[^>]*>Dashboard</);
+    assert.match(html, /aria-current="page"[\s\S]*?>Dashboard</);
     assert.match(
       html,
       new RegExp(

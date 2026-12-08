@@ -5,15 +5,13 @@ import { routes } from "../../../../routes.ts";
 import { FormError } from "../../../../ui/public/form-error.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import {
-  buttonStyle,
-  dangerButtonStyle,
   checkboxLabelStyle,
   checkboxStyle,
-  focusRingStyle,
   formStyle,
   sectionHeadingStyle,
   sectionStyle,
 } from "../../../../ui/styles.ts";
+import { button } from "../../../../ui/button.ts";
 import { FocusError } from "../../../public/focus-error.tsx";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
@@ -75,7 +73,7 @@ export function OrganizationSettingsPage(
               issue={nameIssue}
             />
             {props.issues?.length || props.formError ? <FocusError /> : null}
-            <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+            <button type="submit" mix={button()}>
               Save changes
             </button>
           </form>
@@ -108,7 +106,10 @@ export function OrganizationSettingsPage(
                 I understand this permanently removes the organization and its
                 memberships
               </label>
-              <button type="submit" mix={[dangerButtonStyle, focusRingStyle]}>
+              <button
+                type="submit"
+                mix={button({ variant: "danger", size: "sm" })}
+              >
                 Delete organization
               </button>
             </form>

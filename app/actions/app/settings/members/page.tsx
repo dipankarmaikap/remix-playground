@@ -11,6 +11,7 @@ import {
 import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { button } from "../../../../ui/button.ts";
 import {
   focusRingStyle,
   linkStyle,
@@ -18,7 +19,6 @@ import {
   listStyle,
   sectionHeadingStyle,
   sectionStyle,
-  smallButtonStyle,
   textStyle,
   theme,
 } from "../../../../ui/styles.ts";
@@ -418,7 +418,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                       />
                       <button
                         type="submit"
-                        mix={[smallButtonStyle, focusRingStyle]}
+                        mix={button({ variant: "secondary", size: "sm" })}
                       >
                         Cancel invitation
                       </button>

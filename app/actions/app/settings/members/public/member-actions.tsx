@@ -2,9 +2,9 @@ import { clientEntry, css, type Handle } from "remix/component";
 
 import { Drawer } from "../../../../../ui/public/drawer.tsx";
 import { Menu } from "../../../../../ui/public/menu.tsx";
+import { button } from "../../../../../ui/public/button.ts";
 import {
   controlBgHover,
-  dangerButtonStyle,
   focusRingStyle,
 } from "../../../../../ui/public/styles.ts";
 import { media, theme } from "../../../../../ui/public/theme.ts";
@@ -140,7 +140,7 @@ export const MemberActions = clientEntry(
                     </button>
                     <button
                       type="submit"
-                      mix={[dangerButtonStyle, focusRingStyle]}
+                      mix={button({ variant: "danger", size: "sm" })}
                     >
                       Remove member
                     </button>

@@ -2,13 +2,13 @@ import type { Handle } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import {
-  buttonStyle,
   fieldErrorStyle,
   focusRingStyle,
   formStyle,
   linkStyle,
   textStyle,
 } from "../../ui/styles.ts";
+import { button } from "../../ui/button.ts";
 import { Shell } from "../shell.tsx";
 import { routes } from "../../routes.ts";
 import { EmailField } from "../../ui/email-field.tsx";
@@ -78,7 +78,7 @@ export function LoginPage(handle: Handle<LoginPageProps>) {
 
           {issues.length > 0 || formError ? <FocusError /> : null}
 
-          <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+          <button type="submit" mix={button()}>
             Sign in
           </button>
         </form>

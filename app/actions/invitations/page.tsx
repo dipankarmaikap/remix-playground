@@ -4,7 +4,6 @@ import { css } from "remix/component";
 import { roleLabel } from "../../data/rbac.ts";
 import { routes } from "../../routes.ts";
 import {
-  buttonStyle,
   focusRingStyle,
   formStyle,
   linkStyle,
@@ -12,6 +11,7 @@ import {
   textStyle,
   theme,
 } from "../../ui/styles.ts";
+import { button } from "../../ui/button.ts";
 import { SignOutForm } from "../../ui/sign-out-form.tsx";
 import { Shell } from "../shell.tsx";
 
@@ -121,7 +121,7 @@ export function InvitationPage(handle: Handle<InvitationPageProps>) {
             value={csrfToken ?? ""}
             autoComplete="off"
           />
-          <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+          <button type="submit" mix={button()}>
             Accept invitation
           </button>
         </form>

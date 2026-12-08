@@ -4,12 +4,11 @@ import { css } from "remix/component";
 import { roleLabel } from "../../../data/rbac.ts";
 import { routes } from "../../../routes.ts";
 import { Notice } from "../../../ui/notice.tsx";
+import { button } from "../../../ui/button.ts";
 import {
-  focusRingStyle,
   inlineFormStyle,
   listItemStyle,
   listStyle,
-  smallButtonStyle,
 } from "../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../shell.tsx";
 import { createOrganizationDrawerId } from "../public/create-organization-drawer.tsx";
@@ -58,7 +57,10 @@ export function OrganizationsPage(handle: Handle<OrganizationsPageProps>) {
                   value={organization.id}
                   autoComplete="off"
                 />
-                <button type="submit" mix={[smallButtonStyle, focusRingStyle]}>
+                <button
+                  type="submit"
+                  mix={button({ variant: "secondary", size: "sm" })}
+                >
                   {organization.id === props.organization.id
                     ? "Active"
                     : "Switch to"}
@@ -74,7 +76,7 @@ export function OrganizationsPage(handle: Handle<OrganizationsPageProps>) {
             command="show-modal"
             aria-haspopup="dialog"
             aria-controls={createOrganizationDrawerId}
-            mix={[smallButtonStyle, focusRingStyle]}
+            mix={button({ variant: "secondary", size: "sm" })}
           >
             Create an organization
           </button>

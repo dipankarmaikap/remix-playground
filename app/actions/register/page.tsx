@@ -2,7 +2,6 @@ import type { Handle } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import {
-  buttonStyle,
   fieldErrorStyle,
   fieldStyle,
   focusRingStyle,
@@ -12,6 +11,7 @@ import {
   linkStyle,
   textStyle,
 } from "../../ui/styles.ts";
+import { button } from "../../ui/button.ts";
 import { Shell } from "../shell.tsx";
 import { routes } from "../../routes.ts";
 import { EmailField } from "../../ui/email-field.tsx";
@@ -103,7 +103,7 @@ export function RegisterPage(handle: Handle<RegisterPageProps>) {
 
           {issues.length > 0 || formError ? <FocusError /> : null}
 
-          <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+          <button type="submit" mix={button()}>
             Create account
           </button>
         </form>

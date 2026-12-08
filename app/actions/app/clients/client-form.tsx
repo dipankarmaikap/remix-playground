@@ -3,15 +3,14 @@ import { css } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import { FormError } from "../../../ui/public/form-error.tsx";
+import { button } from "../../../ui/button.ts";
 import {
-  buttonStyle,
   fieldErrorStyle,
   fieldStyle,
   focusRingStyle,
   formStyle,
   inputStyle,
   labelStyle,
-  smallButtonStyle,
   theme,
 } from "../../../ui/styles.ts";
 import { FocusError } from "../../public/focus-error.tsx";
@@ -135,10 +134,13 @@ export function ClientForm(handle: Handle<ClientFormProps>) {
         <FormFields values={values} issues={issues} />
         {issues?.length || formError ? <FocusError /> : null}
         <div mix={actionsStyle}>
-          <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+          <button type="submit" mix={button()}>
             {submitLabel}
           </button>
-          <a href={cancelHref} mix={[smallButtonStyle, focusRingStyle]}>
+          <a
+            href={cancelHref}
+            mix={button({ variant: "secondary", size: "sm" })}
+          >
             Cancel
           </a>
         </div>

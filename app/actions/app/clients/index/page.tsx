@@ -3,17 +3,14 @@ import { css } from "remix/component";
 
 import type { Client } from "../../../../data/tables.ts";
 import { routes } from "../../../../routes.ts";
+import { button } from "../../../../ui/button.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import {
-  buttonStyle,
-  dangerButtonStyle,
-  focusRingStyle,
   inlineFormStyle,
   listItemStyle,
   listStyle,
   sectionHeadingStyle,
   sectionStyle,
-  smallButtonStyle,
   textStyle,
   theme,
 } from "../../../../ui/styles.ts";
@@ -80,7 +77,10 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
           <div mix={headerStyle}>
             <h2 mix={sectionHeadingStyle}>All clients</h2>
             {props.clients.length > 0 ? (
-              <a href={newClientHref} mix={[smallButtonStyle, focusRingStyle]}>
+              <a
+                href={newClientHref}
+                mix={button({ variant: "secondary", size: "sm" })}
+              >
                 New client
               </a>
             ) : null}
@@ -100,7 +100,7 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
                         organizationId,
                         clientId: client.id,
                       })}
-                      mix={[smallButtonStyle, focusRingStyle]}
+                      mix={button({ variant: "secondary", size: "sm" })}
                     >
                       Edit
                     </a>
@@ -126,7 +126,7 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
                       />
                       <button
                         type="submit"
-                        mix={[dangerButtonStyle, focusRingStyle]}
+                        mix={button({ variant: "danger", size: "sm" })}
                       >
                         Remove
                       </button>
@@ -140,7 +140,7 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
               <p mix={emptyStateTextStyle}>
                 No clients yet. Add your first client to get started.
               </p>
-              <a href={newClientHref} mix={[buttonStyle, focusRingStyle]}>
+              <a href={newClientHref} mix={button()}>
                 Add client
               </a>
             </div>

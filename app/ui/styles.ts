@@ -5,15 +5,12 @@ import { theme } from "./public/theme.ts";
 // Styles used by browser entries live under public/. Re-exported here so
 // server-rendered pages can share them without importing a browser entry.
 export {
-  buttonStyle,
-  dangerButtonStyle,
   fieldErrorStyle,
   fieldStyle,
   focusRingStyle,
   inputStyle,
   labelStyle,
   messageStyle,
-  smallButtonStyle,
   textStyle,
 } from "./public/styles.ts";
 export { media, theme } from "./public/theme.ts";

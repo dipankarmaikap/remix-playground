@@ -25,7 +25,9 @@ import { readText } from "../../../utils/form-data/read-text.ts";
 import { NO_STORE } from "../../../utils/response-headers.ts";
 import { readNotice } from "../../read-notice.ts";
 import { shellProps } from "../shell.tsx";
-import { ClientEditPage, ClientsPage } from "./page.tsx";
+import { ClientEditPage } from "./edit/page.tsx";
+import { ClientsPage } from "./index/page.tsx";
+import { ClientNewPage } from "./new/page.tsx";
 import { clientForm } from "./schema.ts";
 
 interface RenderContext {
@@ -49,7 +51,6 @@ async function renderClients<C extends RenderContext>(
   context: C,
   identity: AuthIdentity,
   csrfToken: string,
-  options: FormOptions = {},
 ) {
   let limit = DEFAULT_CLIENTS_LIMIT;
   let rows = await listClients(context.db, identity.organization.id, {
@@ -63,6 +64,21 @@ async function renderClients<C extends RenderContext>(
       {...shellProps(identity, csrfToken)}
       clients={clients}
       clientsTruncated={truncated}
+      notice={readNotice(context.session)}
+    />,
+    { headers: NO_STORE },
+  );
+}
+
+function renderNew<C extends RenderContext>(
+  context: C,
+  identity: AuthIdentity,
+  csrfToken: string,
+  options: FormOptions = {},
+) {
+  return context.render(
+    <ClientNewPage
+      {...shellProps(identity, csrfToken)}
       notice={readNotice(context.session)}
       issues={options.issues}
       formError={options.formError}
@@ -117,6 +133,10 @@ export default createController(routes.app.clients, {
       );
     },
 
+    new(context) {
+      return renderNew(context, context.auth.identity, getCsrfToken(context));
+    },
+
     async create(context) {
       let identity = context.auth.identity;
       let parsed = s.parseSafe(clientForm, context.formData);
@@ -127,7 +147,7 @@ export default createController(routes.app.clients, {
       };
 
       if (!parsed.success) {
-        return renderClients(context, identity, getCsrfToken(context), {
+        return renderNew(context, identity, getCsrfToken(context), {
           values,
           issues: parsed.issues,
           status: 400,

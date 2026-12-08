@@ -13,7 +13,7 @@ export const routes = route({
       index: get("/app/:organizationId/dashboard"),
     },
     clients: resources("/app/:organizationId/clients", {
-      only: ["index", "create", "edit", "update", "destroy"],
+      only: ["index", "new", "create", "edit", "update", "destroy"],
       param: "clientId",
     }),
     organizations: {

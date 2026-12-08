@@ -26,7 +26,11 @@ async function clientsForm(
   organizationId: string,
   cookie: string,
 ) {
-  return loadForm(router, clientsHref(organizationId), cookie);
+  return loadForm(
+    router,
+    routes.app.clients.new.href({ organizationId }),
+    cookie,
+  );
 }
 
 describe("client routes", () => {
@@ -39,6 +43,63 @@ describe("client routes", () => {
 
     assert.equal(response.status, 303);
     assert.equal(response.headers.get("Location"), routes.login.index.href());
+  });
+
+  it("lists nothing but an empty state before the first client", async (t) => {
+    let router = await setup(t);
+    let account = await signUp(router, "owner@example.com");
+
+    let response = await get(
+      router,
+      clientsHref(account.organizationId),
+      account.cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(html, /No clients yet\./);
+    assert.doesNotMatch(
+      html,
+      new RegExp(
+        `action="${routes.app.clients.create.href({
+          organizationId: account.organizationId,
+        })}"`,
+      ),
+      "the list page should not carry the create form",
+    );
+    assert.match(
+      html,
+      new RegExp(
+        `href="${routes.app.clients.new.href({
+          organizationId: account.organizationId,
+        })}"`,
+      ),
+    );
+  });
+
+  it("renders the new client page with the create form", async (t) => {
+    let router = await setup(t);
+    let account = await signUp(router, "owner@example.com");
+
+    let response = await get(
+      router,
+      routes.app.clients.new.href({ organizationId: account.organizationId }),
+      account.cookie,
+    );
+    let html = await response.text();
+
+    assert.equal(response.status, 200);
+    assert.match(html, /<h1[^>]*>New client<\/h1>/);
+    assert.match(
+      html,
+      new RegExp(
+        `action="${routes.app.clients.create.href({
+          organizationId: account.organizationId,
+        })}"`,
+      ),
+    );
+    assert.match(html, /name="name"/);
+    assert.match(html, /name="email"/);
   });
 
   it("adds a client and lists it", async (t) => {
@@ -78,6 +139,15 @@ describe("client routes", () => {
     assert.equal(page.status, 200);
     assert.match(html, /Analytical Engines/);
     assert.match(html, /hello@analytical\.example/);
+    assert.match(
+      html,
+      new RegExp(
+        `href="${routes.app.clients.new.href({
+          organizationId: account.organizationId,
+        })}"`,
+      ),
+      "the list should link to the new client page",
+    );
 
     let clients = await listClients(router.database, account.organizationId);
     assert.equal(clients.length, 1);

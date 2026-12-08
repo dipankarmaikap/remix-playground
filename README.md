@@ -25,8 +25,12 @@ dashboard, organization switching, member invitations, role management, and logo
 - `POST /app/:organizationId/settings/members/:userId/role` — change a member's role.
 - `POST /app/:organizationId/settings/members/:userId/remove` — remove a member.
 - `POST /app/:organizationId/settings/members/invitations/:invitationId/cancel` — cancel a pending invitation.
+- `GET /app/:organizationId/settings/security` — list active sessions with device, IP, and last activity.
+- `POST /app/:organizationId/settings/security/sessions/:sessionId/revoke` — revoke one of the signed-in user's sessions.
+- `POST /app/:organizationId/settings/security/sessions/revoke-others` — sign out every other device.
+- `POST /app/:organizationId/settings/security/sessions/revoke-all` — sign out everywhere, including this browser.
 - `GET /invitations/:token` / `POST /invitations/:token/accept` — view and accept an invitation.
-- `POST /logout` — destroys the session and redirects home.
+- `POST /logout` — destroys the current session row and redirects home.
 - `GET /assets/*path` — serve allow-listed static assets.
 - `GET /health` — small `no-store` JSON probe for platform health checks.
 
@@ -35,14 +39,14 @@ dashboard, organization switching, member invitations, role management, and logo
 - `app/routes.ts` defines the shared route contract used by server and browser modules for type-safe hrefs.
 - `app/router.ts` wires routes to controllers and installs the standard Remix middleware and component renderer used by actions.
 - `app/actions/controller.tsx` owns the top-level route actions (home, logout, assets, health); `app/actions/login/` and `app/actions/register/` each hold a controller, page, and form schema, while `app/actions/invitations/` holds a controller and page. Colocated controller tests are router-level tests.
-- `app/actions/app/` owns the authenticated area and mirrors the nested `routes.app` map: `controller.tsx` redirects `/app`, while `dashboard/`, `organizations/` (with `new/`), and `settings/` (with `profile/`, `organization/`, and `members/`) each colocate their controller, page, and schema. The members route also holds its invite drawer and its browser-safe row actions (`public/member-actions.tsx`). `app/actions/app/shell.tsx` renders the signed-in layout.
+- `app/actions/app/` owns the authenticated area and mirrors the nested `routes.app` map: `controller.tsx` redirects `/app`, while `dashboard/`, `organizations/` (with `new/`), and `settings/` (with `profile/`, `security/`, `organization/`, and `members/`) each colocate their controller, page, and schema. The members route also holds its invite drawer and its browser-safe row actions (`public/member-actions.tsx`). `app/actions/app/shell.tsx` renders the signed-in layout.
 - `app/actions/document.tsx`, `app/actions/shell.tsx`, and `app/actions/home/page.tsx` render the document wrapper, public/auth shell, and home page. `app/utils/response-headers.ts` holds the shared `no-store` header set.
 - `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive client entries: `PasswordField` (show/hide toggle), `FocusError` (focus after validation failures), and `FocusNotice` (focus the flash notice after a redirect).
 - `app/ui/` holds shared UI components and server styles (`styles.ts`, `email-field.tsx`, `form-error.tsx`, `notice.tsx`, `sign-out-form.tsx`, `logo.tsx`); `app/ui/public/styles.ts` holds the styles imported by browser entries (and re-exported by `styles.ts`), and `app/ui/public/drawer.tsx` is the shared right-side modal drawer used by member invitations and role editing.
-- `app/data/tables.ts` describes the `users`, `password_credentials`, `organizations`, `memberships`, and `invitations` tables with `remix/data-table`; password hashes live in their own table, so a row loaded from `users` cannot contain one. A `beforeWrite` hook normalizes emails for every data-table write; raw SQL bypasses hooks, so migration `0003` also enforces case-insensitive uniqueness in SQLite.
+- `app/data/tables.ts` describes the `users`, `password_credentials`, `organizations`, `memberships`, `invitations`, and `sessions` tables with `remix/data-table`; password hashes live in their own table, so a row loaded from `users` cannot contain one. A `beforeWrite` hook normalizes emails for every data-table write; raw SQL bypasses hooks, so migration `0003` also enforces case-insensitive uniqueness in SQLite.
 - `app/db.ts` opens SQLite and loads SQL migrations and the seed; `app/middleware/database.ts` puts that connection on each request as `context.db`. Data modules under `app/data/` take a `Database` argument and use typed queries, relations, and transactions. `db/migrations/` and `db/seed.sql` hold the schema and seed data.
 - `app/data/rbac.ts` holds the fixed roles (`owner`, `admin`, `member`) and the permission matrix; `app/data/identity.ts` resolves the request identity (user plus active organization and role) from the session. `app/middleware/authorization.ts` provides `requireAccount()`, `requireOrganization()`, and `requirePermission()` gates.
-- `app/session/index.ts` owns the signed cookie session and validates the session secret at startup; its test sits beside it as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` and validates all ports once at startup, failing before the server listens.
+- `app/session/index.ts` owns the signed session cookie, validates the session secret at startup, and builds the session store; `app/session/storage.ts` keeps anonymous state in the cookie and stores authenticated sessions in SQLite. `app/data/sessions.ts` lists and revokes them, and `app/middleware/session-activity.ts` refreshes `last_seen_at`, IP, user agent, and the sliding expiry while pruning expired rows. The secret test sits beside the module as `app/session/index.test.ts`. `app/config.ts` reads `TRUST_PROXY` / `PUBLIC_ORIGIN` and validates all ports once at startup, failing before the server listens.
 - `app/middleware/rate-limit.ts` throttles the login and register endpoints.
 - `app/assets.ts` owns the server-side asset pipeline used by the asset route and render middleware. Its mapping and access rules are loaded from the `assets` section of `remix.json`, so the server and `remix assets` CLI share one configuration; the script entry is resolved per request so watch/HMR changes are never stale.
 - `test/` holds shared helpers used by the route tests.
@@ -52,8 +56,13 @@ dashboard, organization switching, member invitations, role management, and logo
 
 Authentication is entirely local: accounts live in a SQLite database, and there
 is no external identity provider, email verification, or password recovery.
-Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
-`SameSite=Lax`, seven-day lifetime) whose ID is regenerated on sign-in.
+Passwords are hashed with scrypt. The session cookie stays signed (`HttpOnly`,
+`SameSite=Lax`, seven-day lifetime) and its ID is regenerated on sign-in.
+Anonymous visitors keep their CSRF and invitation state in that cookie only;
+once signed in, the session moves into the `sessions` table so it can be listed
+and revoked. The seven-day lifetime slides with activity; `last_seen_at` is
+written at most once a minute per session, and expired rows are pruned roughly
+once an hour by the session-activity middleware.
 
 - **`SESSION_SECRET` is required everywhere except tests.** `npm run dev`,
   `npm run hmr`, and `npm run start` fail at startup with a clear error if it is
@@ -73,7 +82,7 @@ Passwords are hashed with scrypt; sessions are signed cookies (`HttpOnly`,
   `NODE_ENV=test` the default is `:memory:` instead, so each test run uses a
   fresh in-memory database and never touches the development database file; an
   explicit `USERS_DB_PATH` still takes precedence.
-- **Schema and migrations:** `db/migrations/0001_create_users/{up,down}.sql` creates `users` (unique email) and `password_credentials` (foreign key to `users(id) on delete cascade`); `0002_create_organizations/{up,down}.sql` adds `organizations`, `memberships` (unique per user and organization, role constrained to `owner`/`admin`/`member`), and `invitations` (SHA-256 token hash, pending uniqueness per email, cascading deletes). `0003_harden_identity_indexes/{up,down}.sql` normalizes existing emails, adds case-insensitive unique indexes on `lower(trim(email))` for users and pending invitations, and indexes memberships by `(organization_id, created_at)`. `app/db.ts` applies pending migrations via `db.migrate()` during startup, before the server listens; `data_table_migrations` journals them. To evolve the schema, add a new numbered migration rather than editing an applied one.
+- **Schema and migrations:** `db/migrations/0001_create_users/{up,down}.sql` creates `users` (unique email) and `password_credentials` (foreign key to `users(id) on delete cascade`); `0002_create_organizations/{up,down}.sql` adds `organizations`, `memberships` (unique per user and organization, role constrained to `owner`/`admin`/`member`), and `invitations` (SHA-256 token hash, pending uniqueness per email, cascading deletes). `0003_harden_identity_indexes/{up,down}.sql` normalizes existing emails, adds case-insensitive unique indexes on `lower(trim(email))` for users and pending invitations, and indexes memberships by `(organization_id, created_at)`; `0004_pending_invitation_index/{up,down}.sql` adds the pending-invitation lookup index; `0005_create_sessions/{up,down}.sql` adds server-side authenticated sessions with user, metadata, and expiry columns. `app/db.ts` applies pending migrations via `db.migrate()` during startup, before the server listens; `data_table_migrations` journals them. To evolve the schema, add a new numbered migration rather than editing an applied one.
 - **Seed:** `db/seed.sql` inserts a development-only account (`ada@example.com` / `demo-password`) and a demo organization owned by it. The four statements are idempotent and key the credential, organization, and membership rows on the account's email, so the seed also works when `ada@example.com` already exists under a different id. Load it with `npm run db:seed`, which refuses to run when `NODE_ENV=production`; the raw `remix db seed` command does not add that guard.
 - **Rate limiting:** `app/middleware/rate-limit.ts` throttles unsafe methods on
   `/login` and `/register`. The Node adapter binds its client address (the
@@ -172,18 +181,20 @@ Production waits up to 30 seconds for requests to finish; set
 `SHUTDOWN_GRACE_MS` to override that grace period. A second signal closes all
 remaining connections immediately.
 
-Sessions are held in signed cookies, so the session data itself is client-held;
-rate-limit counters are held in process memory. Only the rate-limit counters are
-process-local: this setup assumes a single Node process. If you deploy multiple
-replicas, browsers can still present their cookie but the counters will not be
-shared between instances. Moving rate limits to shared storage such as Redis or
-a database — or using sticky sessions — is a tracked deployment consideration,
-not something this app implements yet.
+Authenticated sessions are stored in SQLite and the signed cookie carries only
+the session id (`db:<id>`); anonymous visitors still hold their CSRF and
+invitation state in the signed cookie. Signing out deletes the row, so a
+captured authenticated cookie stops working immediately. The Security settings
+page lists sessions and can revoke one device, every other device, or every
+session. Treat any leaked authenticated cookie as valid only until it is revoked
+or expires; anonymous cookies contain no identity. The session list only shows
+unexpired rows, and switching organizations keeps the same session (only sign-in
+and invitation acceptance rotate the id).
 
-Because the session data lives in the signed cookie, signing out clears the
-browser's copy but cannot revoke a copy captured earlier. Treat a leaked session
-cookie as valid until it expires; server-side revocation would require a shared
-session store.
+Rate-limit counters are still held in process memory, so the counter side assumes
+a single Node process. A multi-replica deployment can share authenticated
+sessions through a shared database (not a local SQLite file); rate limits need
+shared storage such as Redis or sticky routing.
 
 ## CI
 

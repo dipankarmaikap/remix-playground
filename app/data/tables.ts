@@ -82,6 +82,22 @@ export const invitations = table({
   },
 });
 
+// Server-side copy of an authenticated session. Anonymous sessions stay in the
+// signed cookie and never reach this table.
+export const sessions = table({
+  name: "sessions",
+  columns: {
+    id: c.text(),
+    user_id: c.text().notNull(),
+    data: c.text().notNull(),
+    ip: c.text().nullable(),
+    user_agent: c.text().nullable(),
+    created_at: c.text().notNull(),
+    last_seen_at: c.text().notNull(),
+    expires_at: c.text().notNull(),
+  },
+});
+
 export const userPassword = hasOne(users, passwordCredentials, {
   foreignKey: "user_id",
 });
@@ -90,3 +106,4 @@ export type User = TableRow<typeof users>;
 export type Organization = TableRow<typeof organizations>;
 export type Membership = TableRow<typeof memberships>;
 export type Invitation = TableRow<typeof invitations>;
+export type SessionRow = TableRow<typeof sessions>;

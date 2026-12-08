@@ -1,4 +1,3 @@
-import { completeAuth } from "remix/auth";
 import * as s from "remix/data-schema";
 import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
@@ -55,7 +54,9 @@ export default createController(routes.app.organizations.new, {
         name: parsed.value.name,
         ownerId: identity.id,
       });
-      let session = completeAuth(context);
+      // The account is already signed in; creating a workspace only changes the
+      // active organization, so the session id is not rotated.
+      let session = context.session;
       session.set("auth", {
         userId: identity.id,
         organizationId: organization.id,

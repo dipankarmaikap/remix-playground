@@ -1,9 +1,8 @@
 import { createCookie } from "remix/cookie";
-import { createMemorySessionStorage } from "remix/session-storage/memory";
 import type { TestContext } from "remix/test";
 
 import { createAppRouter, type CreateAppRouterOptions } from "../app/router.ts";
-import { TEST_SECRET } from "../app/session/index.ts";
+import { SESSION_TTL_SECONDS, TEST_SECRET } from "../app/session/index.ts";
 import { createTestDatabase } from "./database.ts";
 
 export type { CreateAppRouterOptions };
@@ -19,14 +18,11 @@ export async function createTestRouter(
       httpOnly: true,
       sameSite: "lax",
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: SESSION_TTL_SECONDS,
     }),
-    // Tests use a server-side in-memory store so sessions can be inspected and
-    // revoked deterministically. Production uses signed cookie storage
-    // (app/session/index.ts), which cannot revoke a captured cookie; tests that
-    // exercise logout/session persistence should pass an explicit
-    // `sessionStorage: undefined` to use the production path.
-    sessionStorage: createMemorySessionStorage(),
+    // The default is the production hybrid store: anonymous state in the signed
+    // cookie, authenticated sessions in the test database. Tests that need a
+    // different backend can pass `sessionStorage` explicitly.
     database,
     ...options,
   });

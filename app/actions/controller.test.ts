@@ -380,24 +380,31 @@ describe("logout route", () => {
 
   it("rejects sign out without a CSRF token", async (t) => {
     let router = await setup(t);
-    let { cookie } = await register(router, "ada@example.com");
+    let { cookie, organizationId } = await register(router, "ada@example.com");
 
     let response = await post(router, routes.logout.href(), {}, cookie);
 
     assert.equal(response.status, 403);
+    // A clean authenticated session may re-issue its cookie, but the rejected
+    // request must not clear it or revoke the server-side row.
+    let setCookie = response.headers
+      .getSetCookie()
+      .find((header) => header.startsWith("__session="));
     assert.ok(
-      !hasSessionCookie(response),
-      "a rejected sign out must not set a session cookie",
+      !setCookie?.startsWith("__session=;"),
+      "a rejected sign out must not clear the session cookie",
     );
+
+    let gated = await get(
+      router,
+      routes.app.dashboard.index.href({ organizationId }),
+      cookie,
+    );
+    assert.equal(gated.status, 200);
   });
 
-  it("clears the browser session cookie on sign out", async (t) => {
-    // The suite default is a server-side in-memory store, where logout also
-    // deletes the session. Use the production cookie-backed store so this test
-    // covers the real behavior: the browser's copy is cleared, but a captured
-    // copy remains valid until it expires because signed cookies cannot be
-    // revoked (see README).
-    let router = await setup(t, { sessionStorage: undefined });
+  it("revokes the server-side session and clears the cookie on sign out", async (t) => {
+    let router = await setup(t);
     let { cookie, organizationId } = await register(router, "ada@example.com");
     let dashboard = routes.app.dashboard.index.href({ organizationId });
     let form = await loadForm(router, dashboard, cookie);
@@ -420,5 +427,11 @@ describe("logout route", () => {
     let gated = await get(router, dashboard, cleared);
     assert.equal(gated.status, 303);
     assert.equal(gated.headers.get("Location"), routes.login.index.href());
+
+    // A copy of the pre-logout cookie is no longer accepted because the row is
+    // gone, not merely because the browser was told to clear it.
+    let replayed = await get(router, dashboard, cookie);
+    assert.equal(replayed.status, 303);
+    assert.equal(replayed.headers.get("Location"), routes.login.index.href());
   });
 });

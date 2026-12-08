@@ -82,6 +82,17 @@ export const invitations = table({
   },
 });
 
+export const clients = table({
+  name: "clients",
+  columns: {
+    id: c.text(),
+    organization_id: c.text().notNull(),
+    name: c.text().notNull(),
+    email: c.text().notNull(),
+    created_at: c.text().notNull(),
+  },
+});
+
 // Server-side copy of an authenticated session. Anonymous sessions stay in the
 // signed cookie and never reach this table.
 export const sessions = table({
@@ -106,4 +117,5 @@ export type User = TableRow<typeof users>;
 export type Organization = TableRow<typeof organizations>;
 export type Membership = TableRow<typeof memberships>;
 export type Invitation = TableRow<typeof invitations>;
+export type Client = TableRow<typeof clients>;
 export type SessionRow = TableRow<typeof sessions>;

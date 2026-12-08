@@ -18,7 +18,7 @@ export type PublicUser = Pick<User, "name" | "email" | "created_at">;
 export interface AppShellProps {
   children?: RemixNode;
   csrfToken: string;
-  current: "dashboard" | "settings" | "organizations";
+  current: "dashboard" | "clients" | "settings" | "organizations";
   /** Present when the create-organization drawer should render open. */
   createOrganizationDrawer?: CreateOrganizationDrawerState;
   heading: string;
@@ -248,6 +248,17 @@ export function AppShell(handle: Handle<AppShellProps>) {
                     mix={[navLinkStyle, focusRingStyle]}
                   >
                     Dashboard
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={routes.app.clients.index.href({
+                      organizationId: organization.id,
+                    })}
+                    aria-current={current === "clients" ? "page" : undefined}
+                    mix={[navLinkStyle, focusRingStyle]}
+                  >
+                    Clients
                   </a>
                 </li>
                 <li>

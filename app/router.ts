@@ -6,6 +6,7 @@ import { compression } from "remix/middleware/compression";
 import { csp } from "remix/middleware/csp";
 import { formData } from "remix/middleware/form-data";
 import { logger } from "remix/middleware/logger";
+import { methodOverride } from "remix/middleware/method-override";
 import { render } from "remix/middleware/render";
 import { session } from "remix/middleware/session";
 import { staticFiles } from "remix/middleware/static";
@@ -14,6 +15,7 @@ import type { SessionStorage } from "remix/session";
 
 import controller from "./actions/controller.tsx";
 import appController from "./actions/app/controller.tsx";
+import clientsController from "./actions/app/clients/controller.tsx";
 import dashboardController from "./actions/app/dashboard/controller.tsx";
 import organizationsController from "./actions/app/organizations/controller.tsx";
 import newOrganizationController from "./actions/app/organizations/new/controller.tsx";
@@ -105,6 +107,8 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
       // Reject throttled unsafe requests before parsing a potentially large body.
       rateLimiter,
       formData(),
+      // Let plain HTML forms reach the conventional PUT/DELETE resource routes.
+      methodOverride(),
       session(sessionCookie, sessionStorage),
       auth({
         schemes: [
@@ -168,6 +172,7 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
 
   router.map(routes, controller);
   router.map(routes.app, appController);
+  router.map(routes.app.clients, clientsController);
   router.map(routes.app.dashboard, dashboardController);
   router.map(routes.app.organizations, organizationsController);
   router.map(routes.app.organizations.new, newOrganizationController);

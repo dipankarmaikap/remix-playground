@@ -378,7 +378,9 @@ describe("security settings", () => {
   });
 
   it("updates and slides on a read-only request", async (t) => {
-    let router = await setup(t);
+    // Touches are throttled in production; drop the interval so this request
+    // is guaranteed to exercise the refresh path.
+    let router = await setup(t, { sessionActivity: { touchIntervalMs: 0 } });
     let account = await signUp(router, "ada@example.com");
     let [before] = await listSessionsForUser(router.database, account.userId);
 

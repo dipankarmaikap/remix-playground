@@ -182,6 +182,42 @@ describe("hybrid session storage", () => {
     assert.equal(row.last_seen_at, later.toISOString());
   });
 
+  it("starts a new sign-in record when another account signs in", async (t) => {
+    let database = await createTestDatabase(t);
+    let store = storage(database);
+    let ada = await createAccount(database);
+    let grace = await createUser(database, {
+      name: "Grace Hopper",
+      email: "grace@example.com",
+      password: "correct-horse-battery-staple",
+    });
+    assert.ok(grace);
+
+    let session = createSession();
+    session.set("auth", { userId: ada.id });
+    let cookie = await store.save(session);
+    assert.ok(cookie);
+
+    // A browser that is already signed in signs in again as another account.
+    // completeAuth rotates the id and deletes the old row; the replacement row
+    // must not inherit Ada's "signed in" timestamp.
+    let later = new Date(now.getTime() + 30_000);
+    let rotatedStore = storage(database, { now: () => later });
+    let restored = await rotatedStore.read(cookie);
+    restored.regenerateId(true);
+    restored.set("auth", { userId: grace.id });
+    assert.ok(await rotatedStore.save(restored));
+
+    assert.equal(
+      await database.findOne(sessions, { where: { id: session.id } }),
+      null,
+    );
+    let row = await database.findOne(sessions, { where: { id: restored.id } });
+    assert.ok(row);
+    assert.equal(row.user_id, grace.id);
+    assert.equal(row.created_at, later.toISOString());
+  });
+
   it("keeps the old row when the id rotates without deleteOldSession", async (t) => {
     let database = await createTestDatabase(t);
     let store = storage(database);

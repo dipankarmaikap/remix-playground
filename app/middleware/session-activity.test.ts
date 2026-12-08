@@ -70,6 +70,7 @@ describe("trackSessionActivity", () => {
     let clock = new Date(start.getTime() + 30_000);
     let activity = trackSessionActivity(database, {
       ttlMs,
+      touchIntervalMs: 0,
       sweepIntervalMs: ttlMs,
       now: () => clock,
     });
@@ -151,5 +152,58 @@ describe("trackSessionActivity", () => {
       (await database.query(sessions).all()).map((row) => row.id),
       [session.id],
     );
+  });
+
+  it("throttles activity writes for a busy session", async (t) => {
+    let database = await createTestDatabase(t);
+    let user = await account(database);
+    let session = await liveSession(database, user.id);
+
+    let clock = new Date(start.getTime() + 30_000);
+    let activity = trackSessionActivity(database, {
+      ttlMs,
+      touchIntervalMs: 60_000,
+      sweepIntervalMs: ttlMs,
+      now: () => clock,
+    });
+
+    // The row was touched at `start`, so a request 30s later is inside the
+    // interval and must not take another write.
+    await activity(contextFor(session, user.id), next);
+    let row = await database.findOne(sessions, { where: { id: session.id } });
+    assert.ok(row);
+    assert.equal(row.last_seen_at, start.toISOString());
+
+    // Just past the interval, the next request refreshes the row again.
+    clock = new Date(start.getTime() + 61_000);
+    await activity(contextFor(session, user.id), next);
+    row = await database.findOne(sessions, { where: { id: session.id } });
+    assert.ok(row);
+    assert.equal(row.last_seen_at, clock.toISOString());
+  });
+
+  it("keeps the response when activity tracking fails", async (t) => {
+    let database = await createTestDatabase(t);
+    let user = await account(database);
+    let session = await liveSession(database, user.id);
+    let errorMock = t.mock.method(console, "error", () => {});
+
+    let failingDatabase = {
+      updateMany: async () => {
+        throw new Error("database unavailable");
+      },
+    } as unknown as Database;
+    let activity = trackSessionActivity(failingDatabase, {
+      ttlMs,
+      touchIntervalMs: 0,
+      now: () => new Date(start.getTime() + 30_000),
+    });
+
+    let response = await activity(contextFor(session, user.id), next);
+
+    // The page was already rendered; a bookkeeping failure must not replace it
+    // with a 500. The next request retries the refresh.
+    assert.equal(response.status, 200);
+    assert.equal(errorMock.mock.calls.length, 1);
   });
 });

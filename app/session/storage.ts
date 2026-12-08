@@ -30,6 +30,7 @@ type SessionDataTuple = [Record<string, unknown>, Record<string, unknown>];
 /** The row a live session instance was read from (or last written to). */
 interface PersistedRow {
   id: string;
+  userId: string;
   createdAt: string;
 }
 
@@ -63,7 +64,11 @@ export function createHybridSessionStorage(
       let data = row ? parseSessionData(row.data) : undefined;
       if (row && data && row.expires_at > now().toISOString()) {
         let session = createSession(id, data);
-        persistedRows.set(session, { id, createdAt: row.created_at });
+        persistedRows.set(session, {
+          id,
+          userId: row.user_id,
+          createdAt: row.created_at,
+        });
         return session;
       }
 
@@ -83,8 +88,16 @@ export function createHybridSessionStorage(
         return "";
       }
 
-      // Keep the original sign-in time when a rotation replaces the row.
-      let createdAt = persisted?.createdAt;
+      let userId = readUserId(session);
+
+      // Keep the original sign-in time only while the same account keeps its
+      // session (for example invitation acceptance rotates the id). Signing in
+      // as a different account starts a new sign-in record instead of
+      // inheriting the previous user's timestamp.
+      let createdAt =
+        persisted && userId && persisted.userId === userId
+          ? persisted.createdAt
+          : undefined;
 
       // regenerateId(true) points at the id that must be removed. Deleting an
       // anonymous id here is a harmless no-op. A rotation without
@@ -98,7 +111,6 @@ export function createHybridSessionStorage(
         persisted = undefined;
       }
 
-      let userId = readUserId(session);
       if (userId) {
         // A clean browser session still re-issues the cookie so its lifetime
         // slides with activity; only a dirty session needs a row write.
@@ -145,6 +157,7 @@ export function createHybridSessionStorage(
 
         persistedRows.set(session, {
           id: session.id,
+          userId,
           createdAt: createdAt ?? timestamp,
         });
         return `${SESSION_DB_PREFIX}${session.id}`;

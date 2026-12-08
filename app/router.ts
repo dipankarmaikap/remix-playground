@@ -35,10 +35,14 @@ import {
   createRateLimiter,
   type RateLimiterOptions,
 } from "./middleware/rate-limit.ts";
-import { trackSessionActivity } from "./middleware/session-activity.ts";
+import {
+  trackSessionActivity,
+  type SessionActivityOptions,
+} from "./middleware/session-activity.ts";
 import { routes } from "./routes.ts";
 import {
   createAppSessionStorage,
+  SESSION_TTL_MS,
   sessionCookie as defaultSessionCookie,
 } from "./session/index.ts";
 import { sessionRequestMeta } from "./session/request-meta.ts";
@@ -54,6 +58,8 @@ export interface CreateAppRouterOptions {
   rateLimit?: RateLimiterOptions;
   sessionCookie?: Cookie;
   sessionStorage?: SessionStorage;
+  /** Activity tracking for authenticated sessions; TTL defaults to the store's. */
+  sessionActivity?: SessionActivityOptions;
   /** Client-facing origin for the CSRF origin check; defaults to PUBLIC_ORIGIN. */
   csrfOrigin?: string;
   /** Database placed on request context; defaults to the application connection. */
@@ -120,7 +126,11 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
         ],
       }),
       // Keep last_seen_at / IP / user agent fresh for authenticated sessions.
-      trackSessionActivity(database),
+      // The TTL matches the store so cookie and row expire together.
+      trackSessionActivity(database, {
+        ttlMs: SESSION_TTL_MS,
+        ...options.sessionActivity,
+      }),
       // Browsers used with this app always send Origin/Referer on POSTs. Tests
       // add an explicit Origin header for unsafe requests.
       csrfForUnsafeRequests({ origin: csrfOrigin }),

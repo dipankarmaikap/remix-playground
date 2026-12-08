@@ -60,8 +60,9 @@ Passwords are hashed with scrypt. The session cookie stays signed (`HttpOnly`,
 `SameSite=Lax`, seven-day lifetime) and its ID is regenerated on sign-in.
 Anonymous visitors keep their CSRF and invitation state in that cookie only;
 once signed in, the session moves into the `sessions` table so it can be listed
-and revoked. The seven-day lifetime slides with activity, and expired rows are
-pruned roughly once an hour by the session-activity middleware.
+and revoked. The seven-day lifetime slides with activity; `last_seen_at` is
+written at most once a minute per session, and expired rows are pruned roughly
+once an hour by the session-activity middleware.
 
 - **`SESSION_SECRET` is required everywhere except tests.** `npm run dev`,
   `npm run hmr`, and `npm run start` fail at startup with a clear error if it is

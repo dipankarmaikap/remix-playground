@@ -50,10 +50,16 @@ export async function touchSession(
     ip: string | null;
     userAgent: string | null;
     ttlMs: number;
+    /**
+     * Skip the write when the row was already touched this recently. The
+     * predicate lives in SQL so a busy session does not need an extra read.
+     */
+    minIntervalMs?: number;
     now?: Date;
   },
 ): Promise<boolean> {
   let current = input.now ?? new Date();
+  let minIntervalMs = input.minIntervalMs ?? 0;
   let result = await db.updateMany(
     sessions,
     {
@@ -62,7 +68,20 @@ export async function touchSession(
       last_seen_at: current.toISOString(),
       expires_at: new Date(current.getTime() + input.ttlMs).toISOString(),
     },
-    { where: { id, user_id: input.userId } },
+    {
+      where: and(
+        eq(sessions.id, id),
+        eq(sessions.user_id, input.userId),
+        ...(minIntervalMs > 0
+          ? [
+              lte(
+                sessions.last_seen_at,
+                new Date(current.getTime() - minIntervalMs).toISOString(),
+              ),
+            ]
+          : []),
+      ),
+    },
   );
   return result.affectedRows > 0;
 }
@@ -79,14 +98,23 @@ export async function deleteSessionForUser(
   return result.affectedRows > 0;
 }
 
-/** Sign out every other device while keeping the current session. */
+/**
+ * Sign out every other live device while keeping the current session. Expired
+ * rows are left for the sweep so the returned count matches the list the user
+ * just saw.
+ */
 export async function deleteOtherSessionsForUser(
   db: Database,
   userId: string,
   currentSessionId: string,
+  now = new Date(),
 ): Promise<number> {
   let result = await db.deleteMany(sessions, {
-    where: and({ user_id: userId }, ne(sessions.id, currentSessionId)),
+    where: and(
+      { user_id: userId },
+      ne(sessions.id, currentSessionId),
+      gt(sessions.expires_at, now.toISOString()),
+    ),
   });
   return result.affectedRows;
 }

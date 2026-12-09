@@ -10,12 +10,15 @@ import {
 } from "../../../../data/rbac.ts";
 import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
+import { formatDate } from "../../../../utils/format-date.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { Avatar } from "../../../../ui/avatar.tsx";
 import { button } from "../../../../ui/button.ts";
 import {
   focusRingStyle,
+  identityStyle,
+  identityTextStyle,
   linkStyle,
   listItemStyle,
   listStyle,
@@ -154,17 +157,6 @@ const tableStyle = css({
     "& td:nth-child(3)::before": { content: "var(--label-3) ': '" },
     "& th, & td": { whiteSpace: "normal" },
   },
-});
-
-const identityStyle = css({
-  display: "flex",
-  alignItems: "center",
-  gap: theme.spacing["3"],
-  minInlineSize: 0,
-});
-
-const identityTextStyle = css({
-  minInlineSize: 0,
 });
 
 const nameStyle = css({
@@ -374,7 +366,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                     <br />
                     <small>
                       {roleLabel(invitation.role)} · Expires{" "}
-                      {new Date(invitation.expires_at).toLocaleDateString()}
+                      {formatDate(invitation.expires_at)}
                     </small>
                   </span>
                   {props.canInvite ? (

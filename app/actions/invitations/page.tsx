@@ -1,15 +1,14 @@
 import type { Handle } from "remix/component";
-import { css } from "remix/component";
 
 import { roleLabel } from "../../data/rbac.ts";
 import { routes } from "../../routes.ts";
 import {
+  actionsStyle,
   focusRingStyle,
   formStyle,
   linkStyle,
   messageStyle,
   textStyle,
-  theme,
 } from "../../ui/styles.ts";
 import { button } from "../../ui/button.ts";
 import { SignOutForm } from "../../ui/sign-out-form.tsx";
@@ -27,13 +26,6 @@ export interface InvitationPageProps {
   csrfToken?: string;
   acceptAction?: string;
 }
-
-const actionsStyle = css({
-  display: "flex",
-  flexWrap: "wrap",
-  gap: theme.spacing["3"],
-  alignItems: "center",
-});
 
 export function InvitationPage(handle: Handle<InvitationPageProps>) {
   return () => {

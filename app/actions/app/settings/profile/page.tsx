@@ -4,14 +4,18 @@ import type { Issue } from "remix/data-schema";
 
 import { roleLabel } from "../../../../data/rbac.ts";
 import { routes } from "../../../../routes.ts";
+import { formatDate } from "../../../../utils/format-date.ts";
 import { FormError } from "../../../../ui/public/form-error.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import {
+  actionsStyle,
   detailTermStyle,
   detailValueStyle,
   focusRingStyle,
   formStyle,
+  identityStyle,
+  identityTextStyle,
   linkStyle,
   sectionHeadingStyle,
   theme,
@@ -63,12 +67,6 @@ const profileFormStyle = css({
   marginBlockStart: theme.spacing["6"],
 });
 
-const actionsStyle = css({
-  display: "flex",
-  flexWrap: "wrap",
-  gap: theme.spacing["3"],
-});
-
 const accountStyle = css({
   borderInlineStart: `${theme.border.width} solid ${theme.color["gray-200"]}`,
   paddingInlineStart: theme.spacing["8"],
@@ -82,16 +80,9 @@ const accountStyle = css({
   },
 });
 
-const identityStyle = css({
-  display: "flex",
-  alignItems: "center",
-  gap: theme.spacing["3"],
+// The shared identity row itself carries no margin; the account card adds one.
+const identityOffsetStyle = css({
   marginBlockStart: theme.spacing["5"],
-  minInlineSize: 0,
-});
-
-const identityTextStyle = css({
-  minInlineSize: 0,
 });
 
 const identityNameStyle = css({
@@ -133,17 +124,6 @@ const accountLinkStyle = css({
   margin: 0,
   marginBlockStart: theme.spacing["5"],
 });
-
-function formatMemberSince(value: string): string {
-  let date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Unknown"
-    : new Intl.DateTimeFormat(undefined, {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(date);
-}
 
 export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
   return () => {
@@ -224,7 +204,7 @@ export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
               </h2>
               <p mix={sectionDescStyle}>Your account details.</p>
 
-              <div mix={identityStyle}>
+              <div mix={[identityStyle, identityOffsetStyle]}>
                 <Avatar name={props.user.name} />
                 <span mix={identityTextStyle}>
                   <span mix={identityNameStyle}>{props.user.name}</span>
@@ -236,7 +216,7 @@ export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
                 <div mix={metaRowStyle}>
                   <dt mix={detailTermStyle}>Member since</dt>
                   <dd mix={detailValueStyle}>
-                    {formatMemberSince(props.user.created_at)}
+                    {formatDate(props.user.created_at)}
                   </dd>
                 </div>
                 <div mix={metaRowStyle}>

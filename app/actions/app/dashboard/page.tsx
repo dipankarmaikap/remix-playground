@@ -2,6 +2,7 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import { routes } from "../../../routes.ts";
+import { formatDate } from "../../../utils/format-date.ts";
 import {
   detailRowStyle,
   detailsStyle,
@@ -47,9 +48,7 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
           </div>
           <div mix={detailRowStyle}>
             <dt mix={detailTermStyle}>Member since</dt>
-            <dd mix={detailValueStyle}>
-              {new Date(user.created_at).toLocaleDateString()}
-            </dd>
+            <dd mix={detailValueStyle}>{formatDate(user.created_at)}</dd>
           </div>
         </dl>
 

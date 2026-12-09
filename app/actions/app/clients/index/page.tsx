@@ -34,13 +34,6 @@ const headerStyle = css({
   gap: theme.spacing["3"],
 });
 
-const actionsStyle = css({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  gap: theme.spacing["2"],
-});
-
 const emptyStateStyle = css({
   display: "flex",
   flexDirection: "column",
@@ -93,7 +86,7 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
                     <br />
                     <small>{client.email}</small>
                   </span>
-                  <div mix={actionsStyle}>
+                  <div mix={inlineFormStyle}>
                     <a
                       href={routes.app.clients.edit.href({
                         organizationId,

@@ -1,7 +1,7 @@
 import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
-import { theme } from "./styles.ts";
+import { actionsStyle, theme } from "./styles.ts";
 
 const headerStyle = css({
   display: "flex",
@@ -30,13 +30,6 @@ const introStyle = css({
   margin: 0,
   color: theme.color["gray-600"],
   textWrap: "pretty",
-});
-
-const actionsStyle = css({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  gap: theme.spacing["3"],
 });
 
 export interface PageHeaderProps {

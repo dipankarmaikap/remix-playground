@@ -3,10 +3,12 @@ import { css } from "remix/component";
 
 import type { SessionSummary } from "../../../../data/sessions.ts";
 import { routes } from "../../../../routes.ts";
+import { formatDateTime } from "../../../../utils/format-date.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { button } from "../../../../ui/button.ts";
 import {
+  inlineFormStyle,
   listItemStyle,
   listStyle,
   sectionHeadingStyle,
@@ -31,13 +33,6 @@ const sessionDetailsStyle = css({
   minInlineSize: 0,
 });
 
-const sessionHeadingStyle = css({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  gap: theme.spacing["2"],
-});
-
 const badgeStyle = css({
   display: "inline-block",
   paddingBlock: theme.spacing["0.5"],
@@ -54,11 +49,6 @@ const metaStyle = css({
   fontSize: theme.font.size.sm,
   overflowWrap: "anywhere",
 });
-
-function formatDate(value: string): string {
-  let date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unknown" : date.toLocaleString();
-}
 
 export function SecuritySettingsPage(
   handle: Handle<SecuritySettingsPageProps>,
@@ -118,7 +108,7 @@ export function SecuritySettingsPage(
               <li key={session.id} mix={listItemStyle}>
                 <span mix={sessionDetailsStyle}>
                   <span
-                    mix={sessionHeadingStyle}
+                    mix={inlineFormStyle}
                     title={session.userAgent ?? undefined}
                   >
                     <strong>{session.device}</strong>
@@ -128,8 +118,8 @@ export function SecuritySettingsPage(
                   </span>
                   <span mix={metaStyle}>IP: {session.ip ?? "Unknown"}</span>
                   <span mix={metaStyle}>
-                    Signed in {formatDate(session.createdAt)} · Last active{" "}
-                    {formatDate(session.lastSeenAt)}
+                    Signed in {formatDateTime(session.createdAt)} · Last active{" "}
+                    {formatDateTime(session.lastSeenAt)}
                   </span>
                 </span>
 

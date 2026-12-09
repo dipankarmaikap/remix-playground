@@ -11,6 +11,7 @@ import {
 import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { Avatar } from "../../../../ui/avatar.tsx";
 import { button } from "../../../../ui/button.ts";
 import {
   focusRingStyle,
@@ -165,20 +166,6 @@ const identityTextStyle = css({
   minInlineSize: 0,
 });
 
-const avatarStyle = css({
-  flex: "none",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  inlineSize: "2.5rem",
-  blockSize: "2.5rem",
-  borderRadius: "50%",
-  background: `color-mix(in oklab, ${theme.color["blue-600"]} 16%, ${theme.color.white})`,
-  color: theme.color["blue-600"],
-  fontSize: theme.font.size.xs,
-  fontWeight: theme.font.weight.semibold,
-});
-
 const nameStyle = css({
   display: "block",
   fontWeight: theme.font.weight.semibold,
@@ -218,17 +205,6 @@ const emptyStateStyle = css({
   borderRadius: theme.radius.md,
   textAlign: "center",
 });
-
-function initials(name: string) {
-  let parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.length > 0
-    ? parts
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
-    : "?";
-}
 
 export function MembersPage(handle: Handle<MembersPageProps>) {
   return () => {
@@ -317,9 +293,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                     <tr key={member.id}>
                       <th scope="row">
                         <span mix={identityStyle}>
-                          <span mix={avatarStyle} aria-hidden="true">
-                            {initials(member.name)}
-                          </span>
+                          <Avatar name={member.name} size="sm" />
                           <span mix={identityTextStyle}>
                             <strong mix={nameStyle} title={member.name}>
                               {member.name}

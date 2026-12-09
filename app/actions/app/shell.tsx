@@ -156,21 +156,13 @@ const contentStyle = css({
   gridArea: "main",
   inlineSize: "100%",
   minInlineSize: 0,
-  maxInlineSize: "52rem",
+  maxInlineSize: "80rem",
   marginInline: "auto",
   paddingBlock: `clamp(${theme.spacing["6"]}, 4vw, ${theme.spacing["12"]})`,
-  paddingInline: `clamp(${theme.spacing["5"]}, 3vw, ${theme.spacing["8"]})`,
-});
-
-const panelStyle = css({
+  paddingInline: `clamp(${theme.spacing["5"]}, 3vw, ${theme.spacing["12"]})`,
   display: "flex",
   flexDirection: "column",
   gap: theme.spacing["6"],
-  paddingBlock: `clamp(${theme.spacing["6"]}, 3vw, ${theme.spacing["8"]})`,
-  paddingInline: `clamp(${theme.spacing["5"]}, 3vw, ${theme.spacing["8"]})`,
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.lg,
 });
 
 const headerStyle = css({
@@ -349,15 +341,13 @@ export function AppShell(handle: Handle<AppShellProps>) {
             </div>
           </aside>
           <main mix={contentStyle}>
-            <div mix={panelStyle}>
-              <header mix={headerStyle}>
-                <h1 id="main-content" tabIndex={-1} mix={headingStyle}>
-                  {heading}
-                </h1>
-                {intro ? <p mix={introStyle}>{intro}</p> : null}
-              </header>
-              {children}
-            </div>
+            <header mix={headerStyle}>
+              <h1 id="main-content" tabIndex={-1} mix={headingStyle}>
+                {heading}
+              </h1>
+              {intro ? <p mix={introStyle}>{intro}</p> : null}
+            </header>
+            {children}
           </main>
         </div>
       </Document>

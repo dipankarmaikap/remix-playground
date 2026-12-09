@@ -5,6 +5,7 @@ import type { Client } from "../../../../data/tables.ts";
 import { routes } from "../../../../routes.ts";
 import { button } from "../../../../ui/button.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
 import {
   inlineFormStyle,
   listItemStyle,
@@ -16,7 +17,7 @@ import {
 } from "../../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -64,13 +65,11 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
     let newClientHref = routes.app.clients.new.href({ organizationId });
 
     return (
-      <AppShell
-        {...props}
-        current="clients"
-        title="Clients — Remix Playground"
-        heading="Clients"
-        intro={`Clients in ${props.organization.name}.`}
-      >
+      <AppShell {...props} current="clients" title="Clients — Remix Playground">
+        <PageHeader
+          heading="Clients"
+          intro={`Clients in ${props.organization.name}.`}
+        />
         <Notice notice={props.notice} />
 
         <section mix={sectionStyle}>

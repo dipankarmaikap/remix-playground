@@ -4,11 +4,12 @@ import type { Issue } from "remix/data-schema";
 import type { Client } from "../../../../data/tables.ts";
 import { routes } from "../../../../routes.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
 import { sectionStyle } from "../../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { ClientForm, type ClientFormValues } from "../client-form.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -29,9 +30,11 @@ export function ClientEditPage(handle: Handle<ClientEditPageProps>) {
         {...props}
         current="clients"
         title="Edit client — Remix Playground"
-        heading="Edit client"
-        intro={`Update the details for ${props.client.name}.`}
       >
+        <PageHeader
+          heading="Edit client"
+          intro={`Update the details for ${props.client.name}.`}
+        />
         <Notice notice={props.notice} />
         <section mix={sectionStyle}>
           <ClientForm

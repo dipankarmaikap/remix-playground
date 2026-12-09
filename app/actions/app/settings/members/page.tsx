@@ -11,6 +11,7 @@ import {
 import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
 import { Avatar } from "../../../../ui/avatar.tsx";
 import { button } from "../../../../ui/button.ts";
 import {
@@ -28,7 +29,7 @@ import { SettingsNav } from "../settings-nav.tsx";
 import { InviteDrawer } from "./public/invite-drawer.tsx";
 import { MemberActions } from "./public/member-actions.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -218,9 +219,11 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
         {...props}
         current="settings"
         title="Members — Remix Playground"
-        heading="Settings"
-        intro={`People in ${props.organization.name}.`}
       >
+        <PageHeader
+          heading="Settings"
+          intro={`People in ${props.organization.name}.`}
+        />
         <SettingsNav
           organizationId={props.organization.id}
           role={props.role}

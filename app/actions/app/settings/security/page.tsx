@@ -4,6 +4,7 @@ import { css } from "remix/component";
 import type { SessionSummary } from "../../../../data/sessions.ts";
 import { routes } from "../../../../routes.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
 import { button } from "../../../../ui/button.ts";
 import {
   listItemStyle,
@@ -16,7 +17,7 @@ import {
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -70,9 +71,11 @@ export function SecuritySettingsPage(
         {...props}
         current="settings"
         title="Security settings — Remix Playground"
-        heading="Settings"
-        intro="Review where your account is signed in and end sessions you don't recognize."
       >
+        <PageHeader
+          heading="Settings"
+          intro="Review where your account is signed in and end sessions you don't recognize."
+        />
         <SettingsNav
           organizationId={props.organization.id}
           role={props.role}

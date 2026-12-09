@@ -6,6 +6,7 @@ import { roleLabel } from "../../../../data/rbac.ts";
 import { routes } from "../../../../routes.ts";
 import { FormError } from "../../../../ui/public/form-error.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
 import {
   detailTermStyle,
   detailValueStyle,
@@ -22,7 +23,7 @@ import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
 import { NameField } from "../name-field.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -155,9 +156,11 @@ export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
         {...props}
         current="settings"
         title="Profile settings — Remix Playground"
-        heading="Settings"
-        intro="Manage your personal account details."
       >
+        <PageHeader
+          heading="Settings"
+          intro="Manage your personal account details."
+        />
         <SettingsNav
           organizationId={organizationId}
           role={props.role}

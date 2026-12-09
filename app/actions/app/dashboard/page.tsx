@@ -12,8 +12,9 @@ import {
 } from "../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../shell.tsx";
 import { Notice } from "../../../ui/notice.tsx";
+import { PageHeader } from "../../../ui/page-header.tsx";
 
-export type DashboardPageProps = Omit<AppShellProps, "current" | "heading"> & {
+export type DashboardPageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -27,11 +28,13 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
         user={user}
         organization={organization}
         title="Dashboard — Remix Playground"
-        heading="Dashboard"
-        intro={`Hello, ${user.name}. This page is only visible when you're signed in.`}
         current="dashboard"
         csrfToken={csrfToken}
       >
+        <PageHeader
+          heading="Dashboard"
+          intro={`Hello, ${user.name}. This page is only visible when you're signed in.`}
+        />
         <Notice notice={notice} />
         <dl mix={detailsStyle}>
           <div mix={detailRowStyle}>

@@ -4,6 +4,7 @@ import type { Issue } from "remix/data-schema";
 import { routes } from "../../../../routes.ts";
 import { FormError } from "../../../../ui/public/form-error.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
 import {
   checkboxLabelStyle,
   checkboxStyle,
@@ -17,7 +18,7 @@ import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
 import { NameField } from "../name-field.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -40,9 +41,11 @@ export function OrganizationSettingsPage(
         {...props}
         current="settings"
         title="Organization settings — Remix Playground"
-        heading="Settings"
-        intro={`Settings for ${props.organization.name}.`}
       >
+        <PageHeader
+          heading="Settings"
+          intro={`Settings for ${props.organization.name}.`}
+        />
         <SettingsNav
           organizationId={props.organization.id}
           role={props.role}

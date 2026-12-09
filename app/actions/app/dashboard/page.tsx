@@ -2,6 +2,7 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import { routes } from "../../../routes.ts";
+import { formatDate } from "../../../utils/format-date.ts";
 import {
   detailRowStyle,
   detailsStyle,
@@ -12,8 +13,9 @@ import {
 } from "../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../shell.tsx";
 import { Notice } from "../../../ui/notice.tsx";
+import { PageHeader } from "../../../ui/page-header.tsx";
 
-export type DashboardPageProps = Omit<AppShellProps, "current" | "heading"> & {
+export type DashboardPageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -27,11 +29,13 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
         user={user}
         organization={organization}
         title="Dashboard — Remix Playground"
-        heading="Dashboard"
-        intro={`Hello, ${user.name}. This page is only visible when you're signed in.`}
         current="dashboard"
         csrfToken={csrfToken}
       >
+        <PageHeader
+          heading="Dashboard"
+          intro={`Hello, ${user.name}. This page is only visible when you're signed in.`}
+        />
         <Notice notice={notice} />
         <dl mix={detailsStyle}>
           <div mix={detailRowStyle}>
@@ -44,9 +48,7 @@ export function DashboardPage(handle: Handle<DashboardPageProps>) {
           </div>
           <div mix={detailRowStyle}>
             <dt mix={detailTermStyle}>Member since</dt>
-            <dd mix={detailValueStyle}>
-              {new Date(user.created_at).toLocaleDateString()}
-            </dd>
+            <dd mix={detailValueStyle}>{formatDate(user.created_at)}</dd>
           </div>
         </dl>
 

@@ -54,6 +54,19 @@ export const detailValueStyle = css({
   overflowWrap: "anywhere",
 });
 
+// Avatar plus name/email identity row, shared by the members table and the
+// profile account card. Each page picks its own name/email truncation.
+export const identityStyle = css({
+  display: "flex",
+  alignItems: "center",
+  gap: theme.spacing["3"],
+  minInlineSize: 0,
+});
+
+export const identityTextStyle = css({
+  minInlineSize: 0,
+});
+
 export const sectionStyle = css({
   display: "flex",
   flexDirection: "column",
@@ -91,6 +104,15 @@ export const inlineFormStyle = css({
   flexWrap: "wrap",
   alignItems: "center",
   gap: theme.spacing["2"],
+});
+
+// Wrapping row for a primary action beside its companion (Save/Cancel,
+// page-header actions); the wider-gap sibling of inlineFormStyle.
+export const actionsStyle = css({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: theme.spacing["3"],
 });
 
 export const checkboxStyle = css({

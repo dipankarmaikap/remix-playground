@@ -10,10 +10,15 @@ import {
 } from "../../../../data/rbac.ts";
 import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
+import { formatDate } from "../../../../utils/format-date.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
+import { Avatar } from "../../../../ui/avatar.tsx";
 import { button } from "../../../../ui/button.ts";
 import {
   focusRingStyle,
+  identityStyle,
+  identityTextStyle,
   linkStyle,
   listItemStyle,
   listStyle,
@@ -27,7 +32,7 @@ import { SettingsNav } from "../settings-nav.tsx";
 import { InviteDrawer } from "./public/invite-drawer.tsx";
 import { MemberActions } from "./public/member-actions.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -154,31 +159,6 @@ const tableStyle = css({
   },
 });
 
-const identityStyle = css({
-  display: "flex",
-  alignItems: "center",
-  gap: theme.spacing["3"],
-  minInlineSize: 0,
-});
-
-const identityTextStyle = css({
-  minInlineSize: 0,
-});
-
-const avatarStyle = css({
-  flex: "none",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  inlineSize: "2.5rem",
-  blockSize: "2.5rem",
-  borderRadius: "50%",
-  background: `color-mix(in oklab, ${theme.color["blue-600"]} 16%, ${theme.color.white})`,
-  color: theme.color["blue-600"],
-  fontSize: theme.font.size.xs,
-  fontWeight: theme.font.weight.semibold,
-});
-
 const nameStyle = css({
   display: "block",
   fontWeight: theme.font.weight.semibold,
@@ -219,17 +199,6 @@ const emptyStateStyle = css({
   textAlign: "center",
 });
 
-function initials(name: string) {
-  let parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.length > 0
-    ? parts
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
-    : "?";
-}
-
 export function MembersPage(handle: Handle<MembersPageProps>) {
   return () => {
     let props = handle.props;
@@ -242,9 +211,11 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
         {...props}
         current="settings"
         title="Members — Remix Playground"
-        heading="Settings"
-        intro={`People in ${props.organization.name}.`}
       >
+        <PageHeader
+          heading="Settings"
+          intro={`People in ${props.organization.name}.`}
+        />
         <SettingsNav
           organizationId={props.organization.id}
           role={props.role}
@@ -317,9 +288,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                     <tr key={member.id}>
                       <th scope="row">
                         <span mix={identityStyle}>
-                          <span mix={avatarStyle} aria-hidden="true">
-                            {initials(member.name)}
-                          </span>
+                          <Avatar name={member.name} size="sm" />
                           <span mix={identityTextStyle}>
                             <strong mix={nameStyle} title={member.name}>
                               {member.name}
@@ -397,7 +366,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                     <br />
                     <small>
                       {roleLabel(invitation.role)} · Expires{" "}
-                      {new Date(invitation.expires_at).toLocaleDateString()}
+                      {formatDate(invitation.expires_at)}
                     </small>
                   </span>
                   {props.canInvite ? (

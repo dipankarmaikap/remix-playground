@@ -1,5 +1,5 @@
 import { css, type Handle } from "remix/component";
-import { theme } from "./public/theme.ts";
+import { media, theme } from "./public/theme.ts";
 
 const brandStyle = css({
   color: theme.color["gray-900"],
@@ -24,7 +24,13 @@ export function Logo(handle: Handle<LogoProps>) {
           display: "flex",
           alignItems: "center",
           gap: theme.spacing["2"],
+          // Match the sidebar nav rows' inline padding so the tile shares
+          // their icon column instead of sitting at the sidebar edge.
+          paddingInlineStart: theme.spacing["5"],
           userSelect: "none",
+          [media.maxSm]: {
+            paddingInlineStart: theme.spacing["3"],
+          },
         })}
       >
         <span

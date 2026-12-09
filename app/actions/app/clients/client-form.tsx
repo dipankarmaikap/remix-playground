@@ -1,5 +1,4 @@
 import type { Handle } from "remix/component";
-import { css } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import { FormError } from "../../../ui/public/form-error.tsx";
@@ -9,9 +8,9 @@ import {
   fieldStyle,
   focusRingStyle,
   formStyle,
+  inlineFormStyle,
   inputStyle,
   labelStyle,
-  theme,
 } from "../../../ui/styles.ts";
 import { FocusError } from "../../public/focus-error.tsx";
 
@@ -19,13 +18,6 @@ export interface ClientFormValues {
   name: string;
   email: string;
 }
-
-const actionsStyle = css({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  gap: theme.spacing["2"],
-});
 
 function FormFields(
   handle: Handle<{ values?: ClientFormValues; issues?: readonly Issue[] }>,
@@ -133,7 +125,7 @@ export function ClientForm(handle: Handle<ClientFormProps>) {
         <FormError formError={formError} />
         <FormFields values={values} issues={issues} />
         {issues?.length || formError ? <FocusError /> : null}
-        <div mix={actionsStyle}>
+        <div mix={inlineFormStyle}>
           <button type="submit" mix={button()}>
             {submitLabel}
           </button>

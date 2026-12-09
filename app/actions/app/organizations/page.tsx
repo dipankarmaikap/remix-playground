@@ -4,6 +4,7 @@ import { css } from "remix/component";
 import { roleLabel } from "../../../data/rbac.ts";
 import { routes } from "../../../routes.ts";
 import { Notice } from "../../../ui/notice.tsx";
+import { PageHeader } from "../../../ui/page-header.tsx";
 import { button } from "../../../ui/button.ts";
 import {
   inlineFormStyle,
@@ -13,7 +14,7 @@ import {
 import { AppShell, type AppShellProps } from "../shell.tsx";
 import { createOrganizationDrawerId } from "../public/create-organization-drawer.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -28,9 +29,11 @@ export function OrganizationsPage(handle: Handle<OrganizationsPageProps>) {
         {...props}
         current="organizations"
         title="Organizations — Remix Playground"
-        heading="Organizations"
-        intro="Switch between the organizations you belong to, or create a new one."
       >
+        <PageHeader
+          heading="Organizations"
+          intro="Switch between the organizations you belong to, or create a new one."
+        />
         <Notice notice={props.notice} />
         <ul mix={listStyle}>
           {props.organizations.map((organization) => (

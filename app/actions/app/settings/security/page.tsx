@@ -3,9 +3,12 @@ import { css } from "remix/component";
 
 import type { SessionSummary } from "../../../../data/sessions.ts";
 import { routes } from "../../../../routes.ts";
+import { formatDateTime } from "../../../../utils/format-date.ts";
 import { Notice } from "../../../../ui/notice.tsx";
+import { PageHeader } from "../../../../ui/page-header.tsx";
 import { button } from "../../../../ui/button.ts";
 import {
+  inlineFormStyle,
   listItemStyle,
   listStyle,
   sectionHeadingStyle,
@@ -16,7 +19,7 @@ import {
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
 
-type PageProps = Omit<AppShellProps, "current" | "heading"> & {
+type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
 };
 
@@ -28,13 +31,6 @@ const sessionDetailsStyle = css({
   display: "grid",
   gap: theme.spacing["1.5"],
   minInlineSize: 0,
-});
-
-const sessionHeadingStyle = css({
-  display: "flex",
-  flexWrap: "wrap",
-  alignItems: "center",
-  gap: theme.spacing["2"],
 });
 
 const badgeStyle = css({
@@ -54,11 +50,6 @@ const metaStyle = css({
   overflowWrap: "anywhere",
 });
 
-function formatDate(value: string): string {
-  let date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "Unknown" : date.toLocaleString();
-}
-
 export function SecuritySettingsPage(
   handle: Handle<SecuritySettingsPageProps>,
 ) {
@@ -70,9 +61,11 @@ export function SecuritySettingsPage(
         {...props}
         current="settings"
         title="Security settings — Remix Playground"
-        heading="Settings"
-        intro="Review where your account is signed in and end sessions you don't recognize."
       >
+        <PageHeader
+          heading="Settings"
+          intro="Review where your account is signed in and end sessions you don't recognize."
+        />
         <SettingsNav
           organizationId={props.organization.id}
           role={props.role}
@@ -115,7 +108,7 @@ export function SecuritySettingsPage(
               <li key={session.id} mix={listItemStyle}>
                 <span mix={sessionDetailsStyle}>
                   <span
-                    mix={sessionHeadingStyle}
+                    mix={inlineFormStyle}
                     title={session.userAgent ?? undefined}
                   >
                     <strong>{session.device}</strong>
@@ -125,8 +118,8 @@ export function SecuritySettingsPage(
                   </span>
                   <span mix={metaStyle}>IP: {session.ip ?? "Unknown"}</span>
                   <span mix={metaStyle}>
-                    Signed in {formatDate(session.createdAt)} · Last active{" "}
-                    {formatDate(session.lastSeenAt)}
+                    Signed in {formatDateTime(session.createdAt)} · Last active{" "}
+                    {formatDateTime(session.lastSeenAt)}
                   </span>
                 </span>
 

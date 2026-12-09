@@ -20,9 +20,11 @@ import dashboardController from "./actions/app/dashboard/controller.tsx";
 import organizationsController from "./actions/app/organizations/controller.tsx";
 import newOrganizationController from "./actions/app/organizations/new/controller.tsx";
 import membersController from "./actions/app/settings/members/controller.tsx";
-import organizationSettingsController from "./actions/app/settings/organization/controller.tsx";
+import organizationPreferencesController from "./actions/app/settings/organization/preferences/controller.tsx";
+import organizationProfileController from "./actions/app/settings/organization/profile/controller.tsx";
 import profileController from "./actions/app/settings/profile/controller.tsx";
-import securityController from "./actions/app/settings/security/controller.tsx";
+import passwordController from "./actions/app/settings/security/password/controller.tsx";
+import securitySessionsController from "./actions/app/settings/security/sessions/controller.tsx";
 import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
 import { renderNotFound } from "./actions/not-found.tsx";
@@ -56,20 +58,13 @@ interface SessionAuth {
 }
 
 export interface CreateAppRouterOptions {
-  /** Rate-limit configuration for /login and /register. */
   rateLimit?: RateLimiterOptions;
   sessionCookie?: Cookie;
   sessionStorage?: SessionStorage;
-  /** Activity tracking for authenticated sessions; TTL defaults to the store's. */
   sessionActivity?: SessionActivityOptions;
-  /** Client-facing origin for the CSRF origin check; defaults to PUBLIC_ORIGIN. */
   csrfOrigin?: string;
-  /** Database placed on request context; defaults to the application connection. */
   database?: Database;
-  /**
-   * Allow the browser HMR event stream in the CSP. Defaults to
-   * `REMIX_NODE_HMR=1`, which `npm run hmr` sets in the app process.
-   */
+  /** Allow the HMR event stream in the CSP; defaults to `REMIX_NODE_HMR=1`. */
   hmr?: boolean;
 }
 
@@ -129,14 +124,11 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
           }),
         ],
       }),
-      // Keep last_seen_at / IP / user agent fresh for authenticated sessions.
-      // The TTL matches the store so cookie and row expire together.
+      // TTL matches the store so cookie and row expire together.
       trackSessionActivity(database, {
         ttlMs: SESSION_TTL_MS,
         ...options.sessionActivity,
       }),
-      // Browsers used with this app always send Origin/Referer on POSTs. Tests
-      // add an explicit Origin header for unsafe requests.
       csrfForUnsafeRequests({ origin: csrfOrigin }),
       asyncContext(),
       csp({
@@ -177,9 +169,17 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   router.map(routes.app.organizations, organizationsController);
   router.map(routes.app.organizations.new, newOrganizationController);
   router.map(routes.app.settings.profile, profileController);
-  router.map(routes.app.settings.organization, organizationSettingsController);
+  router.map(
+    routes.app.settings.organization.profile,
+    organizationProfileController,
+  );
+  router.map(
+    routes.app.settings.organization.preferences,
+    organizationPreferencesController,
+  );
   router.map(routes.app.settings.members, membersController);
-  router.map(routes.app.settings.security, securityController);
+  router.map(routes.app.settings.security.sessions, securitySessionsController);
+  router.map(routes.app.settings.security.password, passwordController);
   router.map(routes.login, loginController);
   router.map(routes.register, registerController);
   router.map(routes.invitations, invitationsController);

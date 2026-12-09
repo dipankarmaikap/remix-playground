@@ -7,21 +7,14 @@ import { button } from "../../../../ui/button.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import {
-  inlineFormStyle,
-  listItemStyle,
-  listStyle,
   sectionHeadingStyle,
   sectionStyle,
-  textStyle,
   theme,
 } from "../../../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../shell.tsx";
+import { ClientsTable } from "./clients-table.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type ClientsPageProps = PageProps & {
+export type ClientsPageProps = AppPageProps & {
   clients: Client[];
   clientsTruncated?: boolean;
 };
@@ -78,55 +71,13 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
             ) : null}
           </div>
           {props.clients.length > 0 ? (
-            <ul mix={listStyle}>
-              {props.clients.map((client) => (
-                <li key={client.id} mix={listItemStyle}>
-                  <span>
-                    <strong>{client.name}</strong>
-                    <br />
-                    <small>{client.email}</small>
-                  </span>
-                  <div mix={inlineFormStyle}>
-                    <a
-                      href={routes.app.clients.edit.href({
-                        organizationId,
-                        clientId: client.id,
-                      })}
-                      mix={button({ variant: "secondary", size: "sm" })}
-                    >
-                      Edit
-                    </a>
-                    <form
-                      method="post"
-                      action={routes.app.clients.destroy.href({
-                        organizationId,
-                        clientId: client.id,
-                      })}
-                      mix={inlineFormStyle}
-                    >
-                      <input
-                        type="hidden"
-                        name="_method"
-                        value="DELETE"
-                        autoComplete="off"
-                      />
-                      <input
-                        type="hidden"
-                        name="_csrf"
-                        value={props.csrfToken}
-                        autoComplete="off"
-                      />
-                      <button
-                        type="submit"
-                        mix={button({ variant: "danger", size: "sm" })}
-                      >
-                        Remove
-                      </button>
-                    </form>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <ClientsTable
+              clients={props.clients}
+              organizationId={organizationId}
+              organizationName={props.organization.name}
+              csrfToken={props.csrfToken}
+              clientsTruncated={props.clientsTruncated}
+            />
           ) : (
             <div mix={emptyStateStyle}>
               <p mix={emptyStateTextStyle}>
@@ -137,12 +88,6 @@ export function ClientsPage(handle: Handle<ClientsPageProps>) {
               </a>
             </div>
           )}
-          {props.clientsTruncated ? (
-            <p mix={textStyle}>
-              Only the first {props.clients.length} clients (oldest first) are
-              shown.
-            </p>
-          ) : null}
         </section>
       </AppShell>
     );

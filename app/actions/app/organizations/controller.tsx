@@ -1,4 +1,3 @@
-import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
 
@@ -6,24 +5,13 @@ import { requireAccount } from "../../../middleware/authorization.ts";
 import { routes } from "../../../routes.ts";
 import { readText } from "../../../utils/form-data/read-text.ts";
 import { NO_STORE } from "../../../utils/response-headers.ts";
-import { readNotice } from "../../read-notice.ts";
-import { shellProps } from "../shell.tsx";
-import { OrganizationsPage } from "./page.tsx";
 
 export default createController(routes.app.organizations, {
   middleware: [requireAccount("Sign in to manage organizations.")],
   actions: {
-    async index(context) {
-      let identity = context.auth.identity;
-      return context.render(
-        <OrganizationsPage
-          {...shellProps(identity, getCsrfToken(context))}
-          notice={readNotice(context.session)}
-        />,
-        { headers: NO_STORE },
-      );
-    },
-
+    // There is no standalone organizations page: switching and creating live
+    // in the sidebar switcher on every app page. This controller is only the
+    // switch endpoint that switcher posts to.
     async switch(context) {
       let identity = context.auth.identity;
       let organizationId = readText(context.formData, "organizationId");
@@ -36,10 +24,15 @@ export default createController(routes.app.organizations, {
           "notice",
           "You are not a member of that organization.",
         );
-        return redirect(routes.app.organizations.index.href(), {
-          status: 303,
-          headers: NO_STORE,
-        });
+        return redirect(
+          routes.app.dashboard.index.href({
+            organizationId: identity.organization.id,
+          }),
+          {
+            status: 303,
+            headers: NO_STORE,
+          },
+        );
       }
 
       // Swapping the active organization grants no new permissions, so the

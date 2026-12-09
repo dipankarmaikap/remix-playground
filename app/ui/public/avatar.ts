@@ -4,7 +4,7 @@ import { theme } from "./theme.ts";
 
 export interface AvatarOptions {
   /** Diameter; defaults to "md". Sizes step the initials type with the circle. */
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
 }
 
 // Layers are split so size resets stay inside one generated class set,
@@ -21,6 +21,11 @@ const baseStyle = css({
 });
 
 const sizeStyles = {
+  xs: css({
+    inlineSize: "1.75rem",
+    blockSize: "1.75rem",
+    fontSize: theme.font.size.xs,
+  }),
   sm: css({
     inlineSize: "2.5rem",
     blockSize: "2.5rem",

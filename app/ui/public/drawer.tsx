@@ -7,13 +7,12 @@ import {
   type RemixNode,
 } from "remix/component";
 
+import { button } from "./button.ts";
 import { createId } from "./id.ts";
 import { controlBgHover, focusRingStyle } from "./styles.ts";
 import { media, theme } from "./theme.ts";
 
-// Parts are mixins, so the feature component that renders them must be the
-// clientEntry boundary (see InviteDrawer/MemberActions). This keeps behavior
-// out of serialized client-entry props, where only css() mixins survive.
+// Mixins must render inside a clientEntry boundary — see ./menu.tsx.
 
 interface DrawerContextProps {
   id?: string;
@@ -184,7 +183,7 @@ const surfaceStyle = css({
   // closed state and leaves an invisible panel in the layout.
   "&:modal": { display: "block", overscrollBehavior: "contain" },
   "&::backdrop": {
-    background: "rgb(32 36 42 / 0.45)",
+    background: "rgb(32 36 42 / 0.32)",
     overflow: "hidden",
     overscrollBehavior: "contain",
   },
@@ -328,14 +327,23 @@ const description = createMixin<HTMLElement>((handle) => {
 const footerStyle = css({
   position: "sticky",
   insetBlockEnd: `calc(-1 * ${theme.spacing["8"]})`,
+  // Pin to the panel bottom when the form is short (the form itself grows
+  // via drawerFormStyle's flex); sticky above keeps it visible on scroll
+  // when the form overflows.
+  marginBlockStart: "auto",
   display: "flex",
   flexWrap: "wrap",
   justifyContent: "flex-end",
   gap: theme.spacing["3"],
   marginInline: `calc(-1 * ${theme.spacing["8"]})`,
   marginBlockEnd: `calc(-1 * ${theme.spacing["8"]})`,
-  padding: theme.spacing["5"],
-  paddingBlockStart: theme.spacing["8"],
+  // Explicit longhands (not paddingBlock + paddingBlockStart) so the
+  // 24px top / 20px bottom split does not depend on declaration order.
+  paddingBlockStart: theme.spacing["6"],
+  paddingBlockEnd: theme.spacing["5"],
+  // Inline padding matches the panel padding so the footer actions line up
+  // with the form fields above them instead of sitting inset from them.
+  paddingInline: theme.spacing["8"],
   background: theme.color.white,
   borderBlockStart: `${theme.border.width} solid ${theme.color["gray-200"]}`,
 });
@@ -370,21 +378,9 @@ const iconCloseStyle = css({
   },
 });
 
-const textCloseStyle = css({
-  minBlockSize: theme.control["12"],
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
-  cursor: "pointer",
-  "&:hover": {
-    background: controlBgHover,
-  },
-});
+// The text variant is the shared quiet button recipe (./button.ts); only
+// the icon variant keeps a drawer-local style, because it is positioned
+// over the panel corner rather than sitting in the footer flow.
 
 interface CloseOptions {
   variant?: "icon" | "text";
@@ -405,8 +401,10 @@ const closeMixin = createMixin<HTMLButtonElement, [options: CloseOptions]>(
             ? { "aria-label": "Close" }
             : null),
         }),
-        variant === "icon" ? iconCloseStyle : textCloseStyle,
-        focusRingStyle,
+        // button() carries its own focus ring; the icon style does not.
+        ...(variant === "icon"
+          ? [iconCloseStyle, focusRingStyle]
+          : [button({ variant: "quiet", size: "sm" })]),
       ];
     };
   },
@@ -422,6 +420,10 @@ function close(options: CloseOptions = {}) {
 export const drawerFormStyle = css({
   display: "flex",
   flexDirection: "column",
+  // Grow to fill the panel so the footer can pin to its bottom via
+  // marginBlockStart: auto; basis auto keeps overflowing forms sized by
+  // their content so the panel scrolls instead of crushing the fields.
+  flex: "1 1 auto",
   gap: theme.spacing["6"],
 });
 

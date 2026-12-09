@@ -2,41 +2,29 @@ import type { Middleware, NextFunction, RequestContext } from "remix/router";
 
 import { getClientAddress } from "./client-address.ts";
 
+// Defaults are applied in createRateLimiter below.
 export interface RateLimiterOptions {
-  /** Maximum requests allowed per key within a window. @default 60 */
   max?: number;
-  /** Window length in milliseconds. @default 60_000 */
   windowMs?: number;
-  /** Maximum number of buckets kept in memory. @default 10_000 */
   maxBuckets?: number;
-  /** Pathnames to throttle. @default ['/login', '/register'] */
   paths?: readonly string[];
 }
 
 export type RateLimiter = Middleware & {
-  /** Drop all in-memory buckets (useful for tests and manual resets). */
   reset(): void;
-  /** Number of active buckets. */
   readonly size: number;
-  /** Buckets evicted because the cap was reached. */
   readonly evictions: number;
 };
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /**
- * In-memory, per-client rate limiter for the auth endpoints.
- *
- * The client address is attached to the request by the Node adapter through
- * `setClientAddress()`, which is the only way to supply it. Request headers are
- * never read, so a caller cannot create extra buckets with a forwarded header.
- * Calls made without the adapter (for example, direct `router.fetch` in tests)
- * share a single `direct` bucket; use a platform limiter in front of the app if
- * per-client limits are needed there.
- *
- * Buckets live in this process only. A multi-replica deployment must replace
- * this Map with shared storage (for example Redis) so limits hold across
- * instances, or configure a shared proxy-level limiter instead.
+ * In-memory, per-client rate limiter for the auth endpoints. The client
+ * address comes only from the Node adapter (`setClientAddress()`); request
+ * headers are never read, so a caller cannot mint buckets with a forwarded
+ * header. Adapter-less calls (e.g. `router.fetch` in tests) share one
+ * `direct` bucket. Buckets are process-local: multi-replica deployments need
+ * shared storage or a proxy-level limiter.
  */
 
 export function createRateLimiter(

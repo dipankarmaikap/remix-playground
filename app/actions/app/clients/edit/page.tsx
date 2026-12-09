@@ -6,14 +6,10 @@ import { routes } from "../../../../routes.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { sectionStyle } from "../../../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../shell.tsx";
 import { ClientForm, type ClientFormValues } from "../client-form.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type ClientEditPageProps = PageProps & {
+export type ClientEditPageProps = AppPageProps & {
   client: Client;
   values?: ClientFormValues;
   issues?: readonly Issue[];

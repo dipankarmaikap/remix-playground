@@ -23,15 +23,11 @@ import {
 import { Avatar } from "../../../../ui/avatar.tsx";
 import { button } from "../../../../ui/button.ts";
 import { FocusError } from "../../../public/focus-error.tsx";
-import { AppShell, type AppShellProps } from "../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
 import { NameField } from "../name-field.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type ProfileSettingsPageProps = PageProps & {
+export type ProfileSettingsPageProps = AppPageProps & {
   values?: { name: string };
   issues?: readonly Issue[];
   formError?: string;
@@ -231,7 +227,7 @@ export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
 
               <p mix={accountLinkStyle}>
                 <a
-                  href={routes.app.settings.security.index.href({
+                  href={routes.app.settings.security.sessions.index.href({
                     organizationId,
                   })}
                   mix={[linkStyle, focusRingStyle]}

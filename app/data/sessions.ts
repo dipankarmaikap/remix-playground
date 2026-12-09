@@ -9,6 +9,7 @@ export const DEFAULT_SESSION_LIMIT = 100;
 export interface SessionSummary {
   id: string;
   device: string;
+  kind: "desktop" | "mobile";
   ip: string | null;
   userAgent: string | null;
   createdAt: string;
@@ -137,6 +138,17 @@ export async function deleteExpiredSessions(
   return result.affectedRows;
 }
 
+/**
+ * Coarse device class for the row icon. Like `summarizeUserAgent`, this is a
+ * display hint only: phones and tablets get the mobile icon, everything else
+ * (including an unknown agent) gets the desktop one.
+ */
+function sessionKind(userAgent: string | null): "desktop" | "mobile" {
+  return userAgent && /iPhone|iPad|iPod|Android|Mobile/i.test(userAgent)
+    ? "mobile"
+    : "desktop";
+}
+
 export function summarizeSession(
   row: SessionRow,
   currentSessionId: string,
@@ -144,6 +156,7 @@ export function summarizeSession(
   return {
     id: row.id,
     device: summarizeUserAgent(row.user_agent),
+    kind: sessionKind(row.user_agent),
     ip: row.ip,
     userAgent: row.user_agent,
     createdAt: row.created_at,

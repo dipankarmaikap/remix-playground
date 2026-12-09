@@ -8,20 +8,14 @@ import { createCookieSessionStorage } from "remix/session-storage/cookie";
 
 import { sessions } from "../data/tables.ts";
 
-/** Marks a cookie value that points at a server-side session row. */
 export const SESSION_DB_PREFIX = "db:";
 
 export const DEFAULT_SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
 
 export interface HybridSessionStorageOptions {
-  /** Sliding lifetime written to the row. Defaults to seven days. */
   ttlMs?: number;
-  /** Injectable clock for tests. */
   now?: () => Date;
-  /**
-   * Request metadata captured when a session is written. The adapter stays
-   * request-agnostic; the application supplies this from the router.
-   */
+  /** Supplied by the router so the adapter stays request-agnostic. */
   requestMeta?: () => { ip?: string | null; userAgent?: string | null };
 }
 

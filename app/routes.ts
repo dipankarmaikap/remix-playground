@@ -17,16 +17,22 @@ export const routes = route({
       param: "clientId",
     }),
     organizations: {
-      index: get("/app/organizations"),
       new: form("/app/organizations/new"),
       switch: post("/app/organizations/switch"),
     },
     settings: {
       profile: form("/app/:organizationId/settings/profile"),
       organization: {
-        index: get("/app/:organizationId/settings/organization"),
-        action: post("/app/:organizationId/settings/organization"),
-        destroy: post("/app/:organizationId/settings/organization/delete"),
+        profile: {
+          index: get("/app/:organizationId/settings/organization/profile"),
+          action: post("/app/:organizationId/settings/organization/profile"),
+          destroy: post(
+            "/app/:organizationId/settings/organization/profile/delete",
+          ),
+        },
+        preferences: {
+          index: get("/app/:organizationId/settings/organization/preferences"),
+        },
       },
       members: {
         index: get("/app/:organizationId/settings/members"),
@@ -40,16 +46,21 @@ export const routes = route({
         ),
       },
       security: {
-        index: get("/app/:organizationId/settings/security"),
-        revokeSession: post(
-          "/app/:organizationId/settings/security/sessions/:sessionId/revoke",
-        ),
-        revokeOtherSessions: post(
-          "/app/:organizationId/settings/security/sessions/revoke-others",
-        ),
-        revokeAllSessions: post(
-          "/app/:organizationId/settings/security/sessions/revoke-all",
-        ),
+        sessions: {
+          index: get("/app/:organizationId/settings/security/sessions"),
+          revokeSession: post(
+            "/app/:organizationId/settings/security/sessions/:sessionId/revoke",
+          ),
+          revokeOtherSessions: post(
+            "/app/:organizationId/settings/security/sessions/revoke-others",
+          ),
+          revokeAllSessions: post(
+            "/app/:organizationId/settings/security/sessions/revoke-all",
+          ),
+        },
+        password: {
+          index: get("/app/:organizationId/settings/security/password"),
+        },
       },
     },
   },

@@ -65,13 +65,14 @@ describe("organization journey", () => {
     );
 
     // 4. The invitee can switch to their own personal organization.
-    await page.getByRole("link", { name: "Organizations" }).click();
-    await page.getByRole("heading", { name: "Organizations" }).waitFor();
     await page.getByRole("combobox", { name: /Switch organization/ }).click();
     await page
       .getByRole("option", { name: "Grace Hopper's workspace" })
       .click();
-    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    await page
+      .getByRole("main")
+      .getByText("Switched to Grace Hopper's workspace.")
+      .waitFor();
     assert.match(
       await page.getByRole("main").innerText(),
       /Grace Hopper's workspace/,

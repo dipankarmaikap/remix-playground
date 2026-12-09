@@ -27,8 +27,6 @@ export interface InviteDrawerProps {
 
 const drawerId = "invite-member-drawer";
 
-// Drawer form layout uses the shared drawer form style.
-
 const controlWrapStyle = css({
   position: "relative",
   display: "block",

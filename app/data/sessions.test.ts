@@ -2,7 +2,7 @@ import * as assert from "remix/assert";
 import { createSession } from "remix/session";
 import { describe, it } from "remix/test";
 
-import { createTestDatabase } from "../../test/database.ts";
+import { createTestDatabase, type TestDatabase } from "../../test/database.ts";
 import { createHybridSessionStorage } from "../session/storage.ts";
 import {
   deleteExpiredSessions,
@@ -16,14 +16,12 @@ import { createUser } from "./users.ts";
 const hour = 60 * 60 * 1000;
 const now = Date.now();
 
-type Database = Awaited<ReturnType<typeof createTestDatabase>>;
-
-function storeAt(database: Database, at: Date, ttlMs = hour) {
+function storeAt(database: TestDatabase, at: Date, ttlMs = hour) {
   return createHybridSessionStorage(database, { now: () => at, ttlMs });
 }
 
 async function createRow(
-  database: Database,
+  database: TestDatabase,
   userId: string,
   at: Date,
   ttlMs = hour,
@@ -34,7 +32,7 @@ async function createRow(
   return session.id;
 }
 
-async function account(database: Database) {
+async function account(database: TestDatabase) {
   let user = await createUser(database, {
     name: "Ada Lovelace",
     email: "ada@example.com",

@@ -3,27 +3,27 @@ import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
 
-import { resolveIdentity } from "../../../../data/identity.ts";
+import { resolveIdentity } from "../../../../../data/identity.ts";
 import {
   deleteOrganization,
   ensurePersonalOrganization,
   updateOrganizationName,
-} from "../../../../data/organizations.ts";
-import { hasPermission } from "../../../../data/rbac.ts";
+} from "../../../../../data/organizations.ts";
+import { hasPermission } from "../../../../../data/rbac.ts";
 import {
   requireAccount,
   requireOrganization,
   requirePermission,
-} from "../../../../middleware/authorization.ts";
-import { routes } from "../../../../routes.ts";
-import { readText } from "../../../../utils/form-data/read-text.ts";
-import { NO_STORE } from "../../../../utils/response-headers.ts";
-import { readNotice } from "../../../read-notice.ts";
-import { shellProps } from "../../shell.tsx";
+} from "../../../../../middleware/authorization.ts";
+import { routes } from "../../../../../routes.ts";
+import { readText } from "../../../../../utils/form-data/read-text.ts";
+import { NO_STORE } from "../../../../../utils/response-headers.ts";
+import { readNotice } from "../../../../read-notice.ts";
+import { shellProps } from "../../../shell.tsx";
 import { OrganizationSettingsPage } from "./page.tsx";
 import { organizationForm } from "./schema.ts";
 
-export default createController(routes.app.settings.organization, {
+export default createController(routes.app.settings.organization.profile, {
   middleware: [
     requireAccount("Sign in to view your settings."),
     requireOrganization("That organization isn't active."),
@@ -81,7 +81,9 @@ export default createController(routes.app.settings.organization, {
         );
         context.session.flash("notice", "Organization settings saved.");
         return redirect(
-          routes.app.settings.organization.index.href({ organizationId }),
+          routes.app.settings.organization.profile.index.href({
+            organizationId,
+          }),
           { status: 303, headers: NO_STORE },
         );
       },
@@ -100,7 +102,9 @@ export default createController(routes.app.settings.organization, {
         if (readText(context.formData, "confirm") !== "yes") {
           context.session.flash("notice", "Confirm the deletion first.");
           return redirect(
-            routes.app.settings.organization.index.href({ organizationId }),
+            routes.app.settings.organization.profile.index.href({
+              organizationId,
+            }),
             { status: 303, headers: NO_STORE },
           );
         }
@@ -111,7 +115,7 @@ export default createController(routes.app.settings.organization, {
             "notice",
             "That organization no longer exists.",
           );
-          return redirect(routes.app.organizations.index.href(), {
+          return redirect(routes.app.index.href(), {
             status: 303,
             headers: NO_STORE,
           });
@@ -133,10 +137,17 @@ export default createController(routes.app.settings.organization, {
           session.unset("auth");
         }
         session.flash("notice", "Organization deleted.");
-        return redirect(routes.app.organizations.index.href(), {
-          status: 303,
-          headers: NO_STORE,
-        });
+        return redirect(
+          nextIdentity
+            ? routes.app.dashboard.index.href({
+                organizationId: nextIdentity.organization.id,
+              })
+            : routes.app.index.href(),
+          {
+            status: 303,
+            headers: NO_STORE,
+          },
+        );
       },
     },
   },

@@ -12,6 +12,7 @@ export {
   labelStyle,
   messageStyle,
   textStyle,
+  visuallyHiddenStyle,
 } from "./public/styles.ts";
 export { media, theme } from "./public/theme.ts";
 

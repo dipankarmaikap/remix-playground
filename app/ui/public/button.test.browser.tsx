@@ -1,8 +1,15 @@
 import * as assert from "remix/assert";
+import { css } from "remix/component";
 import { render } from "remix/component/test";
 import { describe, it } from "remix/test";
 
 import { button } from "./button.ts";
+import { rootStyleValues } from "./theme.ts";
+
+// The theme variables (--control-12, --spacing-*) are declared on <html> by
+// Document in real pages; declare them on the test wrapper so computed
+// styles resolve the same way.
+const rootVarsStyle = css(rootStyleValues);
 
 describe("button mixin", () => {
   it("defaults a <button> to type=button but keeps an explicit type", (t) => {
@@ -77,5 +84,37 @@ describe("button mixin", () => {
     assert.equal(primary.className, $("#primary-again")!.className);
     assert.notEqual(primary.className, $("#small")!.className);
     assert.notEqual($("#small")!.className, $("#danger")!.className);
+  });
+
+  it("renders the quiet variant as a borderless text action", (t) => {
+    let { $, cleanup } = render(
+      <div mix={rootVarsStyle}>
+        <button id="quiet" mix={button({ variant: "quiet", size: "sm" })}>
+          Cancel
+        </button>
+        <button
+          id="secondary"
+          mix={button({ variant: "secondary", size: "sm" })}
+        >
+          Secondary
+        </button>
+      </div>,
+    );
+    t.after(cleanup);
+
+    let quiet = $("#quiet")!;
+    assert.notEqual(quiet.className, $("#secondary")!.className);
+
+    let style = getComputedStyle(quiet);
+    assert.equal(style.backgroundColor, "rgba(0, 0, 0, 0)");
+    assert.equal(style.borderTopWidth, "0px");
+    // Never underlined (that would read as a link); the subtle background
+    // tint on hover is the affordance instead.
+    assert.equal(style.textDecorationLine, "none");
+    // size "sm" keeps a comfortable target despite the borderless look.
+    assert.equal(style.minBlockSize, "48px");
+    assert.equal(style.paddingTop, "8px");
+    assert.equal(style.paddingLeft, "12px");
+    assert.equal(style.whiteSpace, "nowrap");
   });
 });

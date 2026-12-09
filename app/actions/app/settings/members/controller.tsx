@@ -1,5 +1,3 @@
-import type { RemixNode } from "remix/component";
-import type { Database } from "remix/data-table";
 import * as s from "remix/data-schema";
 import type { Issue } from "remix/data-schema";
 import { getCsrfToken } from "remix/middleware/csrf";
@@ -40,15 +38,10 @@ import { routes } from "../../../../routes.ts";
 import { readText } from "../../../../utils/form-data/read-text.ts";
 import { NO_STORE } from "../../../../utils/response-headers.ts";
 import { readNotice } from "../../../read-notice.ts";
+import type { RenderContext } from "../../render-context.ts";
 import { shellProps } from "../../shell.tsx";
 import { MembersPage } from "./page.tsx";
 import { invitationForm, memberRoleForm } from "./schema.ts";
-
-interface RenderContext {
-  db: Database;
-  session: Session;
-  render: (node: RemixNode, init?: ResponseInit) => Response;
-}
 
 function membersHref(organizationId: string) {
   return routes.app.settings.members.index.href({ organizationId });
@@ -99,6 +92,7 @@ async function renderMembers<C extends RenderContext>(
   return context.render(
     <MembersPage
       {...shellProps(identity, csrfToken)}
+      currentUserId={identity.id}
       members={members}
       invitations={invitations}
       membersTruncated={membersTruncated}

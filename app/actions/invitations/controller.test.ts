@@ -244,7 +244,7 @@ describe("invitation routes", () => {
     // Load a CSRF token from an authenticated page (invitation page is now 404).
     let form = await loadForm(
       router,
-      routes.app.organizations.index.href(),
+      routes.app.organizations.new.index.href(),
       inviteeCookie,
     );
     let accept = await post(

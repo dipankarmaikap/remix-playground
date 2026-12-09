@@ -4,7 +4,7 @@ import type { NextFunction, RequestContext } from "remix/router";
 import { createSession, Session } from "remix/session";
 import { describe, it } from "remix/test";
 
-import { createTestDatabase } from "../../test/database.ts";
+import { createTestDatabase, type TestDatabase } from "../../test/database.ts";
 import { sessions } from "../data/tables.ts";
 import { createUser } from "../data/users.ts";
 import { createHybridSessionStorage } from "../session/storage.ts";
@@ -13,17 +13,16 @@ import { trackSessionActivity } from "./session-activity.ts";
 const ttlMs = 60_000;
 const start = new Date("2026-01-01T00:00:00.000Z");
 
-type Database = Awaited<ReturnType<typeof createTestDatabase>>;
 type SessionInstance = ReturnType<typeof createSession>;
 
-function store(database: Database, at: Date, lifetime = ttlMs) {
+function store(database: TestDatabase, at: Date, lifetime = ttlMs) {
   return createHybridSessionStorage(database, {
     now: () => at,
     ttlMs: lifetime,
   });
 }
 
-async function account(database: Database) {
+async function account(database: TestDatabase) {
   let user = await createUser(database, {
     name: "Ada Lovelace",
     email: "ada@example.com",
@@ -33,7 +32,7 @@ async function account(database: Database) {
   return user;
 }
 
-async function liveSession(database: Database, userId: string) {
+async function liveSession(database: TestDatabase, userId: string) {
   let session = createSession();
   session.set("auth", { userId });
   assert.ok(await store(database, start).save(session));
@@ -192,7 +191,7 @@ describe("trackSessionActivity", () => {
       updateMany: async () => {
         throw new Error("database unavailable");
       },
-    } as unknown as Database;
+    } as unknown as TestDatabase;
     let activity = trackSessionActivity(failingDatabase, {
       ttlMs,
       touchIntervalMs: 0,

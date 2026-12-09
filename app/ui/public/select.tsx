@@ -8,40 +8,14 @@ import {
 } from "remix/component";
 
 import { createId } from "./id.ts";
+import type { MenuContextProps, MenuContextValue } from "./menu.tsx";
 import { controlBgHover } from "./styles.ts";
 import { media, theme } from "./theme.ts";
 
-// Select follows the same primitive shape as Menu: a context provider plus
-// trigger/popover/list/item mixins. The feature component that renders the
-// parts must be the clientEntry boundary (see OrganizationSwitcher,
-// EditRoleDrawer, and InviteDrawer), because mixins do not survive serialized
-// client-entry props.
-
-export interface SelectContextProps {
-  id?: string;
-  triggerId?: string;
-  children?: RemixNode;
-}
-
-export interface SelectContextValue {
-  readonly id: string;
-  readonly triggerId: string;
-  trigger?: HTMLButtonElement;
-  popover?: HTMLElement;
-  open: boolean;
-  enterOnOpen: boolean;
-  readonly items: Set<HTMLElement>;
-  registerTrigger(node: HTMLButtonElement): void;
-  unregisterTrigger(node: HTMLButtonElement): void;
-  registerPopover(node: HTMLElement): void;
-  unregisterPopover(node: HTMLElement): void;
-  registerItem(node: HTMLElement): void;
-  unregisterItem(node: HTMLElement): void;
-  setOpen(open: boolean): void;
-  close(): void;
-  firstItem(): HTMLElement | undefined;
-  orderedItems(): HTMLElement[];
-}
+// Select follows the same primitive shape as Menu (see ./menu.tsx for the
+// clientEntry-boundary rule) and shares its context model types.
+export type SelectContextProps = MenuContextProps;
+export type SelectContextValue = MenuContextValue;
 
 // Same popover mechanics as Menu. Options may be longer than the trigger, so
 // the panel is content-sized: it never shrinks below the trigger, grows past it
@@ -57,7 +31,9 @@ const popoverStyle = css({
   overflowX: "hidden",
   overflowY: "auto",
   background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  // Hairline border like Menu's panel (gray-200); the trigger and inputs
+  // keep the darker gray-500 control border.
+  border: `${theme.border.width} solid ${theme.color["gray-200"]}`,
   borderRadius: theme.radius.md,
   boxShadow: "0 0.5rem 1.25rem rgb(32 36 42 / 0.12)",
   "@supports (position-area: block-end)": {
@@ -121,7 +97,7 @@ const listStyle = css({
   flexDirection: "column",
 });
 
-const itemStyle = css({
+const itemBaseStyle = {
   display: "flex",
   alignItems: "center",
   gap: theme.spacing["2"],
@@ -137,6 +113,12 @@ const itemStyle = css({
   border: 0,
   borderRadius: theme.radius.sm,
   cursor: "pointer",
+} as const;
+
+// Leading check (default): plain-text options get a reserved lane for the ✓
+// so the label does not shift between selected and unselected rows.
+const itemStartStyle = css({
+  ...itemBaseStyle,
   "&::before": {
     content: '""',
     flex: "none",
@@ -152,6 +134,35 @@ const itemStyle = css({
   },
   "&:hover": {
     background: controlBgHover,
+  },
+});
+
+// Trailing check: rich options (avatar tile plus stacked text) keep the
+// leading edge for their own content, so the ✓ sits at the end instead. The
+// wider gap matches the tile-to-text rhythm of those rows, and the selected
+// tint survives hover so the active row never reads as a plain hover state.
+const itemEndStyle = css({
+  ...itemBaseStyle,
+  gap: theme.spacing["3"],
+  "&::after": {
+    content: '""',
+    flex: "none",
+    inlineSize: "1rem",
+    textAlign: "center",
+    color: theme.color["blue-600"],
+  },
+  '&[aria-selected="true"]': {
+    fontWeight: theme.font.weight.semibold,
+    background: `color-mix(in oklab, ${theme.color["blue-600"]} 6%, ${theme.color.white})`,
+  },
+  '&[aria-selected="true"]::after': {
+    content: '"✓"',
+  },
+  "&:hover": {
+    background: controlBgHover,
+  },
+  '&[aria-selected="true"]:hover': {
+    background: `color-mix(in oklab, ${theme.color["blue-600"]} 10%, ${theme.color.white})`,
   },
 });
 
@@ -434,6 +445,12 @@ const list = createMixin<HTMLElement>((handle) => {
 
 export interface SelectItemOptions {
   onSelect?: (value: string, event: MouseEvent) => void;
+  /**
+   * Where the selected check sits. "start" (default) reserves a leading lane
+   * for plain-text options; "end" trails after rich option content such as
+   * an avatar tile and stacked name/role text.
+   */
+  indicator?: "start" | "end";
 }
 
 // item(): registers itself for keyboard navigation and closes the popover on
@@ -465,7 +482,7 @@ const itemMixin = createMixin<
         currentProps.selected ?? currentProps["aria-selected"] ?? false,
       ),
     }),
-    itemStyle,
+    options?.indicator === "end" ? itemEndStyle : itemStartStyle,
     on("click", (event) => {
       context.close();
       options?.onSelect?.(String(currentProps.value ?? ""), event);

@@ -1,7 +1,7 @@
 import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
-import { media, theme } from "../ui/styles.ts";
+import { theme } from "../ui/styles.ts";
 import { Document } from "./document.tsx";
 
 export interface ShellProps {

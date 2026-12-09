@@ -8,20 +8,13 @@ import { deleteExpiredSessions, touchSession } from "../data/sessions.ts";
 import { currentRequestMeta } from "../session/request-meta.ts";
 import { DEFAULT_SESSION_TTL_MS } from "../session/storage.ts";
 
-/** How often a process sweeps expired rows. */
 const DEFAULT_SWEEP_INTERVAL_MS = 60 * 60 * 1000;
-
-/** Minimum gap between activity writes so a busy session does not write per request. */
 const DEFAULT_TOUCH_INTERVAL_MS = 60 * 1000;
 
 export interface SessionActivityOptions {
-  /** Sliding lifetime written when a session is touched. */
   ttlMs?: number;
-  /** Minimum gap between `last_seen_at` writes for one session. */
   touchIntervalMs?: number;
-  /** Minimum gap between expired-row sweeps. */
   sweepIntervalMs?: number;
-  /** Injectable clock for tests. */
   now?: () => Date;
 }
 
@@ -51,7 +44,6 @@ export function trackSessionActivity(
     let response = await next();
 
     let auth = context.get(Auth) as GoodAuth<AuthIdentity> | undefined;
-    // Anonymous visits never touch the database; their state stays in the cookie.
     if (!auth?.identity) return response;
 
     try {

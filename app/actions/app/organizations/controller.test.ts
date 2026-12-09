@@ -707,10 +707,7 @@ describe("organization routes", () => {
 
   it("rejects sensitive mutations when CSRF token is missing or invalid", async (t) => {
     let router = await setup(t);
-    let { cookie, organizationId, userId } = await signUp(
-      router,
-      "owner@example.com",
-    );
+    let { cookie, organizationId } = await signUp(router, "owner@example.com");
     let target = await signUp(router, "target@example.com", "Target");
     assert.ok(
       await addMember(router.database, {

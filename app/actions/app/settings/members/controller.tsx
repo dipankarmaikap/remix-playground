@@ -99,6 +99,7 @@ async function renderMembers<C extends RenderContext>(
   return context.render(
     <MembersPage
       {...shellProps(identity, csrfToken)}
+      currentUserId={identity.id}
       members={members}
       invitations={invitations}
       membersTruncated={membersTruncated}

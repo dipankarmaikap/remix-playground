@@ -184,7 +184,7 @@ const surfaceStyle = css({
   // closed state and leaves an invisible panel in the layout.
   "&:modal": { display: "block", overscrollBehavior: "contain" },
   "&::backdrop": {
-    background: "rgb(32 36 42 / 0.45)",
+    background: "rgb(32 36 42 / 0.32)",
     overflow: "hidden",
     overscrollBehavior: "contain",
   },
@@ -328,14 +328,21 @@ const description = createMixin<HTMLElement>((handle) => {
 const footerStyle = css({
   position: "sticky",
   insetBlockEnd: `calc(-1 * ${theme.spacing["8"]})`,
+  // Pin to the panel bottom when the form is short (the form itself grows
+  // via drawerFormStyle's flex); sticky above keeps it visible on scroll
+  // when the form overflows.
+  marginBlockStart: "auto",
   display: "flex",
   flexWrap: "wrap",
   justifyContent: "flex-end",
   gap: theme.spacing["3"],
   marginInline: `calc(-1 * ${theme.spacing["8"]})`,
   marginBlockEnd: `calc(-1 * ${theme.spacing["8"]})`,
-  padding: theme.spacing["5"],
-  paddingBlockStart: theme.spacing["8"],
+  paddingBlock: theme.spacing["5"],
+  paddingBlockStart: theme.spacing["6"],
+  // Inline padding matches the panel padding so the footer actions line up
+  // with the form fields above them instead of sitting inset from them.
+  paddingInline: theme.spacing["8"],
   background: theme.color.white,
   borderBlockStart: `${theme.border.width} solid ${theme.color["gray-200"]}`,
 });
@@ -370,6 +377,9 @@ const iconCloseStyle = css({
   },
 });
 
+// Borderless text action (the drawer's Cancel): quiet next to the primary
+// button, underlined on hover. The padding and min size keep a comfortable
+// pointer target even though nothing is drawn around the label.
 const textCloseStyle = css({
   minBlockSize: theme.control["12"],
   paddingBlock: theme.spacing["2"],
@@ -377,12 +387,14 @@ const textCloseStyle = css({
   font: "inherit",
   fontSize: theme.font.controlSize,
   color: theme.color["gray-900"],
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
+  background: "transparent",
+  border: 0,
+  borderRadius: theme.radius.sm,
   cursor: "pointer",
   "&:hover": {
-    background: controlBgHover,
+    color: theme.color["gray-600"],
+    textDecoration: "underline",
+    textUnderlineOffset: theme.font.underlineOffset,
   },
 });
 
@@ -422,6 +434,10 @@ function close(options: CloseOptions = {}) {
 export const drawerFormStyle = css({
   display: "flex",
   flexDirection: "column",
+  // Grow to fill the panel so the footer can pin to its bottom via
+  // marginBlockStart: auto; basis auto keeps overflowing forms sized by
+  // their content so the panel scrolls instead of crushing the fields.
+  flex: "1 1 auto",
   gap: theme.spacing["6"],
 });
 

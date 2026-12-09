@@ -3,25 +3,19 @@ import { css } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import type { MemberRow } from "../../../../data/memberships.ts";
-import {
-  canManageRole,
-  hasPermission,
-  roleLabel,
-} from "../../../../data/rbac.ts";
+import { canManageRole, roleLabel } from "../../../../data/rbac.ts";
 import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
 import { formatDate } from "../../../../utils/format-date.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { Avatar } from "../../../../ui/avatar.tsx";
-import { button } from "../../../../ui/button.ts";
+import { Table } from "../../../../ui/table.tsx";
 import {
   focusRingStyle,
   identityStyle,
   identityTextStyle,
   linkStyle,
-  listItemStyle,
-  listStyle,
   sectionHeadingStyle,
   sectionStyle,
   textStyle,
@@ -37,6 +31,8 @@ type PageProps = Omit<AppShellProps, "current"> & {
 };
 
 export type MembersPageProps = PageProps & {
+  /** Id of the signed-in user, so their own row can carry the "You" badge. */
+  currentUserId?: string;
   members: MemberRow[];
   invitations: PendingInvitation[];
   membersTruncated?: boolean;
@@ -89,91 +85,67 @@ const capNoteStyle = css({
   fontSize: theme.font.size.sm,
 });
 
-const tableWrapperStyle = css({
-  overflow: "auto",
-  maxInlineSize: "100%",
-  maxBlockSize: "min(32rem, 70vh)",
-  containerType: "inline-size",
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
+// Members-only layers for the shared <Table> scaffold (ui/table.tsx),
+// passed as wrapperMix/tableMix below: the scaffold owns the scroll
+// region, hairlines, sticky headers, and stacked layout; these layers own
+// the wrapper's top margin, the column widths, and actions alignment, and
+// reset those widths when the columns stack.
+const membersTableWrapperStyle = css({
+  marginBlockStart: theme.spacing["3"],
 });
 
-const tableStyle = css({
-  inlineSize: "100%",
-  borderCollapse: "separate",
-  borderSpacing: 0,
-  "--label-2": '"Role"',
-  "--label-3": '"Actions"',
-  "& th, & td": {
-    paddingBlock: theme.spacing["3"],
-    paddingInline: theme.spacing["5"],
-    textAlign: "start",
-    verticalAlign: "middle",
-    borderBlockEnd: `${theme.border.width} solid ${theme.color["gray-200"]}`,
-  },
-  "& thead": {
-    position: "sticky",
-    insetBlockStart: 0,
-    zIndex: 1,
-    background: theme.color["gray-100"],
-    fontSize: theme.font.size.sm,
-    fontWeight: theme.font.weight.semibold,
-  },
-  "& tbody th": {
-    position: "sticky",
-    insetInlineStart: 0,
-    zIndex: 1,
-    background: theme.color.white,
-  },
-  "& th:first-child": { inlineSize: "60%" },
+const membersColumnsStyle = css({
+  "& th:first-child": { inlineSize: "62%" },
+  "& th:nth-child(2)": { inlineSize: "28%" },
   "& th:last-child, & td:last-child": {
-    inlineSize: "4.5rem",
+    inlineSize: "10%",
     textAlign: "end",
     whiteSpace: "nowrap",
   },
-  "& tbody tr:last-child th, & tbody tr:last-child td": {
-    borderBlockEnd: 0,
-  },
   "@container (width < 600px)": {
-    "&, & thead, & tbody, & tr, & th, & td": { display: "block" },
-    "& thead": { display: "none" },
-    "& tr": {
-      marginBlockEnd: theme.spacing["3"],
-      borderBlockEnd: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-    },
-    "& tbody th": {
-      position: "sticky",
-      insetBlockStart: 0,
-      zIndex: 2,
-      background: theme.color["gray-100"],
-    },
-    "& th:first-child": { inlineSize: "auto" },
-    "& th:last-child, & td:last-child": {
+    "& th:first-child, & th:nth-child(2), & th:last-child, & td:last-child": {
       inlineSize: "auto",
+    },
+    "& th:last-child, & td:last-child": {
       textAlign: "start",
       whiteSpace: "normal",
     },
-    "& td:nth-child(2)::before": { content: "var(--label-2) ': '" },
-    "& td:nth-child(3)::before": { content: "var(--label-3) ': '" },
-    "& th, & td": { whiteSpace: "normal" },
   },
 });
 
+const nameLineStyle = css({
+  display: "flex",
+  alignItems: "center",
+  gap: theme.spacing["2"],
+  minInlineSize: 0,
+});
+
 const nameStyle = css({
-  display: "block",
   fontWeight: theme.font.weight.semibold,
+  minInlineSize: 0,
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
+});
+
+const youBadgeStyle = css({
+  display: "inline-flex",
+  flex: "none",
+  alignItems: "center",
+  paddingBlock: "1px",
+  paddingInline: theme.spacing["1.5"],
+  borderRadius: theme.radius.sm,
+  background: `color-mix(in oklab, ${theme.color["blue-600"]} 12%, ${theme.color.white})`,
+  color: theme.color["blue-600"],
+  fontSize: theme.font.size.xs,
+  fontWeight: theme.font.weight.semibold,
 });
 
 const emailStyle = css({
   display: "block",
   fontSize: theme.font.size.sm,
   color: theme.color["gray-600"],
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
+  overflowWrap: "anywhere",
 });
 
 const roleBadgeStyle = css({
@@ -181,7 +153,9 @@ const roleBadgeStyle = css({
   paddingBlock: theme.spacing["0.5"],
   paddingInline: theme.spacing["2"],
   borderRadius: theme.radius.sm,
-  background: theme.color["gray-100"],
+  background: theme.color.white,
+  border: `${theme.border.width} solid ${theme.color["gray-200"]}`,
+  color: theme.color["gray-900"],
   fontSize: theme.font.size.xs,
   fontWeight: theme.font.weight.semibold,
 });
@@ -194,9 +168,66 @@ const emptyStateStyle = css({
   gap: theme.spacing["2"],
   paddingBlock: theme.spacing["8"],
   paddingInline: theme.spacing["5"],
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
-  borderRadius: theme.radius.md,
   textAlign: "center",
+});
+
+// Pending invitations are a hairline-divided list, like the table rows
+// above, not boxed cards.
+const invitationListStyle = css({
+  margin: 0,
+  padding: 0,
+  listStyle: "none",
+});
+
+const invitationItemStyle = css({
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "space-between",
+  // 16px row gap; the spacing scale has no 4 step.
+  gap: "1rem",
+  paddingBlock: theme.spacing["3"],
+  borderBlockEnd: `${theme.border.width} solid ${theme.color["gray-200"]}`,
+  "&:last-child": { borderBlockEnd: 0 },
+});
+
+const invitationTextStyle = css({
+  display: "flex",
+  flexDirection: "column",
+  gap: theme.spacing["0.5"],
+  minInlineSize: 0,
+});
+
+const invitationEmailStyle = css({
+  fontWeight: theme.font.weight.semibold,
+  overflowWrap: "anywhere",
+});
+
+const invitationMetaStyle = css({
+  color: theme.color["gray-600"],
+  fontSize: theme.font.size.sm,
+});
+
+// Quiet underlined cancel, red on hover. The padding/min size keep a
+// comfortable pointer target even though no box is drawn around the label.
+const cancelInvitationStyle = css({
+  flex: "none",
+  minBlockSize: theme.control["12"],
+  paddingBlock: theme.spacing["2"],
+  paddingInline: theme.spacing["2"],
+  font: "inherit",
+  fontSize: theme.font.size.sm,
+  color: theme.color["gray-600"],
+  background: "transparent",
+  border: 0,
+  borderRadius: theme.radius.sm,
+  textDecoration: "underline",
+  textUnderlineOffset: theme.font.underlineOffset,
+  whiteSpace: "nowrap",
+  cursor: "pointer",
+  "&:hover": {
+    color: theme.color["red-600"],
+  },
 });
 
 export function MembersPage(handle: Handle<MembersPageProps>) {
@@ -260,87 +291,85 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
               />
             ) : null}
           </div>
-          <div
-            role="region"
-            aria-labelledby="members-table-caption"
-            tabIndex={0}
-            mix={[tableWrapperStyle, focusRingStyle]}
+          <Table
+            caption="Members and their organization roles"
+            wrapperMix={membersTableWrapperStyle}
+            tableMix={membersColumnsStyle}
           >
-            <table mix={tableStyle}>
-              <caption id="members-table-caption" mix={visuallyHiddenStyle}>
-                Members and their organization roles
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Member</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">
-                    <span mix={visuallyHiddenStyle}>Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {props.members.map((member) => {
-                  let canManageMember =
-                    props.canManage && canManageRole(props.role, member.role);
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Role</th>
+                <th scope="col">
+                  <span mix={visuallyHiddenStyle}>Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {props.members.map((member) => {
+                let canManageMember =
+                  props.canManage && canManageRole(props.role, member.role);
 
-                  return (
-                    <tr key={member.id}>
-                      <th scope="row">
-                        <span mix={identityStyle}>
-                          <Avatar name={member.name} size="sm" />
-                          <span mix={identityTextStyle}>
+                return (
+                  <tr key={member.id}>
+                    <th scope="row">
+                      <span mix={identityStyle}>
+                        <Avatar name={member.name} size="sm" />
+                        <span mix={identityTextStyle}>
+                          <span mix={nameLineStyle}>
                             <strong mix={nameStyle} title={member.name}>
                               {member.name}
                             </strong>
-                            <span mix={emailStyle} title={member.email}>
-                              {member.email}
-                            </span>
+                            {props.currentUserId != null &&
+                            member.id === props.currentUserId ? (
+                              <span mix={youBadgeStyle}>You</span>
+                            ) : null}
+                          </span>
+                          <span mix={emailStyle} title={member.email}>
+                            {member.email}
                           </span>
                         </span>
-                      </th>
-                      <td>
-                        <span mix={roleBadgeStyle}>
-                          {roleLabel(member.role)}
-                        </span>
-                      </td>
-                      <td>
-                        {canManageMember ? (
-                          <MemberActions
-                            memberId={member.id}
-                            memberName={member.name}
-                            role={member.role}
-                            roleLabel={roleLabel(member.role)}
-                            csrfToken={props.csrfToken}
-                            roleAction={routes.app.settings.members.memberRole.href(
-                              {
-                                organizationId: props.organization.id,
-                                userId: member.id,
-                              },
-                            )}
-                            removeAction={routes.app.settings.members.memberRemove.href(
-                              {
-                                organizationId: props.organization.id,
-                                userId: member.id,
-                              },
-                            )}
-                            canAssignOwner={props.canAssignOwner}
-                          />
-                        ) : (
-                          <>
-                            <span mix={visuallyHiddenStyle}>
-                              No actions available for {member.name}
-                            </span>
-                            <span aria-hidden="true">—</span>
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                    </th>
+                    <td data-label="Role">
+                      <span mix={roleBadgeStyle}>{roleLabel(member.role)}</span>
+                    </td>
+                    <td data-label="Actions">
+                      {canManageMember ? (
+                        <MemberActions
+                          memberId={member.id}
+                          memberName={member.name}
+                          role={member.role}
+                          roleLabel={roleLabel(member.role)}
+                          csrfToken={props.csrfToken}
+                          roleAction={routes.app.settings.members.memberRole.href(
+                            {
+                              organizationId: props.organization.id,
+                              userId: member.id,
+                            },
+                          )}
+                          removeAction={routes.app.settings.members.memberRemove.href(
+                            {
+                              organizationId: props.organization.id,
+                              userId: member.id,
+                            },
+                          )}
+                          canAssignOwner={props.canAssignOwner}
+                        />
+                      ) : (
+                        <>
+                          <span mix={visuallyHiddenStyle}>
+                            No actions available for {member.name}
+                          </span>
+                          <span aria-hidden="true">—</span>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
           {props.membersTruncated ? (
             <p mix={capNoteStyle}>
               Only the first {props.members.length} members (oldest first) are
@@ -351,6 +380,9 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
 
         <section mix={sectionStyle}>
           <h2 mix={sectionHeadingStyle}>Pending invitations</h2>
+          <p mix={textStyle}>
+            Invitations you've sent that haven't been accepted yet.
+          </p>
           {props.invitationsTruncated ? (
             <p mix={capNoteStyle}>
               Only the {props.invitations.length} most recent pending
@@ -358,16 +390,15 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
             </p>
           ) : null}
           {props.invitations.length > 0 ? (
-            <ul mix={listStyle}>
+            <ul mix={invitationListStyle}>
               {props.invitations.map((invitation) => (
-                <li key={invitation.id} mix={listItemStyle}>
-                  <span>
-                    <strong>{invitation.email}</strong>
-                    <br />
-                    <small>
+                <li key={invitation.id} mix={invitationItemStyle}>
+                  <span mix={invitationTextStyle}>
+                    <span mix={invitationEmailStyle}>{invitation.email}</span>
+                    <span mix={invitationMetaStyle}>
                       {roleLabel(invitation.role)} · Expires{" "}
                       {formatDate(invitation.expires_at)}
-                    </small>
+                    </span>
                   </span>
                   {props.canInvite ? (
                     <form
@@ -387,7 +418,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                       />
                       <button
                         type="submit"
-                        mix={button({ variant: "secondary", size: "sm" })}
+                        mix={[cancelInvitationStyle, focusRingStyle]}
                       >
                         Cancel invitation
                       </button>

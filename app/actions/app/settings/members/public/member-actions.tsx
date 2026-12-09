@@ -25,18 +25,19 @@ const triggerStyle = css({
   display: "inline-flex",
   alignItems: "center",
   justifyContent: "center",
-  inlineSize: "2.25rem",
-  blockSize: "2.25rem",
+  inlineSize: "2rem",
+  blockSize: "2rem",
   padding: 0,
   color: theme.color["gray-600"],
   background: "transparent",
   border: 0,
-  borderRadius: theme.radius.md,
+  borderRadius: theme.radius.sm,
   font: "inherit",
   fontSize: theme.font.size.lg,
   lineHeight: theme.font.lineHeight.tight,
   cursor: "pointer",
   "&:hover, &[aria-expanded='true']": {
+    color: theme.color["gray-900"],
     background: controlBgHover,
   },
   [media.pointerCoarse]: {
@@ -70,7 +71,17 @@ export const MemberActions = clientEntry(
               aria-label={`Manage ${props.memberName}`}
               mix={[Menu.trigger(), triggerStyle, focusRingStyle]}
             >
-              <span aria-hidden="true">···</span>
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <circle cx="12" cy="5" r="1.6" />
+                <circle cx="12" cy="12" r="1.6" />
+                <circle cx="12" cy="19" r="1.6" />
+              </svg>
             </button>
 
             <Menu.Portal>

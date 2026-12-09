@@ -3,30 +3,25 @@ import { css } from "remix/component";
 import type { Issue } from "remix/data-schema";
 
 import type { MemberRow } from "../../../../data/memberships.ts";
-import { canManageRole, roleLabel } from "../../../../data/rbac.ts";
+import { roleLabel } from "../../../../data/rbac.ts";
 import type { PendingInvitation } from "../../../../data/invitations.ts";
 import { routes } from "../../../../routes.ts";
 import { formatDate } from "../../../../utils/format-date.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
-import { Avatar } from "../../../../ui/avatar.tsx";
 import { button } from "../../../../ui/button.ts";
-import { Table } from "../../../../ui/table.tsx";
 import {
   focusRingStyle,
-  identityStyle,
-  identityTextStyle,
   linkStyle,
   sectionHeadingStyle,
   sectionStyle,
   textStyle,
   theme,
-  visuallyHiddenStyle,
 } from "../../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
+import { MembersTable } from "./members-table.tsx";
 import { InviteDrawer } from "./public/invite-drawer.tsx";
-import { MemberActions } from "./public/member-actions.tsx";
 
 type PageProps = Omit<AppShellProps, "current"> & {
   notice?: string;
@@ -73,81 +68,6 @@ const capNoteStyle = css({
   marginBlockStart: theme.spacing["3"],
   color: theme.color["gray-600"],
   fontSize: theme.font.size.sm,
-});
-
-// Members-only layers for the shared <Table> scaffold (ui/table.tsx),
-// passed as wrapperMix/tableMix below: the scaffold owns the scroll
-// region, hairlines, sticky headers, and stacked layout; these layers own
-// the wrapper's top margin, the column widths, and actions alignment, and
-// reset those widths when the columns stack.
-const membersTableWrapperStyle = css({
-  marginBlockStart: theme.spacing["3"],
-});
-
-const membersColumnsStyle = css({
-  "& th:first-child": { inlineSize: "62%" },
-  "& th:nth-child(2)": { inlineSize: "28%" },
-  "& th:last-child, & td:last-child": {
-    inlineSize: "10%",
-    textAlign: "end",
-    whiteSpace: "nowrap",
-  },
-  "@container (width < 600px)": {
-    "& th:first-child, & th:nth-child(2), & th:last-child, & td:last-child": {
-      inlineSize: "auto",
-    },
-    "& th:last-child, & td:last-child": {
-      textAlign: "start",
-      whiteSpace: "normal",
-    },
-  },
-});
-
-const nameLineStyle = css({
-  display: "flex",
-  alignItems: "center",
-  gap: theme.spacing["2"],
-  minInlineSize: 0,
-});
-
-const nameStyle = css({
-  fontWeight: theme.font.weight.semibold,
-  minInlineSize: 0,
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-});
-
-const youBadgeStyle = css({
-  display: "inline-flex",
-  flex: "none",
-  alignItems: "center",
-  paddingBlock: "1px",
-  paddingInline: theme.spacing["1.5"],
-  borderRadius: theme.radius.sm,
-  background: `color-mix(in oklab, ${theme.color["blue-600"]} 12%, ${theme.color.white})`,
-  color: theme.color["blue-600"],
-  fontSize: theme.font.size.xs,
-  fontWeight: theme.font.weight.semibold,
-});
-
-const emailStyle = css({
-  display: "block",
-  fontSize: theme.font.size.sm,
-  color: theme.color["gray-600"],
-  overflowWrap: "anywhere",
-});
-
-const roleBadgeStyle = css({
-  display: "inline-block",
-  paddingBlock: theme.spacing["0.5"],
-  paddingInline: theme.spacing["2"],
-  borderRadius: theme.radius.sm,
-  background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-200"]}`,
-  color: theme.color["gray-900"],
-  fontSize: theme.font.size.xs,
-  fontWeight: theme.font.weight.semibold,
 });
 
 const emptyStateStyle = css({
@@ -259,90 +179,16 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
               />
             ) : null}
           </div>
-          <Table
-            caption="Members and their organization roles"
-            wrapperMix={membersTableWrapperStyle}
-            tableMix={membersColumnsStyle}
-          >
-            <thead>
-              <tr>
-                <th scope="col">Member</th>
-                <th scope="col">Role</th>
-                <th scope="col">
-                  <span mix={visuallyHiddenStyle}>Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {props.members.map((member) => {
-                let canManageMember =
-                  props.canManage && canManageRole(props.role, member.role);
-
-                return (
-                  <tr key={member.id}>
-                    <th scope="row">
-                      <span mix={identityStyle}>
-                        <Avatar name={member.name} size="sm" />
-                        <span mix={identityTextStyle}>
-                          <span mix={nameLineStyle}>
-                            <strong mix={nameStyle} title={member.name}>
-                              {member.name}
-                            </strong>
-                            {member.id === props.currentUserId ? (
-                              <span mix={youBadgeStyle}>You</span>
-                            ) : null}
-                          </span>
-                          <span mix={emailStyle} title={member.email}>
-                            {member.email}
-                          </span>
-                        </span>
-                      </span>
-                    </th>
-                    <td data-label="Role">
-                      <span mix={roleBadgeStyle}>{roleLabel(member.role)}</span>
-                    </td>
-                    <td data-label="Actions">
-                      {canManageMember ? (
-                        <MemberActions
-                          memberId={member.id}
-                          memberName={member.name}
-                          role={member.role}
-                          roleLabel={roleLabel(member.role)}
-                          csrfToken={props.csrfToken}
-                          roleAction={routes.app.settings.members.memberRole.href(
-                            {
-                              organizationId: props.organization.id,
-                              userId: member.id,
-                            },
-                          )}
-                          removeAction={routes.app.settings.members.memberRemove.href(
-                            {
-                              organizationId: props.organization.id,
-                              userId: member.id,
-                            },
-                          )}
-                          canAssignOwner={props.canAssignOwner}
-                        />
-                      ) : (
-                        <>
-                          <span mix={visuallyHiddenStyle}>
-                            No actions available for {member.name}
-                          </span>
-                          <span aria-hidden="true">—</span>
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-          {props.membersTruncated ? (
-            <p mix={capNoteStyle}>
-              Only the first {props.members.length} members (oldest first) are
-              shown.
-            </p>
-          ) : null}
+          <MembersTable
+            members={props.members}
+            currentUserId={props.currentUserId}
+            role={props.role}
+            canManage={props.canManage}
+            canAssignOwner={props.canAssignOwner}
+            csrfToken={props.csrfToken}
+            organizationId={props.organization.id}
+            membersTruncated={props.membersTruncated}
+          />
         </section>
 
         <section mix={sectionStyle}>

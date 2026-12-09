@@ -11,13 +11,11 @@ import {
   focusRingStyle,
   linkStyle,
 } from "../../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../shell.tsx";
+import { AppShell, type AppPageProps } from "../shell.tsx";
 import { Notice } from "../../../ui/notice.tsx";
 import { PageHeader } from "../../../ui/page-header.tsx";
 
-export type DashboardPageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
+export type DashboardPageProps = AppPageProps;
 
 export function DashboardPage(handle: Handle<DashboardPageProps>) {
   return () => {

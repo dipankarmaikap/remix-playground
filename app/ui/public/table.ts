@@ -2,36 +2,16 @@ import { css } from "remix/component";
 
 import { theme } from "./theme.ts";
 
-// Shared table pattern for every data table in the app (members, clients,
-// and later tables): a keyboard-scrollable wrapper region around a semantic
-// table with hairline rows, sticky headers, and a stacked card layout when
-// the table's own inline size gets narrow.
+// Shared mixins behind every data table (members, clients, …). Server pages
+// normally use <Table> (../table.tsx), which composes these and wires the
+// caption/accessibility linkage; client entries compose them directly (and
+// apply visuallyHiddenStyle to their own <caption>).
 //
-// Server-rendered pages normally use the <Table> component in ../table.tsx,
-// which composes these mixins, applies visuallyHiddenStyle (./styles.ts) to
-// the <caption>, and wires the wrapper/caption accessibility linkage;
-// compose the mixins directly in client entries or custom layouts (and
-// apply visuallyHiddenStyle to your own <caption> there).
-//
-// The mixins are deliberately structural and presentation-only. Server
-// pages normally declare columns through the <Table> component
-// (../table.tsx), which owns the rest of the per-table wiring:
-// - Column widths ride on <col> elements, so they apply only in the real
-//   table layout and never need a stacked-layout reset.
-// - Alignment is data-align="start|center|end" on header/body/footer
-//   cells; the stacked rules below reset it to "start" (a page-local mix
-//   on a cell needs no reset of its own — descendant rules here outrank a
-//   single-class mix on the cell when the layout stacks).
-// - Stacked cell labels: the component puts data-label on each <td> from
-//   the column's label (or its string header), and the stacked layout
-//   prefixes it ("Role: …") with no per-table CSS.
-// - Row cell content (avatar/name/badge/action recipes) stays page-local
-//   in each column's cell renderer — see the members page for an example.
-//
-// Sticky surfaces paint the page ground (gray-100, the shell background):
-// a sticky header, row header, or footer must cover whatever scrolls
-// beneath it, and gray-100 is what the table sits on. A table later placed
-// on a white surface should override those backgrounds locally.
+// Column widths ride on <col> and alignment on data-align, so neither needs
+// a stacked-layout reset of its own (the stacked rules below reset
+// data-align — descendant rules outrank a single-class mix on the cell).
+// Sticky surfaces paint the page ground (gray-100): a table placed on a
+// different surface must override those backgrounds locally.
 
 export const tableWrapperStyle = css({
   overflow: "auto",

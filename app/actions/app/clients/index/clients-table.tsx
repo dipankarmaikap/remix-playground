@@ -20,9 +20,6 @@ export interface ClientsTableProps {
   clientsTruncated?: boolean;
 }
 
-// Clients-only layers for the shared <Table> scaffold (ui/table.tsx), like
-// the members table: the scaffold owns widths/alignment/stacked labels;
-// this component owns the wrapper margin and its cell content.
 const clientsTableWrapperStyle = css({
   marginBlockStart: theme.spacing["3"],
 });
@@ -48,12 +45,6 @@ const clientActionsStyle = css({
   gap: theme.spacing["2"],
 });
 
-/**
- * The clients data table: column definitions plus the shared <Table>
- * scaffold, including the truncation note shown under the table. The page
- * owns the section heading and the empty state shown when there are no
- * clients at all.
- */
 export function ClientsTable(handle: Handle<ClientsTableProps>) {
   return () => {
     let props = handle.props;

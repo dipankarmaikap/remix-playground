@@ -29,8 +29,6 @@ const switcherStyle = css({
   [media.maxSm]: { maxInlineSize: "14rem" },
 });
 
-// The sidebar is narrow, so the active name truncates in the trigger instead of
-// widening the column. The full names stay readable in the popover.
 const nameStyle = css({
   minInlineSize: 0,
   overflow: "hidden",
@@ -38,8 +36,6 @@ const nameStyle = css({
   whiteSpace: "nowrap",
 });
 
-// Menu items stack the role under the name, beside the initials tile; the
-// trailing-check item variant keeps the selected ✓ at the row's end.
 const menuTextStyle = css({
   display: "flex",
   flex: "1 1 auto",
@@ -61,10 +57,8 @@ const dividerStyle = css({
   marginInline: theme.spacing["2"],
 });
 
-// The create action sits outside the listbox so it is announced as a button
-// that opens a dialog, not as a selectable organization. Its layout mirrors
-// the option rows: same tile size and gap, so "New organization" aligns with
-// the organization names above it.
+// Outside the listbox so it is announced as a dialog-opening button, not a
+// selectable organization.
 const createActionStyle = css({
   display: "flex",
   alignItems: "center",
@@ -86,8 +80,6 @@ const createActionStyle = css({
   },
 });
 
-// Transparent counterpart to the organization avatar tiles: same circle,
-// no fill, just the plus mark in the accent color.
 const createTileStyle = css({
   flex: "none",
   display: "inline-flex",
@@ -99,9 +91,7 @@ const createTileStyle = css({
   color: theme.color["blue-600"],
 });
 
-// Each option is a real submit button for its organization, so choosing one
-// posts the switch form immediately. The active organization is selected but
-// inert, which prevents a redundant switch to the current workspace.
+// The active organization stays inert, preventing a redundant switch.
 export const OrganizationSwitcher = clientEntry(
   import.meta.url,
   function OrganizationSwitcher(handle: Handle<OrganizationSwitcherProps>) {

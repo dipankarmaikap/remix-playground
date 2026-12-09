@@ -11,14 +11,10 @@ import {
   sectionStyle,
   theme,
 } from "../../../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../shell.tsx";
 import { ClientsTable } from "./clients-table.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type ClientsPageProps = PageProps & {
+export type ClientsPageProps = AppPageProps & {
   clients: Client[];
   clientsTruncated?: boolean;
 };

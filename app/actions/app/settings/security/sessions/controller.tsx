@@ -1,5 +1,3 @@
-import type { RemixNode } from "remix/component";
-import type { Database } from "remix/data-table";
 import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
@@ -20,14 +18,9 @@ import {
 import { routes } from "../../../../../routes.ts";
 import { NO_STORE } from "../../../../../utils/response-headers.ts";
 import { readNotice } from "../../../../read-notice.ts";
+import type { RenderContext } from "../../../render-context.ts";
 import { shellProps } from "../../../shell.tsx";
 import { SecuritySettingsPage } from "./page.tsx";
-
-interface RenderContext {
-  db: Database;
-  session: Session;
-  render: (node: RemixNode, init?: ResponseInit) => Response;
-}
 
 function sessionsHref(organizationId: string) {
   return routes.app.settings.security.sessions.index.href({ organizationId });

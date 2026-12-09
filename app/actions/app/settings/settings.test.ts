@@ -234,7 +234,6 @@ describe("settings routes", () => {
       routes.app.dashboard.index.href({ organizationId }),
     );
 
-    // Org name unchanged by unauthorized attempts.
     let orgPage = await get(
       router,
       routes.app.settings.organization.profile.index.href({ organizationId }),
@@ -282,7 +281,6 @@ describe("settings routes", () => {
       }),
     );
 
-    // Make org A active for owner A.
     let switchForm = await loadForm(
       router,
       routes.app.dashboard.index.href({
@@ -298,7 +296,6 @@ describe("settings routes", () => {
     );
     let cookie = readCookie(switched);
 
-    // POST org settings update under org B's URL while active org is A.
     let form = await loadForm(
       router,
       routes.app.settings.organization.profile.index.href({
@@ -322,7 +319,6 @@ describe("settings routes", () => {
       }),
     );
 
-    // Active org remains A.
     let nextCookie = readCookie(response);
     let appIndex = await get(router, routes.app.index.href(), nextCookie);
     assert.equal(appIndex.status, 303);
@@ -333,7 +329,6 @@ describe("settings routes", () => {
       }),
     );
 
-    // Org B was renamed; org A was not.
     let orgBPage = await get(
       router,
       routes.app.settings.organization.profile.index.href({

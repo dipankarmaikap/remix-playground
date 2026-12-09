@@ -4,15 +4,11 @@ import { css } from "remix/component";
 import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { textStyle, theme } from "../../../../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../../shell.tsx";
 import { SettingsNav } from "../../settings-nav.tsx";
 import { OrganizationLayout } from "../layout.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type OrganizationPreferencesPageProps = PageProps;
+export type OrganizationPreferencesPageProps = AppPageProps;
 
 const headingStyle = css({
   margin: 0,

@@ -16,9 +16,7 @@ import { MemberActions } from "./public/member-actions.tsx";
 
 export interface MembersTableProps {
   members: MemberRow[];
-  /** Id of the signed-in user, so their own row can carry the "You" badge. */
   currentUserId: string;
-  /** Signed-in user's organization role, for manage checks. */
   role: string;
   canManage: boolean;
   canAssignOwner: boolean;
@@ -27,12 +25,8 @@ export interface MembersTableProps {
   membersTruncated?: boolean;
 }
 
-// Members-only layers for the shared <Table> scaffold (ui/table.tsx): the
-// scaffold owns the scroll region, hairlines, sticky headers, column
-// widths (<col>), alignment, stacked labels, and stacked layout. This
-// component owns the wrapper margin, the actions column's nowrap (the
-// shared stacked rules reset nowrap/alignment when columns stack, so no
-// reset is needed here), and the cell content recipes below.
+// Page-local layers over the shared <Table> scaffold. The actions column
+// keeps nowrap: the shared stacked rules already reset it when stacked.
 const membersTableWrapperStyle = css({
   marginBlockStart: theme.spacing["3"],
 });
@@ -95,11 +89,6 @@ const capNoteStyle = css({
   fontSize: theme.font.size.sm,
 });
 
-/**
- * The members data table: column definitions plus the shared <Table>
- * scaffold, including the truncation note shown under the table. The page
- * owns the section heading/intro and invite affordance around it.
- */
 export function MembersTable(handle: Handle<MembersTableProps>) {
   return () => {
     let props = handle.props;

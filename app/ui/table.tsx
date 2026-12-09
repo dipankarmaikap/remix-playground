@@ -5,96 +5,47 @@ import { focusRingStyle, visuallyHiddenStyle } from "./styles.ts";
 
 export { tableStyle, tableWrapperStyle } from "./public/table.ts";
 
-/**
- * One column of a <Table>: header, stacked-layout label, width, and
- * alignment live together here so a page declares each column once instead
- * of repeating it as a <th>, a data-label on every <td>, and :nth-child
- * width CSS.
- */
+// One column definition replaces repeating a <th>, a data-label on every
+// <td>, and :nth-child width CSS per page. String headers double as the
+// stacked-layout label unless `label` overrides them; omit `label` for
+// row-header columns. `width` rides on <col> (ignored when stacked), and
+// declaring any `footer` renders a sticky <tfoot>.
 export interface TableColumn<Row> {
-  /** Stable key for the column within the table. */
   id: string;
-  /**
-   * Header cell content: a string, or a node for headers that need markup
-   * (e.g. a visually hidden "Actions"). String headers double as the
-   * stacked-layout label unless `label` overrides them.
-   */
   header: RemixNode;
-  /**
-   * Label prefixed to this column's cells in the stacked layout
-   * ("Role: Owner"). Defaults to `header` when it is a string. Omit for
-   * row-header columns (their cell is the card title) and for cells whose
-   * content needs no label.
-   */
   label?: string;
-  /** Render body cells as <th scope="row"> instead of <td>. */
   rowHeader?: boolean;
-  /**
-   * Column width as an inline size (e.g. "62%"), applied via <col> so it
-   * only affects the real table layout — the stacked layout ignores it.
-   */
   width?: string;
-  /** Text alignment of the header, body, and footer cells. */
   align?: "start" | "center" | "end";
-  /** Render this column's body cell for a row. */
   cell: (row: Row) => RemixNode;
-  /**
-   * Footer cell content. When any column declares one, the table renders
-   * a sticky <tfoot> row with a cell (possibly empty) per column.
-   */
   footer?: RemixNode;
   /** Page-local css() layer composed onto this column's header and cells. */
   mix?: MixInput;
 }
 
 export interface TableProps<Row> {
-  /** Accessible name for the table, rendered as a <caption> (visually
-   * hidden unless `showCaption`) and used to label the scroll wrapper. */
+  /** Accessible name, rendered as a (visually hidden) <caption>. */
   caption: string;
-  /** Render the caption visibly instead of visually hidden. */
   showCaption?: boolean;
-  /** Column definitions, in display order. */
   columns: readonly TableColumn<Row>[];
-  /** Rows to render, one <tr> per row. */
   rows: readonly Row[];
-  /** Stable key per row; falls back to the row index when omitted. */
+  /** Falls back to the row index when omitted. */
   rowId?: (row: Row) => string;
-  /**
-   * Rendered in a single spanning cell when `rows` is empty, instead of
-   * body rows. Without it, an empty table shows only its header.
-   */
+  /** Single spanning cell shown when `rows` is empty. */
   empty?: RemixNode;
-  /** Scroll wrapper max block size, overriding the shared default
-   * (min(32rem, 70vh)) — e.g. "none" for a table that grows with the page. */
+  /** Overrides the shared default (`min(32rem, 70vh)`); e.g. "none" lets
+   * the table grow with the page. */
   maxBlockSize?: string;
-  /** Page-local css() layer for the scroll wrapper (e.g. its top margin),
-   * composed after the shared wrapper style. */
+  /** Page-local css() layers composed after the shared styles. Prefer
+   * column width/align/mix over :nth-child rules. */
   wrapperMix?: MixInput;
-  /** Page-local css() layer for the <table>, composed after the shared
-   * table style. Prefer column width/align/mix over :nth-child rules. */
   tableMix?: MixInput;
 }
 
-/**
- * Shared data-table scaffold for server-rendered pages: the
- * keyboard-scrollable region wrapper and semantic table from
- * ./public/table.ts, with the wrapper's aria-labelledby wired to the
- * caption id (the one piece of cross-element coordination a table has,
- * linked via handle.id the way Drawer links its title/description ids).
- *
- * This is a TanStack-lite shape adapted to server rendering: pages pass
- * column definitions plus rows, and the component owns <thead>/<tbody>/
- * <tfoot> emission, scope/data-align/data-label wiring, <col> widths, and
- * the empty state. There is deliberately no Table.Context like
- * Drawer/Menu have: those coordinate open/close/focus state across parts,
- * and a table carries no such state. If sorting or selection ever needs
- * cross-part state, that is the point to add a Context.
- *
- * Column cell renderers are functions, so this component is for
- * server-rendered pages only (function props cannot cross into a client
- * entry). Client entries that need a table can skip this component and
- * compose tableWrapperStyle/tableStyle from ./public/table.ts directly.
- */
+// Server-rendered pages only: cell renderers are functions and cannot cross
+// into a client entry (compose the mixins from ./public/table.ts there
+// instead). No Table.Context — unlike Drawer/Menu, a table carries no
+// cross-part state; add one only if sorting/selection ever needs it.
 export function Table<Row>(handle: Handle<TableProps<Row>>) {
   let captionId = `${handle.id}-caption`;
 

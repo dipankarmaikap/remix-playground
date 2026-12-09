@@ -58,20 +58,13 @@ interface SessionAuth {
 }
 
 export interface CreateAppRouterOptions {
-  /** Rate-limit configuration for /login and /register. */
   rateLimit?: RateLimiterOptions;
   sessionCookie?: Cookie;
   sessionStorage?: SessionStorage;
-  /** Activity tracking for authenticated sessions; TTL defaults to the store's. */
   sessionActivity?: SessionActivityOptions;
-  /** Client-facing origin for the CSRF origin check; defaults to PUBLIC_ORIGIN. */
   csrfOrigin?: string;
-  /** Database placed on request context; defaults to the application connection. */
   database?: Database;
-  /**
-   * Allow the browser HMR event stream in the CSP. Defaults to
-   * `REMIX_NODE_HMR=1`, which `npm run hmr` sets in the app process.
-   */
+  /** Allow the HMR event stream in the CSP; defaults to `REMIX_NODE_HMR=1`. */
   hmr?: boolean;
 }
 
@@ -131,14 +124,11 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
           }),
         ],
       }),
-      // Keep last_seen_at / IP / user agent fresh for authenticated sessions.
-      // The TTL matches the store so cookie and row expire together.
+      // TTL matches the store so cookie and row expire together.
       trackSessionActivity(database, {
         ttlMs: SESSION_TTL_MS,
         ...options.sessionActivity,
       }),
-      // Browsers used with this app always send Origin/Referer on POSTs. Tests
-      // add an explicit Origin header for unsafe requests.
       csrfForUnsafeRequests({ origin: csrfOrigin }),
       asyncContext(),
       csp({

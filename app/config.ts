@@ -13,11 +13,8 @@ export interface AppConfig {
   publicOrigin?: string;
   /** HTTP port for the app (or the HMR proxy when running `npm run hmr`). */
   port: number;
-  /** Port the app prints when an HMR proxy forwards to it. */
   hmrProxyPort: number | null;
-  /** Port used by the HMR event channel. */
   hmrPort: number;
-  /** Port used by the app process behind the HMR proxy. */
   appPort: number;
 }
 

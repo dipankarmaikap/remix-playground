@@ -8,15 +8,11 @@ import { Notice } from "../../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { button } from "../../../../../ui/button.ts";
 import { theme } from "../../../../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../../shell.tsx";
 import { SettingsNav } from "../../settings-nav.tsx";
 import { SecurityLayout } from "../layout.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type SecuritySettingsPageProps = PageProps & {
+export type SecuritySettingsPageProps = AppPageProps & {
   sessions: SessionSummary[];
 };
 

@@ -18,17 +18,12 @@ import {
   textStyle,
   theme,
 } from "../../../../ui/styles.ts";
-import { AppShell, type AppShellProps } from "../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
 import { MembersTable } from "./members-table.tsx";
 import { InviteDrawer } from "./public/invite-drawer.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type MembersPageProps = PageProps & {
-  /** Id of the signed-in user, so their own row can carry the "You" badge. */
+export type MembersPageProps = AppPageProps & {
   currentUserId: string;
   members: MemberRow[];
   invitations: PendingInvitation[];

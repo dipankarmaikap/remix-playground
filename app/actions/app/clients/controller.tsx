@@ -1,11 +1,8 @@
-import type { RemixNode } from "remix/component";
-import type { Database } from "remix/data-table";
 import * as s from "remix/data-schema";
 import type { Issue } from "remix/data-schema";
 import { getCsrfToken } from "remix/middleware/csrf";
 import { redirect } from "remix/response/redirect";
 import { createController } from "remix/router";
-import type { Session } from "remix/session";
 
 import {
   createClient,
@@ -24,17 +21,12 @@ import { routes } from "../../../routes.ts";
 import { readText } from "../../../utils/form-data/read-text.ts";
 import { NO_STORE } from "../../../utils/response-headers.ts";
 import { readNotice } from "../../read-notice.ts";
+import type { RenderContext } from "../render-context.ts";
 import { shellProps } from "../shell.tsx";
 import { ClientEditPage } from "./edit/page.tsx";
 import { ClientsPage } from "./index/page.tsx";
 import { ClientNewPage } from "./new/page.tsx";
 import { clientForm } from "./schema.ts";
-
-interface RenderContext {
-  db: Database;
-  session: Session;
-  render: (node: RemixNode, init?: ResponseInit) => Response;
-}
 
 interface FormOptions {
   issues?: readonly Issue[];

@@ -701,7 +701,6 @@ describe("organization routes", () => {
       assert.equal(remove.status, 403, `member remove csrf ${badToken}`);
     }
 
-    // Target was not changed by rejected requests.
     assert.equal(
       (await findMembership(router.database, target.userId, organizationId))
         ?.role,

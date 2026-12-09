@@ -17,7 +17,6 @@ export type SidebarCurrent = "dashboard" | "clients" | "settings";
 export interface SidebarProps {
   csrfToken: string;
   current: SidebarCurrent;
-  /** Present when the create-organization drawer should render open. */
   createOrganizationDrawer?: CreateOrganizationDrawerState;
   organization: Organization;
   organizations: UserOrganization[];

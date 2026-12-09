@@ -9,16 +9,12 @@ import { PageHeader } from "../../../../../ui/page-header.tsx";
 import { theme } from "../../../../../ui/styles.ts";
 import { button } from "../../../../../ui/button.ts";
 import { FocusError } from "../../../../public/focus-error.tsx";
-import { AppShell, type AppShellProps } from "../../../shell.tsx";
+import { AppShell, type AppPageProps } from "../../../shell.tsx";
 import { NameField } from "../../name-field.tsx";
 import { SettingsNav } from "../../settings-nav.tsx";
 import { OrganizationLayout } from "../layout.tsx";
 
-type PageProps = Omit<AppShellProps, "current"> & {
-  notice?: string;
-};
-
-export type OrganizationSettingsPageProps = PageProps & {
+export type OrganizationSettingsPageProps = AppPageProps & {
   values?: { name: string };
   issues?: readonly Issue[];
   formError?: string;

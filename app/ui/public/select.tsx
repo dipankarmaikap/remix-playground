@@ -8,40 +8,14 @@ import {
 } from "remix/component";
 
 import { createId } from "./id.ts";
+import type { MenuContextProps, MenuContextValue } from "./menu.tsx";
 import { controlBgHover } from "./styles.ts";
 import { media, theme } from "./theme.ts";
 
-// Select follows the same primitive shape as Menu: a context provider plus
-// trigger/popover/list/item mixins. The feature component that renders the
-// parts must be the clientEntry boundary (see OrganizationSwitcher,
-// EditRoleDrawer, and InviteDrawer), because mixins do not survive serialized
-// client-entry props.
-
-export interface SelectContextProps {
-  id?: string;
-  triggerId?: string;
-  children?: RemixNode;
-}
-
-export interface SelectContextValue {
-  readonly id: string;
-  readonly triggerId: string;
-  trigger?: HTMLButtonElement;
-  popover?: HTMLElement;
-  open: boolean;
-  enterOnOpen: boolean;
-  readonly items: Set<HTMLElement>;
-  registerTrigger(node: HTMLButtonElement): void;
-  unregisterTrigger(node: HTMLButtonElement): void;
-  registerPopover(node: HTMLElement): void;
-  unregisterPopover(node: HTMLElement): void;
-  registerItem(node: HTMLElement): void;
-  unregisterItem(node: HTMLElement): void;
-  setOpen(open: boolean): void;
-  close(): void;
-  firstItem(): HTMLElement | undefined;
-  orderedItems(): HTMLElement[];
-}
+// Select follows the same primitive shape as Menu (see ./menu.tsx for the
+// clientEntry-boundary rule) and shares its context model types.
+export type SelectContextProps = MenuContextProps;
+export type SelectContextValue = MenuContextValue;
 
 // Same popover mechanics as Menu. Options may be longer than the trigger, so
 // the panel is content-sized: it never shrinks below the trigger, grows past it

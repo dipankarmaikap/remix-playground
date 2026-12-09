@@ -12,9 +12,7 @@ import { createId } from "./id.ts";
 import { controlBgHover, focusRingStyle } from "./styles.ts";
 import { media, theme } from "./theme.ts";
 
-// Parts are mixins, so the feature component that renders them must be the
-// clientEntry boundary (see InviteDrawer/MemberActions). This keeps behavior
-// out of serialized client-entry props, where only css() mixins survive.
+// Mixins must render inside a clientEntry boundary — see ./menu.tsx.
 
 interface DrawerContextProps {
   id?: string;

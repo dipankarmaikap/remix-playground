@@ -5,16 +5,15 @@ import { routes } from "../../../../routes.ts";
 import { FormError } from "../../../../ui/public/form-error.tsx";
 import { Notice } from "../../../../ui/notice.tsx";
 import {
-  buttonStyle,
   detailRowStyle,
   detailsStyle,
   detailTermStyle,
   detailValueStyle,
-  focusRingStyle,
   formStyle,
   sectionHeadingStyle,
   sectionStyle,
 } from "../../../../ui/styles.ts";
+import { button } from "../../../../ui/button.ts";
 import { FocusError } from "../../../public/focus-error.tsx";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
@@ -74,7 +73,7 @@ export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
               issue={nameIssue}
             />
             {props.issues?.length || props.formError ? <FocusError /> : null}
-            <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+            <button type="submit" mix={button()}>
               Save profile
             </button>
           </form>

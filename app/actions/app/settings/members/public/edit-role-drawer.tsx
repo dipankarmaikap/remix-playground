@@ -2,8 +2,8 @@ import type { Handle } from "remix/component";
 
 import { Drawer } from "../../../../../ui/public/drawer.tsx";
 import { Select } from "../../../../../ui/public/select.tsx";
+import { button } from "../../../../../ui/public/button.ts";
 import {
-  buttonStyle,
   fieldStyle,
   focusRingStyle,
   labelStyle,
@@ -122,7 +122,7 @@ export function EditRoleDrawer(handle: Handle<EditRoleDrawerProps>) {
                 >
                   Cancel
                 </button>
-                <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+                <button type="submit" mix={button()}>
                   Save role
                 </button>
               </Drawer.Footer>

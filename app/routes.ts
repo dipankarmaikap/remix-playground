@@ -1,4 +1,4 @@
-import { form, get, post, route } from "remix/routes";
+import { form, get, post, resources, route } from "remix/routes";
 
 export const routes = route({
   assets: get("/assets/*path"),
@@ -12,6 +12,10 @@ export const routes = route({
     dashboard: {
       index: get("/app/:organizationId/dashboard"),
     },
+    clients: resources("/app/:organizationId/clients", {
+      only: ["index", "new", "create", "edit", "update", "destroy"],
+      param: "clientId",
+    }),
     organizations: {
       index: get("/app/organizations"),
       new: form("/app/organizations/new"),

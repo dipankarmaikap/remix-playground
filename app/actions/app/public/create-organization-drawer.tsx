@@ -1,8 +1,8 @@
 import { on, type Handle } from "remix/component";
 
 import { Drawer } from "../../../ui/public/drawer.tsx";
+import { button } from "../../../ui/public/button.ts";
 import {
-  buttonStyle,
   fieldErrorStyle,
   fieldStyle,
   focusRingStyle,
@@ -104,7 +104,7 @@ export function CreateOrganizationDrawer(
                 >
                   Cancel
                 </button>
-                <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+                <button type="submit" mix={button()}>
                   Create organization
                 </button>
               </Drawer.Footer>

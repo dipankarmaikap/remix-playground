@@ -2,8 +2,8 @@ import { clientEntry, css, type Handle } from "remix/component";
 
 import { Drawer } from "../../../../../ui/public/drawer.tsx";
 import { Select } from "../../../../../ui/public/select.tsx";
+import { button } from "../../../../../ui/public/button.ts";
 import {
-  buttonStyle,
   fieldErrorStyle,
   fieldStyle,
   focusRingStyle,
@@ -82,10 +82,7 @@ export const InviteDrawer = clientEntry(
 
       return (
         <Drawer.Context id={drawerId} initiallyOpen={props.initiallyOpen}>
-          <button
-            type="button"
-            mix={[Drawer.trigger(), buttonStyle, focusRingStyle]}
-          >
+          <button type="button" mix={[Drawer.trigger(), button()]}>
             Invite member
           </button>
 
@@ -237,7 +234,7 @@ export const InviteDrawer = clientEntry(
                   >
                     Cancel
                   </button>
-                  <button type="submit" mix={[buttonStyle, focusRingStyle]}>
+                  <button type="submit" mix={button()}>
                     Create invitation
                   </button>
                 </Drawer.Footer>

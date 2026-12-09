@@ -231,7 +231,7 @@ export function ProfileSettingsPage(handle: Handle<ProfileSettingsPageProps>) {
 
               <p mix={accountLinkStyle}>
                 <a
-                  href={routes.app.settings.security.index.href({
+                  href={routes.app.settings.security.sessions.index.href({
                     organizationId,
                   })}
                   mix={[linkStyle, focusRingStyle]}

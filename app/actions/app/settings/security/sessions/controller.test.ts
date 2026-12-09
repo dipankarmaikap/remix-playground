@@ -11,17 +11,17 @@ import {
   signIn,
   signUp,
   type TestRouter,
-} from "../../../../../test/utils.ts";
-import { createOrganizationWithOwner } from "../../../../data/organizations.ts";
-import { listSessionsForUser } from "../../../../data/sessions.ts";
-import { sessions } from "../../../../data/tables.ts";
-import { routes } from "../../../../routes.ts";
-import { createHybridSessionStorage } from "../../../../session/storage.ts";
+} from "../../../../../../test/utils.ts";
+import { createOrganizationWithOwner } from "../../../../../data/organizations.ts";
+import { listSessionsForUser } from "../../../../../data/sessions.ts";
+import { sessions } from "../../../../../data/tables.ts";
+import { routes } from "../../../../../routes.ts";
+import { createHybridSessionStorage } from "../../../../../session/storage.ts";
 
 const password = "correct-horse-battery-staple";
 
 function securityHref(organizationId: string) {
-  return routes.app.settings.security.index.href({ organizationId });
+  return routes.app.settings.security.sessions.index.href({ organizationId });
 }
 
 function dashboardHref(organizationId: string) {
@@ -36,7 +36,9 @@ async function revokeOthers(
   let form = await loadForm(router, securityHref(organizationId), cookie);
   return post(
     router,
-    routes.app.settings.security.revokeOtherSessions.href({ organizationId }),
+    routes.app.settings.security.sessions.revokeOtherSessions.href({
+      organizationId,
+    }),
     { _csrf: form.token },
     form.cookie,
   );
@@ -136,7 +138,7 @@ describe("security settings", () => {
     );
     let response = await post(
       router,
-      routes.app.settings.security.revokeSession.href({
+      routes.app.settings.security.sessions.revokeSession.href({
         organizationId: account.organizationId,
         sessionId: target.id,
       }),
@@ -172,7 +174,7 @@ describe("security settings", () => {
     );
     let response = await post(
       router,
-      routes.app.settings.security.revokeSession.href({
+      routes.app.settings.security.sessions.revokeSession.href({
         organizationId: ada.organizationId,
         sessionId: graceRows[0].id,
       }),
@@ -205,7 +207,7 @@ describe("security settings", () => {
     );
     let response = await post(
       router,
-      routes.app.settings.security.revokeAllSessions.href({
+      routes.app.settings.security.sessions.revokeAllSessions.href({
         organizationId: account.organizationId,
       }),
       { _csrf: form.token },
@@ -236,7 +238,7 @@ describe("security settings", () => {
 
     let response = await post(
       router,
-      routes.app.settings.security.revokeOtherSessions.href({
+      routes.app.settings.security.sessions.revokeOtherSessions.href({
         organizationId: account.organizationId,
       }),
       {},
@@ -297,7 +299,7 @@ describe("security settings", () => {
 
     let response = await post(
       router,
-      routes.app.settings.security.revokeSession.href({
+      routes.app.settings.security.sessions.revokeSession.href({
         organizationId: account.organizationId,
         sessionId: current.id,
       }),
@@ -332,7 +334,7 @@ describe("security settings", () => {
 
     let response = await post(
       router,
-      routes.app.settings.security.revokeSession.href({
+      routes.app.settings.security.sessions.revokeSession.href({
         organizationId: account.organizationId,
         sessionId: "00000000-0000-4000-8000-000000000000",
       }),

@@ -11,16 +11,16 @@ import {
   deleteSessionForUser,
   listSessionsForUser,
   summarizeSession,
-} from "../../../../data/sessions.ts";
-import type { AuthIdentity } from "../../../../data/identity.ts";
+} from "../../../../../data/sessions.ts";
+import type { AuthIdentity } from "../../../../../data/identity.ts";
 import {
   requireAccount,
   requireOrganization,
-} from "../../../../middleware/authorization.ts";
-import { routes } from "../../../../routes.ts";
-import { NO_STORE } from "../../../../utils/response-headers.ts";
-import { readNotice } from "../../../read-notice.ts";
-import { shellProps } from "../../shell.tsx";
+} from "../../../../../middleware/authorization.ts";
+import { routes } from "../../../../../routes.ts";
+import { NO_STORE } from "../../../../../utils/response-headers.ts";
+import { readNotice } from "../../../../read-notice.ts";
+import { shellProps } from "../../../shell.tsx";
 import { SecuritySettingsPage } from "./page.tsx";
 
 interface RenderContext {
@@ -29,8 +29,8 @@ interface RenderContext {
   render: (node: RemixNode, init?: ResponseInit) => Response;
 }
 
-function securityHref(organizationId: string) {
-  return routes.app.settings.security.index.href({ organizationId });
+function sessionsHref(organizationId: string) {
+  return routes.app.settings.security.sessions.index.href({ organizationId });
 }
 
 function failWithNotice(
@@ -39,7 +39,7 @@ function failWithNotice(
   message: string,
 ) {
   session.flash("notice", message);
-  return redirect(securityHref(organizationId), {
+  return redirect(sessionsHref(organizationId), {
     status: 303,
     headers: NO_STORE,
   });
@@ -63,7 +63,7 @@ async function renderSecurity(
   );
 }
 
-export default createController(routes.app.settings.security, {
+export default createController(routes.app.settings.security.sessions, {
   middleware: [
     requireAccount("Sign in to view your settings."),
     requireOrganization("That organization isn't active."),

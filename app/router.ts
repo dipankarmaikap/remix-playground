@@ -22,7 +22,8 @@ import newOrganizationController from "./actions/app/organizations/new/controlle
 import membersController from "./actions/app/settings/members/controller.tsx";
 import organizationSettingsController from "./actions/app/settings/organization/controller.tsx";
 import profileController from "./actions/app/settings/profile/controller.tsx";
-import securityController from "./actions/app/settings/security/controller.tsx";
+import passwordController from "./actions/app/settings/security/password/controller.tsx";
+import securitySessionsController from "./actions/app/settings/security/sessions/controller.tsx";
 import invitationsController from "./actions/invitations/controller.tsx";
 import loginController from "./actions/login/controller.tsx";
 import { renderNotFound } from "./actions/not-found.tsx";
@@ -179,7 +180,8 @@ export function createAppRouter(options: CreateAppRouterOptions = {}) {
   router.map(routes.app.settings.profile, profileController);
   router.map(routes.app.settings.organization, organizationSettingsController);
   router.map(routes.app.settings.members, membersController);
-  router.map(routes.app.settings.security, securityController);
+  router.map(routes.app.settings.security.sessions, securitySessionsController);
+  router.map(routes.app.settings.security.password, passwordController);
   router.map(routes.login, loginController);
   router.map(routes.register, registerController);
   router.map(routes.invitations, invitationsController);

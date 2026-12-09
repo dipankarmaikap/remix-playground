@@ -39,16 +39,21 @@ export const routes = route({
         ),
       },
       security: {
-        index: get("/app/:organizationId/settings/security"),
-        revokeSession: post(
-          "/app/:organizationId/settings/security/sessions/:sessionId/revoke",
-        ),
-        revokeOtherSessions: post(
-          "/app/:organizationId/settings/security/sessions/revoke-others",
-        ),
-        revokeAllSessions: post(
-          "/app/:organizationId/settings/security/sessions/revoke-all",
-        ),
+        sessions: {
+          index: get("/app/:organizationId/settings/security/sessions"),
+          revokeSession: post(
+            "/app/:organizationId/settings/security/sessions/:sessionId/revoke",
+          ),
+          revokeOtherSessions: post(
+            "/app/:organizationId/settings/security/sessions/revoke-others",
+          ),
+          revokeAllSessions: post(
+            "/app/:organizationId/settings/security/sessions/revoke-all",
+          ),
+        },
+        password: {
+          index: get("/app/:organizationId/settings/security/password"),
+        },
       },
     },
   },

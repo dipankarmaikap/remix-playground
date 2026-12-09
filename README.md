@@ -24,10 +24,11 @@ dashboard, organization switching, member invitations, role management, and logo
 - `POST /app/:organizationId/settings/members/:userId/role` — change a member's role.
 - `POST /app/:organizationId/settings/members/:userId/remove` — remove a member.
 - `POST /app/:organizationId/settings/members/invitations/:invitationId/cancel` — cancel a pending invitation.
-- `GET /app/:organizationId/settings/security` — list active sessions with device, IP, and last activity.
+- `GET /app/:organizationId/settings/security/sessions` — list active sessions with device, IP, and last activity.
 - `POST /app/:organizationId/settings/security/sessions/:sessionId/revoke` — revoke one of the signed-in user's sessions.
 - `POST /app/:organizationId/settings/security/sessions/revoke-others` — sign out every other device.
 - `POST /app/:organizationId/settings/security/sessions/revoke-all` — sign out everywhere, including this browser.
+- `GET /app/:organizationId/settings/security/password` — password settings placeholder (not built yet).
 - `GET /invitations/:token` / `POST /invitations/:token/accept` — view and accept an invitation.
 - `POST /logout` — destroys the current session row and redirects home.
 - `GET /assets/*path` — serve allow-listed static assets.

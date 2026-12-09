@@ -43,7 +43,7 @@ describe("session security journey", () => {
     let organizationId = await signIn(pageA);
     await signIn(pageB);
 
-    let securityPath = routes.app.settings.security.index.href({
+    let securityPath = routes.app.settings.security.sessions.index.href({
       organizationId,
     });
     await pageA.goto(securityPath);

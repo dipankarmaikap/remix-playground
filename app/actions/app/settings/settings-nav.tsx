@@ -60,7 +60,9 @@ export function SettingsNav(handle: Handle<SettingsNavProps>) {
       {
         id: "security" as const,
         label: "Security",
-        href: routes.app.settings.security.index.href({ organizationId }),
+        href: routes.app.settings.security.sessions.index.href({
+          organizationId,
+        }),
         show: true,
       },
       {

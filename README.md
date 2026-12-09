@@ -13,8 +13,7 @@ dashboard, organization switching, member invitations, role management, and logo
 - `GET /register` / `POST /register` — create a local account.
 - `GET /app` — redirects to the active organization's dashboard.
 - `GET /app/:organizationId/dashboard` — protected dashboard for that organization.
-- `GET /app/organizations` — the user's organizations, with role and switching.
-- `GET /app/organizations/new` — the organizations page with the create-organization drawer open.
+- `GET /app/organizations/new` — the dashboard with the create-organization drawer open.
 - `POST /app/organizations/new` — create an organization and become its owner.
 - `POST /app/organizations/switch` — change the active organization in the session.
 - `GET /app/:organizationId/settings/profile` / `POST /app/:organizationId/settings/profile` — edit the account name.
@@ -39,7 +38,7 @@ dashboard, organization switching, member invitations, role management, and logo
 - `app/routes.ts` defines the shared route contract used by server and browser modules for type-safe hrefs.
 - `app/router.ts` wires routes to controllers and installs the standard Remix middleware and component renderer used by actions.
 - `app/actions/controller.tsx` owns the top-level route actions (home, logout, assets, health); `app/actions/login/` and `app/actions/register/` each hold a controller, page, and form schema, while `app/actions/invitations/` holds a controller and page. Colocated controller tests are router-level tests.
-- `app/actions/app/` owns the authenticated area and mirrors the nested `routes.app` map: `controller.tsx` redirects `/app`, while `dashboard/`, `organizations/` (with `new/`), and `settings/` (with `profile/`, `security/`, `organization/`, and `members/`) each colocate their controller, page, and schema. The members route also holds its invite drawer and its browser-safe row actions (`public/member-actions.tsx`). `app/actions/app/shell.tsx` renders the signed-in layout.
+- `app/actions/app/` owns the authenticated area and mirrors the nested `routes.app` map: `controller.tsx` redirects `/app`, while `dashboard/` and `settings/` (with `profile/`, `security/`, `organization/`, and `members/`) each colocate their controller, page, and schema, and `organizations/` holds only the index-redirect/switch controller plus `new/` (the create drawer, hosted on the dashboard). The members route also holds its invite drawer and its browser-safe row actions (`public/member-actions.tsx`). `app/actions/app/shell.tsx` renders the signed-in layout.
 - `app/actions/document.tsx`, `app/actions/shell.tsx`, and `app/actions/home/page.tsx` render the document wrapper, public/auth shell, and home page. `app/utils/response-headers.ts` holds the shared `no-store` header set.
 - `app/actions/public/` contains the browser runtime entry (`entry.ts`) and the interactive client entries: `PasswordField` (show/hide toggle), `FocusError` (focus after validation failures), and `FocusNotice` (focus the flash notice after a redirect).
 - `app/ui/` holds shared UI components and server styles (`styles.ts`, `email-field.tsx`, `form-error.tsx`, `notice.tsx`, `sign-out-form.tsx`, `logo.tsx`); `app/ui/public/styles.ts` holds the styles imported by browser entries (and re-exported by `styles.ts`), and `app/ui/public/drawer.tsx` is the shared right-side modal drawer used by member invitations and role editing.

@@ -261,7 +261,9 @@ describe("security settings", () => {
     });
     let form = await loadForm(
       router,
-      routes.app.organizations.index.href(),
+      routes.app.dashboard.index.href({
+        organizationId: account.organizationId,
+      }),
       account.cookie,
     );
     let response = await post(

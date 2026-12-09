@@ -61,7 +61,7 @@ describe("settings routes", () => {
 
     let switchForm = await loadForm(
       router,
-      routes.app.organizations.index.href(),
+      routes.app.dashboard.index.href({ organizationId }),
       member.cookie,
     );
     let switched = await post(
@@ -117,7 +117,7 @@ describe("settings routes", () => {
     );
     let switchForm = await loadForm(
       router,
-      routes.app.organizations.index.href(),
+      routes.app.dashboard.index.href({ organizationId }),
       admin.cookie,
     );
     let switched = await post(
@@ -151,7 +151,7 @@ describe("settings routes", () => {
     );
     let memberSwitch = await loadForm(
       router,
-      routes.app.organizations.index.href(),
+      routes.app.dashboard.index.href({ organizationId }),
       member.cookie,
     );
     let memberSwitched = await post(
@@ -206,7 +206,7 @@ describe("settings routes", () => {
     );
     let adminSwitch = await loadForm(
       router,
-      routes.app.organizations.index.href(),
+      routes.app.dashboard.index.href({ organizationId }),
       admin.cookie,
     );
     let adminSwitched = await post(
@@ -283,7 +283,9 @@ describe("settings routes", () => {
     // Make org A active for owner A.
     let switchForm = await loadForm(
       router,
-      routes.app.organizations.index.href(),
+      routes.app.dashboard.index.href({
+        organizationId: ownerA.organizationId,
+      }),
       ownerA.cookie,
     );
     let switched = await post(

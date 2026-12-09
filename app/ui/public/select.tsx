@@ -123,7 +123,7 @@ const listStyle = css({
   flexDirection: "column",
 });
 
-const itemStyle = css({
+const itemBaseStyle = {
   display: "flex",
   alignItems: "center",
   gap: theme.spacing["2"],
@@ -139,6 +139,12 @@ const itemStyle = css({
   border: 0,
   borderRadius: theme.radius.sm,
   cursor: "pointer",
+} as const;
+
+// Leading check (default): plain-text options get a reserved lane for the ✓
+// so the label does not shift between selected and unselected rows.
+const itemStartStyle = css({
+  ...itemBaseStyle,
   "&::before": {
     content: '""',
     flex: "none",
@@ -154,6 +160,35 @@ const itemStyle = css({
   },
   "&:hover": {
     background: controlBgHover,
+  },
+});
+
+// Trailing check: rich options (avatar tile plus stacked text) keep the
+// leading edge for their own content, so the ✓ sits at the end instead. The
+// wider gap matches the tile-to-text rhythm of those rows, and the selected
+// tint survives hover so the active row never reads as a plain hover state.
+const itemEndStyle = css({
+  ...itemBaseStyle,
+  gap: theme.spacing["3"],
+  "&::after": {
+    content: '""',
+    flex: "none",
+    inlineSize: "1rem",
+    textAlign: "center",
+    color: theme.color["blue-600"],
+  },
+  '&[aria-selected="true"]': {
+    fontWeight: theme.font.weight.semibold,
+    background: `color-mix(in oklab, ${theme.color["blue-600"]} 6%, ${theme.color.white})`,
+  },
+  '&[aria-selected="true"]::after': {
+    content: '"✓"',
+  },
+  "&:hover": {
+    background: controlBgHover,
+  },
+  '&[aria-selected="true"]:hover': {
+    background: `color-mix(in oklab, ${theme.color["blue-600"]} 10%, ${theme.color.white})`,
   },
 });
 
@@ -436,6 +471,12 @@ const list = createMixin<HTMLElement>((handle) => {
 
 export interface SelectItemOptions {
   onSelect?: (value: string, event: MouseEvent) => void;
+  /**
+   * Where the selected check sits. "start" (default) reserves a leading lane
+   * for plain-text options; "end" trails after rich option content such as
+   * an avatar tile and stacked name/role text.
+   */
+  indicator?: "start" | "end";
 }
 
 // item(): registers itself for keyboard navigation and closes the popover on
@@ -467,7 +508,7 @@ const itemMixin = createMixin<
         currentProps.selected ?? currentProps["aria-selected"] ?? false,
       ),
     }),
-    itemStyle,
+    options?.indicator === "end" ? itemEndStyle : itemStartStyle,
     on("click", (event) => {
       context.close();
       options?.onSelect?.(String(currentProps.value ?? ""), event);

@@ -1,5 +1,6 @@
 import { clientEntry, css, on, type Handle } from "remix/component";
 
+import { avatar, initials } from "../../../ui/public/avatar.ts";
 import { Select } from "../../../ui/public/select.tsx";
 import { controlBgHover, focusRingStyle } from "../../../ui/public/styles.ts";
 import { media, theme } from "../../../ui/public/theme.ts";
@@ -15,7 +16,7 @@ export interface OrganizationSwitcherProps {
   createOrganizationDrawer?: CreateOrganizationDrawerState;
   csrfToken: string;
   organizationId: string;
-  organizations: { id: string; name: string }[];
+  organizations: { id: string; name: string; role?: string }[];
 }
 
 const triggerId = "active-organization";
@@ -37,6 +38,22 @@ const nameStyle = css({
   whiteSpace: "nowrap",
 });
 
+// Menu items stack the role under the name, beside the initials tile; the
+// trailing-check item variant keeps the selected ✓ at the row's end.
+const menuTextStyle = css({
+  display: "flex",
+  flex: "1 1 auto",
+  flexDirection: "column",
+  gap: theme.spacing["0.5"],
+  minInlineSize: 0,
+  textAlign: "start",
+});
+
+const menuRoleStyle = css({
+  color: theme.color["gray-600"],
+  fontSize: theme.font.size.xs,
+});
+
 const dividerStyle = css({
   border: 0,
   borderBlockStart: `${theme.border.width} solid ${theme.color["gray-200"]}`,
@@ -46,11 +63,12 @@ const dividerStyle = css({
 
 // The create action sits outside the listbox so it is announced as a button
 // that opens a dialog, not as a selectable organization. Its layout mirrors
-// Select's option rows.
+// the option rows: same tile size and gap, so "New organization" aligns with
+// the organization names above it.
 const createActionStyle = css({
   display: "flex",
   alignItems: "center",
-  gap: theme.spacing["2"],
+  gap: theme.spacing["3"],
   inlineSize: "100%",
   minBlockSize: "2.75rem",
   paddingBlock: theme.spacing["2"],
@@ -68,10 +86,17 @@ const createActionStyle = css({
   },
 });
 
-const plusStyle = css({
+// Transparent counterpart to the organization avatar tiles: same circle,
+// no fill, just the plus mark in the accent color.
+const createTileStyle = css({
   flex: "none",
-  inlineSize: "1rem",
-  textAlign: "center",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  inlineSize: "1.75rem",
+  blockSize: "1.75rem",
+  borderRadius: "50%",
+  color: theme.color["blue-600"],
 });
 
 // Each option is a real submit button for its organization, so choosing one
@@ -114,9 +139,20 @@ export const OrganizationSwitcher = clientEntry(
                           name={isActive ? undefined : "organizationId"}
                           value={isActive ? undefined : item.id}
                           aria-selected={isActive}
-                          mix={[Select.item(), focusRingStyle]}
+                          mix={[
+                            Select.item({ indicator: "end" }),
+                            focusRingStyle,
+                          ]}
                         >
-                          {item.name}
+                          <span aria-hidden="true" mix={avatar({ size: "xs" })}>
+                            {initials(item.name)}
+                          </span>
+                          <span mix={menuTextStyle}>
+                            <span mix={nameStyle}>{item.name}</span>
+                            {item.role ? (
+                              <span mix={menuRoleStyle}>{item.role}</span>
+                            ) : null}
+                          </span>
                         </button>
                       );
                     })}
@@ -140,8 +176,20 @@ export const OrganizationSwitcher = clientEntry(
                       }),
                     ]}
                   >
-                    <span aria-hidden="true" mix={plusStyle}>
-                      +
+                    <span aria-hidden="true" mix={createTileStyle}>
+                      <svg
+                        aria-hidden="true"
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
                     </span>
                     New organization
                   </button>

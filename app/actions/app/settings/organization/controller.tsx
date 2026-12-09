@@ -111,7 +111,7 @@ export default createController(routes.app.settings.organization, {
             "notice",
             "That organization no longer exists.",
           );
-          return redirect(routes.app.organizations.index.href(), {
+          return redirect(routes.app.index.href(), {
             status: 303,
             headers: NO_STORE,
           });
@@ -133,10 +133,17 @@ export default createController(routes.app.settings.organization, {
           session.unset("auth");
         }
         session.flash("notice", "Organization deleted.");
-        return redirect(routes.app.organizations.index.href(), {
-          status: 303,
-          headers: NO_STORE,
-        });
+        return redirect(
+          nextIdentity
+            ? routes.app.dashboard.index.href({
+                organizationId: nextIdentity.organization.id,
+              })
+            : routes.app.index.href(),
+          {
+            status: 303,
+            headers: NO_STORE,
+          },
+        );
       },
     },
   },

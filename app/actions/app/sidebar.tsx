@@ -2,6 +2,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { UserOrganization } from "../../data/organizations.ts";
+import { roleLabel } from "../../data/rbac.ts";
 import type { Organization } from "../../data/tables.ts";
 import { routes } from "../../routes.ts";
 import { controlBgHover } from "../../ui/public/styles.ts";
@@ -11,8 +12,7 @@ import { Logo } from "../../ui/logo.tsx";
 import { OrganizationSwitcher } from "./public/organization-switcher.tsx";
 import type { CreateOrganizationDrawerState } from "./public/create-organization-drawer.tsx";
 
-export type SidebarCurrent =
-  "dashboard" | "clients" | "settings" | "organizations";
+export type SidebarCurrent = "dashboard" | "clients" | "settings";
 
 export interface SidebarProps {
   csrfToken: string;
@@ -199,21 +199,6 @@ export function Sidebar(handle: Handle<SidebarProps>) {
                 Settings
               </a>
             </li>
-            <li>
-              <a
-                href={routes.app.organizations.index.href()}
-                aria-current={current === "organizations" ? "page" : undefined}
-                mix={[navLinkStyle, focusRingStyle]}
-              >
-                <NavIcon>
-                  <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
-                  <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
-                  <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
-                  <path d="M10 6h4M10 10h4M10 14h4M10 18h4" />
-                </NavIcon>
-                Organizations
-              </a>
-            </li>
           </ul>
         </nav>
         <div mix={footerStyle}>
@@ -223,9 +208,10 @@ export function Sidebar(handle: Handle<SidebarProps>) {
             createOrganizationDrawer={createOrganizationDrawer}
             csrfToken={csrfToken}
             organizationId={organization.id}
-            organizations={organizations.map(({ id, name }) => ({
+            organizations={organizations.map(({ id, name, role }) => ({
               id,
               name,
+              role: roleLabel(role),
             }))}
           />
           <SignOutForm csrfToken={csrfToken} />

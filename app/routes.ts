@@ -17,7 +17,6 @@ export const routes = route({
       param: "clientId",
     }),
     organizations: {
-      index: get("/app/organizations"),
       new: form("/app/organizations/new"),
       switch: post("/app/organizations/switch"),
     },

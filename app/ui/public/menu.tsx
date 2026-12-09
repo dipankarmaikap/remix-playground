@@ -41,8 +41,9 @@ export interface MenuContextValue {
   orderedItems(): HTMLElement[];
 }
 
-// Keep the existing menu panel look, plus CSS anchor positioning. The primitive
-// never measures or positions from script; browsers without anchor positioning
+// Hairline panel border (gray-200, like the drawer/table surfaces) plus the
+// shadow for elevation, and CSS anchor positioning. The primitive never
+// measures or positions from script; browsers without anchor positioning
 // fall back to a fixed corner placement.
 const popoverStyle = css({
   inlineSize: "12rem",
@@ -50,7 +51,7 @@ const popoverStyle = css({
   margin: 0,
   padding: theme.spacing["0.5"],
   background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  border: `${theme.border.width} solid ${theme.color["gray-200"]}`,
   borderRadius: theme.radius.md,
   boxShadow: "0 0.5rem 1.25rem rgb(32 36 42 / 0.12)",
   overflow: "visible",

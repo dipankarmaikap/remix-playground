@@ -13,6 +13,7 @@
     "skipLibCheck": true,
     "jsx": "react-jsx",
     "jsxImportSource": "remix/component",
+    "noUnusedLocals": true,
     "noEmit": true
   },
   "exclude": ["dist"]

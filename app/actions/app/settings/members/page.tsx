@@ -10,6 +10,7 @@ import { formatDate } from "../../../../utils/format-date.ts";
 import { Notice } from "../../../../ui/notice.tsx";
 import { PageHeader } from "../../../../ui/page-header.tsx";
 import { Avatar } from "../../../../ui/avatar.tsx";
+import { button } from "../../../../ui/button.ts";
 import { Table } from "../../../../ui/table.tsx";
 import {
   focusRingStyle,
@@ -20,6 +21,7 @@ import {
   sectionStyle,
   textStyle,
   theme,
+  visuallyHiddenStyle,
 } from "../../../../ui/styles.ts";
 import { AppShell, type AppShellProps } from "../../shell.tsx";
 import { SettingsNav } from "../settings-nav.tsx";
@@ -32,7 +34,7 @@ type PageProps = Omit<AppShellProps, "current"> & {
 
 export type MembersPageProps = PageProps & {
   /** Id of the signed-in user, so their own row can carry the "You" badge. */
-  currentUserId?: string;
+  currentUserId: string;
   members: MemberRow[];
   invitations: PendingInvitation[];
   membersTruncated?: boolean;
@@ -45,18 +47,6 @@ export type MembersPageProps = PageProps & {
   canManage: boolean;
   canAssignOwner: boolean;
 };
-
-const visuallyHiddenStyle = css({
-  position: "absolute",
-  inlineSize: "1px",
-  blockSize: "1px",
-  padding: 0,
-  margin: "-1px",
-  overflow: "hidden",
-  clipPath: "inset(50%)",
-  whiteSpace: "nowrap",
-  border: 0,
-});
 
 const linkTextStyle = css({
   margin: 0,
@@ -208,28 +198,6 @@ const invitationMetaStyle = css({
   fontSize: theme.font.size.sm,
 });
 
-// Quiet underlined cancel, red on hover. The padding/min size keep a
-// comfortable pointer target even though no box is drawn around the label.
-const cancelInvitationStyle = css({
-  flex: "none",
-  minBlockSize: theme.control["12"],
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["2"],
-  font: "inherit",
-  fontSize: theme.font.size.sm,
-  color: theme.color["gray-600"],
-  background: "transparent",
-  border: 0,
-  borderRadius: theme.radius.sm,
-  textDecoration: "underline",
-  textUnderlineOffset: theme.font.underlineOffset,
-  whiteSpace: "nowrap",
-  cursor: "pointer",
-  "&:hover": {
-    color: theme.color["red-600"],
-  },
-});
-
 export function MembersPage(handle: Handle<MembersPageProps>) {
   return () => {
     let props = handle.props;
@@ -320,8 +288,7 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                             <strong mix={nameStyle} title={member.name}>
                               {member.name}
                             </strong>
-                            {props.currentUserId != null &&
-                            member.id === props.currentUserId ? (
+                            {member.id === props.currentUserId ? (
                               <span mix={youBadgeStyle}>You</span>
                             ) : null}
                           </span>
@@ -416,9 +383,11 @@ export function MembersPage(handle: Handle<MembersPageProps>) {
                         value={props.csrfToken}
                         autoComplete="off"
                       />
+                      {/* Same quiet text treatment as the drawer Cancel:
+                          plain text at rest, subtle background on hover. */}
                       <button
                         type="submit"
-                        mix={[cancelInvitationStyle, focusRingStyle]}
+                        mix={button({ variant: "quiet", size: "sm" })}
                       >
                         Cancel invitation
                       </button>

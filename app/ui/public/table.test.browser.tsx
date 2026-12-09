@@ -26,7 +26,7 @@ describe("Table component", () => {
         <tbody>
           <tr>
             <th scope="row">Ada Lovelace</th>
-            <td>Owner</td>
+            <td data-label="Role">Owner</td>
           </tr>
         </tbody>
       </Table>,
@@ -45,8 +45,12 @@ describe("Table component", () => {
     assert.equal(getComputedStyle(caption).inlineSize, "1px");
 
     assert.equal($("thead th")!.textContent, "Member");
+    assert.equal($("thead th")!.getAttribute("scope"), "col");
     assert.equal($("tbody th")!.textContent, "Ada Lovelace");
+    assert.equal($("tbody th")!.getAttribute("scope"), "row");
     assert.equal($("tbody td")!.textContent, "Owner");
+    // The stacked small-screen layout prefixes this label ("Role: Owner").
+    assert.equal($("tbody td")!.getAttribute("data-label"), "Role");
   });
 
   it("composes page-local wrapper and table mixes", (t) => {

@@ -1,7 +1,7 @@
 import type { Handle, MixInput, RemixNode } from "remix/component";
 
 import { tableStyle, tableWrapperStyle } from "./public/table.ts";
-import { focusRingStyle } from "./styles.ts";
+import { focusRingStyle, visuallyHiddenStyle } from "./styles.ts";
 
 export { tableStyle, tableWrapperStyle } from "./public/table.ts";
 
@@ -47,7 +47,9 @@ export function Table(handle: Handle<TableProps>) {
         mix={[tableWrapperStyle, wrapperMix, focusRingStyle]}
       >
         <table mix={[tableStyle, tableMix]}>
-          <caption id={captionId}>{caption}</caption>
+          <caption id={captionId} mix={visuallyHiddenStyle}>
+            {caption}
+          </caption>
           {children}
         </table>
       </div>

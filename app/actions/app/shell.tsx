@@ -73,6 +73,9 @@ const contentStyle = css({
   gap: theme.spacing["6"],
 });
 
+// A focus-reveal variant of visuallyHiddenStyle (ui/public/styles.ts):
+// fixed instead of absolute, and un-clipped on focus, so it keeps its own
+// rule rather than composing the shared one.
 const skipLinkStyle = css({
   position: "fixed",
   insetBlockStart: theme.spacing["3"],

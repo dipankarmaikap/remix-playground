@@ -7,6 +7,7 @@ import {
   type RemixNode,
 } from "remix/component";
 
+import { button } from "./button.ts";
 import { createId } from "./id.ts";
 import { controlBgHover, focusRingStyle } from "./styles.ts";
 import { media, theme } from "./theme.ts";
@@ -338,8 +339,10 @@ const footerStyle = css({
   gap: theme.spacing["3"],
   marginInline: `calc(-1 * ${theme.spacing["8"]})`,
   marginBlockEnd: `calc(-1 * ${theme.spacing["8"]})`,
-  paddingBlock: theme.spacing["5"],
+  // Explicit longhands (not paddingBlock + paddingBlockStart) so the
+  // 24px top / 20px bottom split does not depend on declaration order.
   paddingBlockStart: theme.spacing["6"],
+  paddingBlockEnd: theme.spacing["5"],
   // Inline padding matches the panel padding so the footer actions line up
   // with the form fields above them instead of sitting inset from them.
   paddingInline: theme.spacing["8"],
@@ -377,26 +380,9 @@ const iconCloseStyle = css({
   },
 });
 
-// Borderless text action (the drawer's Cancel): quiet next to the primary
-// button, underlined on hover. The padding and min size keep a comfortable
-// pointer target even though nothing is drawn around the label.
-const textCloseStyle = css({
-  minBlockSize: theme.control["12"],
-  paddingBlock: theme.spacing["2"],
-  paddingInline: theme.spacing["3"],
-  font: "inherit",
-  fontSize: theme.font.controlSize,
-  color: theme.color["gray-900"],
-  background: "transparent",
-  border: 0,
-  borderRadius: theme.radius.sm,
-  cursor: "pointer",
-  "&:hover": {
-    color: theme.color["gray-600"],
-    textDecoration: "underline",
-    textUnderlineOffset: theme.font.underlineOffset,
-  },
-});
+// The text variant is the shared quiet button recipe (./button.ts); only
+// the icon variant keeps a drawer-local style, because it is positioned
+// over the panel corner rather than sitting in the footer flow.
 
 interface CloseOptions {
   variant?: "icon" | "text";
@@ -417,8 +403,10 @@ const closeMixin = createMixin<HTMLButtonElement, [options: CloseOptions]>(
             ? { "aria-label": "Close" }
             : null),
         }),
-        variant === "icon" ? iconCloseStyle : textCloseStyle,
-        focusRingStyle,
+        // button() carries its own focus ring; the icon style does not.
+        ...(variant === "icon"
+          ? [iconCloseStyle, focusRingStyle]
+          : [button({ variant: "quiet", size: "sm" })]),
       ];
     };
   },

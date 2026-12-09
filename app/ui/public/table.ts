@@ -8,8 +8,10 @@ import { theme } from "./theme.ts";
 // the table's own inline size gets narrow.
 //
 // Server-rendered pages normally use the <Table> component in ../table.tsx,
-// which composes these mixins and wires the wrapper/caption accessibility
-// linkage; compose the mixins directly in client entries or custom layouts.
+// which composes these mixins, applies visuallyHiddenStyle (./styles.ts) to
+// the <caption>, and wires the wrapper/caption accessibility linkage;
+// compose the mixins directly in client entries or custom layouts (and
+// apply visuallyHiddenStyle to your own <caption> there).
 //
 // The mixins are deliberately structural and presentation-only. What stays
 // page-local, composed alongside them in the same `mix` array:
@@ -49,17 +51,6 @@ export const tableStyle = css({
     textAlign: "start",
     verticalAlign: "middle",
     borderBlockEnd: `${theme.border.width} solid ${theme.color["gray-200"]}`,
-  },
-  "& caption": {
-    position: "absolute",
-    inlineSize: "1px",
-    blockSize: "1px",
-    padding: 0,
-    margin: "-1px",
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    border: 0,
   },
   "& thead": {
     position: "sticky",

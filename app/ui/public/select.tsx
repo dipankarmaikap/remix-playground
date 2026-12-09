@@ -57,7 +57,9 @@ const popoverStyle = css({
   overflowX: "hidden",
   overflowY: "auto",
   background: theme.color.white,
-  border: `${theme.border.width} solid ${theme.color["gray-500"]}`,
+  // Hairline border like Menu's panel (gray-200); the trigger and inputs
+  // keep the darker gray-500 control border.
+  border: `${theme.border.width} solid ${theme.color["gray-200"]}`,
   borderRadius: theme.radius.md,
   boxShadow: "0 0.5rem 1.25rem rgb(32 36 42 / 0.12)",
   "@supports (position-area: block-end)": {

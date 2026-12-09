@@ -68,7 +68,9 @@ export function SettingsNav(handle: Handle<SettingsNavProps>) {
       {
         id: "organization" as const,
         label: "Organization",
-        href: routes.app.settings.organization.index.href({ organizationId }),
+        href: routes.app.settings.organization.profile.index.href({
+          organizationId,
+        }),
         show: hasPermission(role, "organization:update"),
       },
       {

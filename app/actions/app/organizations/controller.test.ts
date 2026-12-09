@@ -419,7 +419,7 @@ describe("organization routes", () => {
     let activeCookie = readCookie(switched);
     let form = await loadForm(
       router,
-      routes.app.settings.organization.index.href({
+      routes.app.settings.organization.profile.index.href({
         organizationId: disposable.id,
       }),
       activeCookie,
@@ -427,7 +427,7 @@ describe("organization routes", () => {
 
     let response = await post(
       router,
-      routes.app.settings.organization.destroy.href({
+      routes.app.settings.organization.profile.destroy.href({
         organizationId: disposable.id,
       }),
       { _csrf: form.token, confirm: "yes" },
@@ -459,13 +459,13 @@ describe("organization routes", () => {
     let { cookie, organizationId } = await signUp(router, "solo@example.com");
     let form = await loadForm(
       router,
-      routes.app.settings.organization.index.href({ organizationId }),
+      routes.app.settings.organization.profile.index.href({ organizationId }),
       cookie,
     );
 
     let response = await post(
       router,
-      routes.app.settings.organization.destroy.href({ organizationId }),
+      routes.app.settings.organization.profile.destroy.href({ organizationId }),
       { _csrf: form.token, confirm: "yes" },
       cookie,
     );
@@ -544,24 +544,24 @@ describe("organization routes", () => {
     let { cookie, organizationId } = await signUp(router, "owner@example.com");
     let form = await loadForm(
       router,
-      routes.app.settings.organization.index.href({ organizationId }),
+      routes.app.settings.organization.profile.index.href({ organizationId }),
       cookie,
     );
 
     let response = await post(
       router,
-      routes.app.settings.organization.action.href({ organizationId }),
+      routes.app.settings.organization.profile.action.href({ organizationId }),
       { _csrf: form.token, name: "Renamed Org" },
       cookie,
     );
     assert.equal(response.status, 303);
     assert.equal(
       response.headers.get("Location"),
-      routes.app.settings.organization.index.href({ organizationId }),
+      routes.app.settings.organization.profile.index.href({ organizationId }),
     );
     let settings = await get(
       router,
-      routes.app.settings.organization.index.href({ organizationId }),
+      routes.app.settings.organization.profile.index.href({ organizationId }),
       readCookie(response),
     );
     assert.match(await settings.text(), /Renamed Org/);

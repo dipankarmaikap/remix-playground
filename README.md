@@ -17,8 +17,9 @@ dashboard, organization switching, member invitations, role management, and logo
 - `POST /app/organizations/new` — create an organization and become its owner.
 - `POST /app/organizations/switch` — change the active organization in the session.
 - `GET /app/:organizationId/settings/profile` / `POST /app/:organizationId/settings/profile` — edit the account name.
-- `GET /app/:organizationId/settings/organization` / `POST /app/:organizationId/settings/organization` — rename the organization.
-- `POST /app/:organizationId/settings/organization/delete` — owner-only deletion with an explicit confirmation checkbox.
+- `GET /app/:organizationId/settings/organization/profile` / `POST /app/:organizationId/settings/organization/profile` — rename the organization.
+- `POST /app/:organizationId/settings/organization/profile/delete` — owner-only deletion with an explicit confirmation checkbox.
+- `GET /app/:organizationId/settings/organization/preferences` — organization preferences placeholder (not built yet).
 - `GET /app/:organizationId/settings/members` — members table, invite drawer, row actions (edit role and remove), and pending invitations.
 - `POST /app/:organizationId/settings/members/invite` — create a tokenized invitation link.
 - `POST /app/:organizationId/settings/members/:userId/role` — change a member's role.

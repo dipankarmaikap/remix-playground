@@ -23,9 +23,16 @@ export const routes = route({
     settings: {
       profile: form("/app/:organizationId/settings/profile"),
       organization: {
-        index: get("/app/:organizationId/settings/organization"),
-        action: post("/app/:organizationId/settings/organization"),
-        destroy: post("/app/:organizationId/settings/organization/delete"),
+        profile: {
+          index: get("/app/:organizationId/settings/organization/profile"),
+          action: post("/app/:organizationId/settings/organization/profile"),
+          destroy: post(
+            "/app/:organizationId/settings/organization/profile/delete",
+          ),
+        },
+        preferences: {
+          index: get("/app/:organizationId/settings/organization/preferences"),
+        },
       },
       members: {
         index: get("/app/:organizationId/settings/members"),

@@ -86,7 +86,7 @@ describe("settings routes", () => {
 
     let orgSettings = await get(
       router,
-      routes.app.settings.organization.index.href({ organizationId }),
+      routes.app.settings.organization.profile.index.href({ organizationId }),
       memberCookie,
     );
     assert.equal(orgSettings.status, 303);
@@ -169,7 +169,7 @@ describe("settings routes", () => {
     );
     let memberUpdate = await post(
       router,
-      routes.app.settings.organization.action.href({ organizationId }),
+      routes.app.settings.organization.profile.action.href({ organizationId }),
       { _csrf: memberUpdateForm.token, name: "Hijacked" },
       memberCookie,
     );
@@ -186,7 +186,7 @@ describe("settings routes", () => {
     );
     let memberDestroy = await post(
       router,
-      routes.app.settings.organization.destroy.href({ organizationId }),
+      routes.app.settings.organization.profile.destroy.href({ organizationId }),
       { _csrf: memberDestroyForm.token, confirm: "yes" },
       memberCookie,
     );
@@ -219,12 +219,12 @@ describe("settings routes", () => {
 
     let adminDestroyForm = await loadForm(
       router,
-      routes.app.settings.organization.index.href({ organizationId }),
+      routes.app.settings.organization.profile.index.href({ organizationId }),
       adminCookie,
     );
     let adminDestroy = await post(
       router,
-      routes.app.settings.organization.destroy.href({ organizationId }),
+      routes.app.settings.organization.profile.destroy.href({ organizationId }),
       { _csrf: adminDestroyForm.token, confirm: "yes" },
       adminCookie,
     );
@@ -237,7 +237,7 @@ describe("settings routes", () => {
     // Org name unchanged by unauthorized attempts.
     let orgPage = await get(
       router,
-      routes.app.settings.organization.index.href({ organizationId }),
+      routes.app.settings.organization.profile.index.href({ organizationId }),
       ownerCookie,
     );
     assert.doesNotMatch(await orgPage.text(), /Hijacked/);
@@ -258,7 +258,9 @@ describe("settings routes", () => {
 
       let destroy = await post(
         router,
-        routes.app.settings.organization.destroy.href({ organizationId }),
+        routes.app.settings.organization.profile.destroy.href({
+          organizationId,
+        }),
         { _csrf: token, confirm: "yes" },
         cookie,
       );
@@ -299,14 +301,14 @@ describe("settings routes", () => {
     // POST org settings update under org B's URL while active org is A.
     let form = await loadForm(
       router,
-      routes.app.settings.organization.index.href({
+      routes.app.settings.organization.profile.index.href({
         organizationId: ownerB.organizationId,
       }),
       cookie,
     );
     let response = await post(
       router,
-      routes.app.settings.organization.action.href({
+      routes.app.settings.organization.profile.action.href({
         organizationId: ownerB.organizationId,
       }),
       { _csrf: form.token, name: "Renamed B" },
@@ -315,7 +317,7 @@ describe("settings routes", () => {
     assert.equal(response.status, 303);
     assert.equal(
       response.headers.get("Location"),
-      routes.app.settings.organization.index.href({
+      routes.app.settings.organization.profile.index.href({
         organizationId: ownerB.organizationId,
       }),
     );
@@ -334,7 +336,7 @@ describe("settings routes", () => {
     // Org B was renamed; org A was not.
     let orgBPage = await get(
       router,
-      routes.app.settings.organization.index.href({
+      routes.app.settings.organization.profile.index.href({
         organizationId: ownerB.organizationId,
       }),
       nextCookie,
@@ -345,7 +347,7 @@ describe("settings routes", () => {
 
     let orgAPage = await get(
       router,
-      routes.app.settings.organization.index.href({
+      routes.app.settings.organization.profile.index.href({
         organizationId: ownerA.organizationId,
       }),
       nextCookie,
